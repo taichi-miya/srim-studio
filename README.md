@@ -24,7 +24,7 @@ SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回し�
 
 - Windows 10 / 11（それ以外の OS では動きません）
 - Python 3.11 以上
-- Git for Windows（非公開のリポジトリから入れるため）
+- Git for Windows（GitHub から直接入れるため）
 - SRIM-2013（<http://www.srim.org/> から入手）。配布物を **`SRIM-Setup` フォルダごと** 展開しておきます。
   - SRIM のインストーラー（管理者権限が要る `_SRIM-Setup (Right-Click).bat`）は**実行しなくてかまいません**。
     SRIM Studio は、SRIM-Setup の中の `MSVBvm50.exe`（Microsoft の署名つき）から VB5 のランタイムだけを取り出し、作業用のコピーの横に置いて TRIM を動かします。PC の設定やレジストリは変えません。
@@ -32,12 +32,9 @@ SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回し�
 
 ## インストール
 
-リポジトリ <https://github.com/taichi-miya/srim-studio> は**非公開**です。招待された研究室のメンバーだけが見られます。
-
-1. **招待を受ける**：GitHub から届く招待（メールか GitHub の通知）を開いて承認します。GitHub のアカウントが無ければ先に作ります。
-2. **Python 3.11 以上を入れる**：<https://www.python.org/downloads/> のインストーラー（「Add python.exe to PATH」に印を入れる）か、PowerShell で `winget install Python.Python.3.13`。
-3. **Git for Windows を入れる**：<https://git-scm.com/download/win> か `winget install Git.Git`。
-4. **pipx を入れる**（アプリを専用の環境に入れる道具。おすすめ）：
+1. **Python 3.11 以上を入れる**：<https://www.python.org/downloads/> のインストーラー（「Add python.exe to PATH」に印を入れる）か、PowerShell で `winget install Python.Python.3.13`。
+2. **Git for Windows を入れる**：<https://git-scm.com/download/win> か `winget install Git.Git`。
+3. **pipx を入れる**（アプリを専用の環境に入れる道具。おすすめ）：
 
    ```powershell
    python -m pip install --user pipx
@@ -45,16 +42,13 @@ SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回し�
    ```
 
    終わったら PowerShell を開き直します。`python` が見つからないときは `py` に読み替えてください。
-5. **SRIM Studio を入れる**：
+4. **SRIM Studio を入れる**：
 
    ```powershell
    pipx install git+https://github.com/taichi-miya/srim-studio
    # pipx を使わない場合
    pip install git+https://github.com/taichi-miya/srim-studio
    ```
-
-   初めてのときは、Git の資格情報マネージャーが GitHub へのサインインを求めます（ブラウザの窓が開きます）。招待を受けたアカウントでサインインしてください。2 回目からは聞かれません。
-
 ### 更新する
 
 ```powershell
@@ -304,7 +298,7 @@ TRIM.IN の 4 行目の番号（TRIM の見出しでは「1=No;2=Full;3=Sputt;4-
 
 | 表示・症状 | 原因と対処 |
 |---|---|
-| `pipx install` で「Repository not found」やサインインの失敗 | GitHub の招待を承認していないか、別のアカウントでサインインしています。招待を受けたアカウントでサインインし直してください（Windows の「資格情報マネージャー」で `git:https://github.com` を消すと、次にもう一度聞かれます）。 |
+| `pipx install` で「git が見つからない」 | Git for Windows を入れて、PowerShell を開き直してください。 |
 | 「作業フォルダのパスに、この PC の文字コード（ANSI）で表せない文字が含まれています」 | TRIM（VB5）は ANSI のパスしか扱えません。作業フォルダを、その文字を含まない場所にしてください。日本語版 Windows なら日本語のフォルダ名は使えます。SRIM の場所と出力先には制限はありません。 |
 | 「作業フォルダが OneDrive の中にあります」 | 同期で TRIM が止まることがあります。OneDrive の外（既定の `%LOCALAPPDATA%\SRIMStudio\work` など）にしてください。SRIM 本体は OneDrive の中にあってもかまいません。 |
 | 「SRIM-2013 の配布物一式（SRIM-Setup フォルダ）が見つかりません」 | SRIM を `SRIM-Setup` フォルダごと展開し直してください。`MSVBvm50.exe` と 5 つの `.ocx` が要ります。 |
@@ -352,4 +346,4 @@ dpa uses the vacancy profile in VACANCY.txt: for Kinchin–Pease quick, vacancie
 
 By default ("stop drawing", can be turned off in Settings or with `run --draw`), SRIM Studio patches, in the memory of the TRIM.exe processes it launches only, three 32-bit `win32u.dll` drawing stubs to return without drawing. Nothing on disk is modified, and on first use per PC/TRIM.exe/win32u.dll a same-seed run with and without the patch must give byte-identical outputs, otherwise the feature switches itself off. On the 16-core development PC, an app run with 16 concurrent chunks took 13.2 s for 10,000 K-P ions (7.4x a single patched run). All TRIM processes run on a private, invisible desktop, so no TRIM window appears. Antivirus software may treat the cross-process memory writes as suspicious.
 
-Requirements: Windows 10/11, Python 3.11+, Git for Windows, and SRIM-2013 unpacked together with its `SRIM-Setup` folder (no administrator installation needed). The repository `https://github.com/taichi-miya/srim-studio` is private and visible only to invited lab members: accept the GitHub invitation, then install with `pipx install git+https://github.com/taichi-miya/srim-studio` (Git's credential manager asks you to sign in to GitHub the first time), update with `pipx upgrade srim-studio`, and start with `srim-studio`. Settings → "SRIM を取り込む" copies an existing SRIM folder or SRIM .zip into `%LOCALAPPDATA%\SRIMStudio\SRIM-2013`. SRIM itself is not redistributed. SRIM Studio is released under the MIT license.
+Requirements: Windows 10/11, Python 3.11+, Git for Windows, and SRIM-2013 unpacked together with its `SRIM-Setup` folder (no administrator installation needed). Install with `pipx install git+https://github.com/taichi-miya/srim-studio`, update with `pipx upgrade srim-studio`, and start with `srim-studio`. Settings → "SRIM を取り込む" copies an existing SRIM folder or SRIM .zip into `%LOCALAPPDATA%\SRIMStudio\SRIM-2013`. SRIM itself is not redistributed. SRIM Studio is released under the MIT license.
