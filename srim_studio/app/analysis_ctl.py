@@ -22,6 +22,7 @@ from srim_studio.core.analysis import (KIND_JA, Profile, Region, auto_regions, d
                                        validate_rule, with_overrides)
 from srim_studio.core.degrader import result_duty
 from srim_studio.core.experiment import Plan, plan_errors, plan_outputs, parse_quantity
+from srim_studio.core.cautions import dpa_caution_en, dpa_caution_ja
 from srim_studio.core.flow import HIGHLIGHT, calc_flow, sci_parts
 
 from .commands import Command
@@ -257,7 +258,8 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
         "damageEndUm": auto.damage_end_um, "truncated": bool(auto.truncated),
         "implPeakAtPct": at_text(float(at_arr.max())) if at_arr is not None and k_ion is not None else "—",
         "implPeakDepthUm": float(centre[k_ion]) if k_ion is not None else None,
-        "calcLabel": CALC_LABELS.get(r.inp.calc, f"計算モード {r.inp.calc}")}
+        "calcLabel": CALC_LABELS.get(r.inp.calc, f"計算モード {r.inp.calc}"),
+        "dpaCaution": dpa_caution_ja(r.inp.calc)}
 
     def series(y, label, unit_label):
         top, ticks = nice_ticks(float(y.max()) if len(y) else 0.0)
@@ -847,7 +849,8 @@ class ResultAnalysis(QObject):
                          "to_um": float(x.to_um), "manual": x.manual, "mean_dpa": s["dpa"], "mean_at_pct": s["at_pct"],
                          "representative": rep is not None and x.id == rep.id})
         v = self._v
-        js = {"result": r.title, "calc_method": v["header"]["calcLabel"], "phi": raw["phi"],
+        js = {"result": r.title, "calc_method": v["header"]["calcLabel"],
+              **({"dpa_caution": dpa_caution_en(r.inp.calc)} if dpa_caution_en(r.inp.calc) else {}), "phi": raw["phi"],
               "phi_text": self._state["phi_text"], "at_pct_basis": "母材の原子に対する at.%",
               "representative": rep.name if rep else None,
               "representative_dpa": raw["stats"][rep.id]["dpa"] if rep else None,
@@ -866,6 +869,8 @@ class ResultAnalysis(QObject):
         ind_r = next((x for x in raw["regions"] if x.kind == "indent"), None)
         limit = float(ind_r.to_um) if ind_r is not None and ind_r.manual else None
         methods = pie_methods_text(t, rules, limit) if t is not None else ""
+        if dpa_caution_en(r.inp.calc):
+            methods = "\n\n".join(x for x in (methods, dpa_caution_en(r.inp.calc)) if x)
         snap = {"p": raw["p"], "phi": raw["phi"], "d": raw["d"], "c": raw["c"], "at": raw["at"], "regions": regs,
                 "json": js, "title": r.title, "calc_label": v["header"]["calcLabel"], "methods": methods}
         parent = Path(r.path)

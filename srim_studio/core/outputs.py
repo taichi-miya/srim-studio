@@ -198,6 +198,9 @@ def finalize_job(job: Job, chunks: list[Chunk], job_dir: Path, versions: dict, n
     (job_dir / "recipe.json").write_text(json.dumps(recipe, ensure_ascii=False, indent=2), encoding="utf-8")
     n_total = sum(c.n_ions for c in chunks) or job.inp.n_ions
     text = methods_text(n_total, len(chunks), _version(versions), job.inp)
+    from .cautions import dpa_caution_en
+    if dpa_caution_en(job.inp.calc):   # Full cascade：空孔数が多めに出る注意（1 段落目＝論文の 1 文とは分ける）
+        text += "\n\n" + dpa_caution_en(job.inp.calc)
     try:   # 引用リスト（R37）。書けなくても計算の結果は残す
         from .references import methods_sentence, write_references
         text += "\n\n" + methods_sentence(write_references(job_dir, job.inp, db=references_db))

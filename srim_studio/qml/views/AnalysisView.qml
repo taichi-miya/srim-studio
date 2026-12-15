@@ -160,6 +160,14 @@ Item {
                         }
                     }
                     UiText {
+                        objectName: "analysis.dpaCaution"
+                        visible: (root.hd.dpaCaution || "") !== ""
+                        width: 300
+                        wrapMode: Text.Wrap
+                        text: "注意：" + (root.hd.dpaCaution || "")
+                        role: "caption"
+                    }
+                    UiText {
                         objectName: "analysis.plateauNote"
                         visible: (root.hd.plateauNote || "") !== ""
                         width: 300

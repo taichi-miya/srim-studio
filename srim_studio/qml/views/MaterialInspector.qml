@@ -25,6 +25,7 @@ Item {
     readonly property string field: backend.focusField          // 中央で押した欄。候補の節をこれに合わせる
     readonly property bool bindingMode: atomMode && (field === "lattice" || field === "surface")
     property var edRows: []
+    property string edCaution: ""       // 文献の値に幅がある元素（W・Fe など）の出典つきの注意
     property var densRows: []
     property var latRows: []
     property var surfRows: []
@@ -42,8 +43,9 @@ Item {
 
     function fmt(x) { return String(Number(Number(x).toPrecision(8))) }
     function reload() {
-        if (!single || ly === null) { edRows = []; densRows = []; latRows = []; surfRows = []; usageRows = []; return }
+        if (!single || ly === null) { edRows = []; edCaution = ""; densRows = []; latRows = []; surfRows = []; usageRows = []; return }
         usageRows = backend.srimUsageSets(mid, layerIdx);
+        edCaution = atomMode ? backend.edSpreadNote(symbol) : "";
         if (atomMode) {
             edRows = backend.edCandidates(mid, layerIdx, symbol, edFilter, edSort);
             latRows = backend.paramCandidates(mid, layerIdx, "e_lattice", symbol);
@@ -373,6 +375,12 @@ Item {
                         }
                     }
                     Item { width: 1; height: Theme.space2 }
+                }
+                UiText {
+                    objectName: "ed.caution"
+                    visible: root.edCaution !== ""
+                    width: root.cw; wrapMode: Text.Wrap; role: "caption"
+                    text: "注意：" + root.edCaution
                 }
                 UiText {
                     visible: root.atom !== null && root.atom.reason !== ""

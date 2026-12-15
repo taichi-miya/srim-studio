@@ -405,6 +405,13 @@ Item {
                                 : "詳しい設定で選んだモード（番号 " + parent.code + "）"
                             role: "caption"; muted: true
                         }
+                        UiText {    // dpa の目的なら K-P（出典つき。指導教員のコメント 2026-12-15）
+                            objectName: "calcView.modeCaution"
+                            visible: parent.code === 2
+                            width: 280; wrapMode: Text.Wrap
+                            text: "注意：" + backend.fcModeCaution
+                            role: "caption"
+                        }
                     }
                 }
                 AppButton {     // めったに使わない設定はインスペクター（右の欄）へ

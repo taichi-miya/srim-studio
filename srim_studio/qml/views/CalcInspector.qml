@@ -209,6 +209,14 @@ Item {
                                 spacing: 2
                                 MixedText { text: mo.modelData.label; medium: mo.on; color: mo.on ? Theme.accent : Theme.text; formulas: false; maxWidth: parent.width }
                                 UiText { width: parent.width; wrapMode: Text.Wrap; text: mo.modelData.desc; role: "caption"; muted: true }
+                                // Full cascade を選んだときだけ：dpa の目的なら K-P（出典つき。指導教員のコメント 2026-12-15）
+                                UiText {
+                                    objectName: "calc.mode." + mo.modelData.codes[0] + ".caution"
+                                    visible: mo.on && mo.modelData.codes[0] === 2
+                                    width: parent.width; wrapMode: Text.Wrap
+                                    text: "注意：" + backend.fcModeCaution
+                                    role: "caption"
+                                }
                                 UiText {
                                     objectName: "calc.mode." + mo.modelData.codes[0] + ".reason"
                                     visible: mo.modelData.reason !== ""

@@ -16,6 +16,7 @@ from PySide6.QtCore import Property, QObject, Qt, Signal, Slot
 from PySide6.QtGui import QGuiApplication
 
 from srim_studio.core.analysis import atomic_density
+from srim_studio.core.cautions import FC_MODE_JA, ed_spread_ja
 from srim_studio.core.batch import _formula_from_stoich, save_batch, spec_from_trim_in, validate_batch
 from srim_studio.core.config import (Config, config_dir, default_srim_dir, load_config, resolve_srim_dir,
                                      save_config, validate_work_dir)
@@ -318,6 +319,7 @@ class Backend(QObject):
     calcs = Property(QObject, lambda s: s._models["calc"], constant=True)
     run = Property(QObject, lambda s: s._run, constant=True)
     seq = Property(QObject, lambda s: s._seq, constant=True)
+    fcModeCaution = Property(str, lambda s: FC_MODE_JA, constant=True)   # Full cascade を選んだときの出典つきの注意
     analysis = Property(QObject, lambda s: s._analysis, constant=True)
     compare = Property(QObject, lambda s: s._compare, constant=True)
     degraders = Property(QObject, lambda s: s._degraders, constant=True)   # ディグレーダー（R34）。docs/design/degrader.md
@@ -1951,6 +1953,11 @@ class Backend(QObject):
                         "citationFull": format_citation(src) if src else "", "tags": ed_tags(r, src),
                         "info": ed_info(r, src, via_src=self._sources.get(r.via_source_id))})
         return out
+
+    @Slot(str, result=str)
+    def edSpreadNote(self, symbol: str) -> str:
+        """文献の E_d の平均値に幅がある元素（W・Fe など）の出典つきの注意。無ければ空。"""
+        return ed_spread_ja(symbol, self._records, self._sources)
 
     @Slot(str, int, str, str, result=str)
     def applyEdRecord(self, material_id: str, layer: int, symbol: str, record_id: str) -> str:
