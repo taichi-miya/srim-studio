@@ -1,0 +1,478 @@
+{
+  "job": {
+    "id": "type_foil3",
+    "name": "type_foil3",
+    "split": false
+  },
+  "trim_input": {
+    "beam": {
+      "symbol": "He",
+      "z": 2,
+      "mass": 4.003,
+      "energy_keV": 3000.0,
+      "angle_deg": 0.0,
+      "mass_source": null
+    },
+    "layers": [
+      {
+        "name": "F82H（低放射化フェライト鋼）",
+        "width_A": 60000.0,
+        "density": 7.87,
+        "atoms": [
+          {
+            "symbol": "Fe",
+            "z": 26,
+            "mass": 55.847,
+            "stoich": 89.95,
+            "e_d": 40.0,
+            "lattice": 3.0,
+            "surface": 4.34,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "Cr",
+            "z": 24,
+            "mass": 51.996,
+            "stoich": 8.51,
+            "e_d": 40.0,
+            "lattice": 3.0,
+            "surface": 4.12,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "W",
+            "z": 74,
+            "mass": 183.85,
+            "stoich": 0.607,
+            "e_d": 90.0,
+            "lattice": 3.0,
+            "surface": 8.68,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "C",
+            "z": 6,
+            "mass": 12.011,
+            "stoich": 0.42,
+            "e_d": 69.0,
+            "lattice": 3.0,
+            "surface": 7.41,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "V",
+            "z": 23,
+            "mass": 50.942,
+            "stoich": 0.209,
+            "e_d": 57.0,
+            "lattice": 3.0,
+            "surface": 5.33,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "Si",
+            "z": 14,
+            "mass": 28.086,
+            "stoich": 0.16,
+            "e_d": 37.0,
+            "lattice": 2.0,
+            "surface": 4.7,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": "Ziegler 2010 SRIM 同梱デモ Trim.d10 (Si: 15/2/4.7)",
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "Mn",
+            "z": 25,
+            "mass": 54.938,
+            "stoich": 0.102,
+            "e_d": 33.0,
+            "lattice": 3.0,
+            "surface": 2.98,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "N",
+            "z": 7,
+            "mass": 14.007,
+            "stoich": 0.024,
+            "e_d": 40.0,
+            "lattice": 3.0,
+            "surface": 2.0,
+            "ed_source": "Konobeyev 2017 Table 4（母相 Fe の値を流用）",
+            "lattice_source": null,
+            "surface_source": null
+          },
+          {
+            "symbol": "Ni",
+            "z": 28,
+            "mass": 58.69,
+            "stoich": 0.019,
+            "e_d": 33.0,
+            "lattice": 3.0,
+            "surface": 4.46,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": "Ziegler 2010 SRIM 同梱デモ Trim.d09 (Ni: 25/3/4.46)",
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "Ta",
+            "z": 73,
+            "mass": 180.95,
+            "stoich": 0.006,
+            "e_d": 90.0,
+            "lattice": 3.0,
+            "surface": 8.1,
+            "ed_source": "Konobeyev 2017 Table 4",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          }
+        ],
+        "gas": false,
+        "bragg": 1.0,
+        "density_source": "芝 清之 1997 4.2.1 節 密度 (p. 29)"
+      }
+    ],
+    "n_ions": 5000,
+    "calc": 1,
+    "seed": 7,
+    "title": "tutorial B",
+    "disk": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "autosave": 0,
+    "plot_window_A": [
+      0.0,
+      0.0
+    ]
+  },
+  "degrader": {
+    "degrader": {
+      "id": "dg-example-b",
+      "name": "笠田研 18 穴ホイール",
+      "mode": "slots",
+      "n_slots": 18,
+      "entries": [
+        {
+          "kind": "open",
+          "material": null,
+          "thickness_um": null,
+          "percent": 16.666666666666668,
+          "label": "",
+          "formula": "",
+          "declared_stops": false
+        },
+        {
+          "kind": "foil",
+          "material": {
+            "name": "Al",
+            "formula": "Al",
+            "density": 2.699,
+            "atoms": [
+              {
+                "symbol": "Al",
+                "z": 13,
+                "mass": 26.982,
+                "stoich": 1.0,
+                "e_d": 27.0,
+                "lattice": 3.0,
+                "surface": 3.36,
+                "ed_source": "Konobeyev 2017 Table 4",
+                "lattice_source": null,
+                "surface_source": null
+              }
+            ],
+            "note": "",
+            "density_source": "Particle Data Group 2024 aluminum (Al)",
+            "library_id": ""
+          },
+          "thickness_um": 5.0,
+          "percent": 22.22222222222222,
+          "label": "",
+          "formula": "Al",
+          "declared_stops": false
+        },
+        {
+          "kind": "foil",
+          "material": {
+            "name": "Al",
+            "formula": "Al",
+            "density": 2.699,
+            "atoms": [
+              {
+                "symbol": "Al",
+                "z": 13,
+                "mass": 26.982,
+                "stoich": 1.0,
+                "e_d": 27.0,
+                "lattice": 3.0,
+                "surface": 3.36,
+                "ed_source": "Konobeyev 2017 Table 4",
+                "lattice_source": null,
+                "surface_source": null
+              }
+            ],
+            "note": "",
+            "density_source": "Particle Data Group 2024 aluminum (Al)",
+            "library_id": ""
+          },
+          "thickness_um": 5.5,
+          "percent": 22.22222222222222,
+          "label": "",
+          "formula": "Al",
+          "declared_stops": false
+        },
+        {
+          "kind": "foil",
+          "material": {
+            "name": "Al",
+            "formula": "Al",
+            "density": 2.699,
+            "atoms": [
+              {
+                "symbol": "Al",
+                "z": 13,
+                "mass": 26.982,
+                "stoich": 1.0,
+                "e_d": 27.0,
+                "lattice": 3.0,
+                "surface": 3.36,
+                "ed_source": "Konobeyev 2017 Table 4",
+                "lattice_source": null,
+                "surface_source": null
+              }
+            ],
+            "note": "",
+            "density_source": "Particle Data Group 2024 aluminum (Al)",
+            "library_id": ""
+          },
+          "thickness_um": 6.0,
+          "percent": 22.22222222222222,
+          "label": "",
+          "formula": "Al",
+          "declared_stops": false
+        },
+        {
+          "kind": "shield",
+          "material": {
+            "name": "Ta",
+            "formula": "Ta",
+            "density": 16.65,
+            "atoms": [
+              {
+                "symbol": "Ta",
+                "z": 73,
+                "mass": 180.95,
+                "stoich": 1.0,
+                "e_d": 90.0,
+                "lattice": 3.0,
+                "surface": 8.1,
+                "ed_source": "Konobeyev 2017 Table 4",
+                "lattice_source": null,
+                "surface_source": null
+              }
+            ],
+            "note": "",
+            "density_source": "Particle Data Group 2024 tantalum (Ta)",
+            "library_id": ""
+          },
+          "thickness_um": null,
+          "percent": 16.666666666666668,
+          "label": "厚い Ta 遮蔽",
+          "formula": "Ta",
+          "declared_stops": true
+        }
+      ],
+      "slot_map": [
+        1,
+        1,
+        1,
+        1,
+        4,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        0,
+        0,
+        0,
+        4
+      ],
+      "note": "穴 3・Al 5.0 µm ×4・Al 5.5 µm ×4・Al 6.0 µm ×4・厚い Ta（遮蔽）×3。スロットは 12 時の位置を 0 番として時計回りに 20° ずつ（本人の写真と手描きの図、2026-12-11）。Ta の厚さは不明（遮蔽なのでビームを止める扱い）。",
+      "preset_id": "kasada-18",
+      "used_at": ""
+    },
+    "duty": 0.2222222222222222,
+    "duty_text": "2/9",
+    "normalized": false,
+    "adjustments": [
+      "Al 5 µm：TRIM の表の深さの範囲を 0〜11.11 µm（標的の底より深い所まで）にした。箔との境界を深さのビンの端にそろえるため。標的（層の厚さ）は変えていない",
+      "Al 5.5 µm：TRIM の表の深さの範囲を 0〜11.7 µm（標的の底より深い所まで）にした。箔との境界を深さのビンの端にそろえるため。標的（層の厚さ）は変えていない"
+    ],
+    "warnings": [],
+    "types": [
+      {
+        "key": "open",
+        "label": "穴",
+        "kind": "open",
+        "thickness_um": 0.0,
+        "share": 0.16666666666666666,
+        "weight": 0.2,
+        "stats": {
+          "stopped_in_foil_fraction": 0.0,
+          "stopped_in_sample_fraction": 1.0000024619999994,
+          "stopped_beyond_sample_fraction": 6.661338147750939e-16,
+          "backscattered_fraction_stack": 0.0,
+          "transmitted_fraction_stack": 0.0,
+          "boundary_bin_mixed": false,
+          "balance": 1.000002462,
+          "source_bin_um": 0.060001,
+          "window_A": 0.0,
+          "aligned": true,
+          "vac_per_ion_in_sample": 87.14980300541998,
+          "transmitted_fraction": 1.0,
+          "loss_fraction": 0.0,
+          "mean_energy_keV": 3000.0
+        },
+        "weight_text": "1/5",
+        "share_text": "1/6"
+      },
+      {
+        "key": "foil1",
+        "label": "Al 5 µm",
+        "kind": "foil",
+        "thickness_um": 5.0,
+        "share": 0.2222222222222222,
+        "weight": 0.26666666666666666,
+        "stats": {
+          "stopped_in_foil_fraction": 0.00019998,
+          "stopped_in_sample_fraction": 0.9995272199999998,
+          "stopped_beyond_sample_fraction": 2.220446049250313e-16,
+          "backscattered_fraction_stack": 0.0002,
+          "transmitted_fraction_stack": 0.0,
+          "boundary_bin_mixed": false,
+          "balance": 0.9999272,
+          "source_bin_um": 0.11110999999999999,
+          "window_A": 111111.11111111111,
+          "aligned": true,
+          "vac_per_ion_in_sample": 80.97686629977,
+          "n_ions": 5000,
+          "transmitted": 5000,
+          "backscattered": 0,
+          "transmitted_fraction": 1.0,
+          "backscattered_fraction": 0.0,
+          "stopped_fraction": 0.0,
+          "loss_fraction": 0.0,
+          "mean_energy_keV": 1782.9564574,
+          "energy_sd_keV": 29.718705606398558
+        },
+        "weight_text": "4/15",
+        "share_text": "2/9"
+      },
+      {
+        "key": "foil2",
+        "label": "Al 5.5 µm",
+        "kind": "foil",
+        "thickness_um": 5.5,
+        "share": 0.2222222222222222,
+        "weight": 0.26666666666666666,
+        "stats": {
+          "stopped_in_foil_fraction": 0.0,
+          "stopped_in_sample_fraction": 1.0000712112100003,
+          "stopped_beyond_sample_fraction": 0.0,
+          "backscattered_fraction_stack": 0.0,
+          "transmitted_fraction_stack": 0.0,
+          "boundary_bin_mixed": false,
+          "balance": 1.0000712112100003,
+          "source_bin_um": 0.11702,
+          "window_A": 117021.27659574468,
+          "aligned": true,
+          "vac_per_ion_in_sample": 78.74815124000003,
+          "n_ions": 5000,
+          "transmitted": 5000,
+          "backscattered": 0,
+          "transmitted_fraction": 1.0,
+          "backscattered_fraction": 0.0,
+          "stopped_fraction": 0.0,
+          "loss_fraction": 0.0,
+          "mean_energy_keV": 1641.5891324000002,
+          "energy_sd_keV": 28.234405831036543
+        },
+        "weight_text": "4/15",
+        "share_text": "2/9"
+      },
+      {
+        "key": "foil3",
+        "label": "Al 6 µm",
+        "kind": "foil",
+        "thickness_um": 6.0,
+        "share": 0.2222222222222222,
+        "weight": 0.26666666666666666,
+        "stats": {
+          "stopped_in_foil_fraction": 0.00020000400000000002,
+          "stopped_in_sample_fraction": 0.9998004000000003,
+          "stopped_beyond_sample_fraction": 0.0,
+          "backscattered_fraction_stack": 0.0,
+          "transmitted_fraction_stack": 0.0,
+          "boundary_bin_mixed": false,
+          "balance": 1.0000004040000003,
+          "source_bin_um": 0.12,
+          "window_A": 0.0,
+          "aligned": true,
+          "vac_per_ion_in_sample": 79.636851072,
+          "n_ions": 5000,
+          "transmitted": 5000,
+          "backscattered": 0,
+          "transmitted_fraction": 1.0,
+          "backscattered_fraction": 0.0,
+          "stopped_fraction": 0.0,
+          "loss_fraction": 0.0,
+          "mean_energy_keV": 1495.51867612,
+          "energy_sd_keV": 31.877892176283765
+        },
+        "weight_text": "4/15",
+        "share_text": "2/9"
+      }
+    ],
+    "shield_checks": [
+      {
+        "label": "厚い Ta 遮蔽",
+        "thickness_um": null,
+        "range_um": null,
+        "straggle_um": null,
+        "stops": true,
+        "declared": true,
+        "text": "遮蔽なのでビームを止める扱い（材料か厚さが無いので飛程とは比べていません）"
+      }
+    ],
+    "role": "type",
+    "type_key": "foil3",
+    "wheel_duty": 0.8333333333333334
+  },
+  "versions": {
+    "srim-studio": "tutorial-example",
+    "SRIM": "SRIM-2013"
+  }
+}

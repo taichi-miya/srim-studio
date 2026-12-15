@@ -1,0 +1,3 @@
+Slot type 'open' of a 18-slot degrader wheel (3 x open, 4 x Al 5 um foil, 4 x Al 5.5 um foil, 4 x Al 6 um foil, 3 x Ta (thickness not set) shield): 5000 ions in SRIM-2013 with the foil as a front layer; depths from the sample surface, foil vacancies excluded, per ion incident on the stack (SRIM Studio tutorial-example).
+
+References: SRIM [1] and the sources of the input values (4 references) are listed in references.txt (BibTeX: references.bib).

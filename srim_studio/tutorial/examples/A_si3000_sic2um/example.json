@@ -1,0 +1,328 @@
+{
+ "id": "A",
+ "title": "3 MeV Si → SiC（3C）2 µm",
+ "design": "2026-12-12_チュートリアル設計_TM00_CS01（本人の決定 2026-12-12 を含む）",
+ "generated_at": "2026-12-12T20:47:37",
+ "srim": "SRIM-2013.00",
+ "seconds": 137.5,
+ "library_id": "sic-3c",
+ "library_resolved": {
+  "id": "sic-3c",
+  "name": "SiC（3C・CVD 高純度）",
+  "category": "carbide",
+  "categoryLabel": "carbide",
+  "phase": "3C（β）",
+  "tags": [
+   "SiC",
+   "核融合"
+  ],
+  "aliases": [
+   "silicon carbide",
+   "beta-SiC",
+   "CVD SiC"
+  ],
+  "notes": "",
+  "composition": {
+   "status": "ok",
+   "formula": "SiC",
+   "source": "化学式",
+   "basis": "formula",
+   "note": "",
+   "kind": "formula"
+  },
+  "atoms": [
+   {
+    "symbol": "Si",
+    "stoich": 1.0,
+    "at_pct": 50.0,
+    "ed": {
+     "status": "ok",
+     "value": 35.0,
+     "record_id": "usage.miyagishi2025.sic-layer.si5100kev.Si",
+     "usage_id": "usage.miyagishi2025.sic-layer.si5100kev",
+     "source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+     "grade": "B",
+     "tier": "srim_usage",
+     "reason": "同じ組成で SRIM 計算した論文の値（Miyagishi 2025, Sec2, Fig2・SRIM 計算での使用値）。論文にある値: E_d（Si・C）・密度 3.21 g/cm³",
+     "borrowed_from": ""
+    },
+    "lattice": {
+     "status": "ok",
+     "value": 2.0,
+     "record_id": "e_lattice.Si.srim",
+     "source": "Ziegler 2010 SRIM 同梱デモ Trim.d10 (Si: 15/2/4.7)",
+     "grade": "C",
+     "reason": "値のうち、おすすめ度 C・方法がSRIM の既定値のものを優先しました（Ziegler 2010 SRIM 同梱デモ Trim.d10 (Si: 15/2/4.7)）。"
+    },
+    "surface": {
+     "status": "ok",
+     "value": 4.7,
+     "record_id": "e_surface.Si.srim",
+     "source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)",
+     "grade": "C",
+     "reason": "値のうち、おすすめ度 C・方法がSRIM の既定値のものを優先しました（Ziegler 2010 Data/ATOMDATA (Heat Subl)）。"
+    }
+   },
+   {
+    "symbol": "C",
+    "stoich": 1.0,
+    "at_pct": 50.0,
+    "ed": {
+     "status": "ok",
+     "value": 21.0,
+     "record_id": "usage.miyagishi2025.sic-layer.si5100kev.C",
+     "usage_id": "usage.miyagishi2025.sic-layer.si5100kev",
+     "source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+     "grade": "B",
+     "tier": "srim_usage",
+     "reason": "同じ組成で SRIM 計算した論文の値（Miyagishi 2025, Sec2, Fig2・SRIM 計算での使用値）。論文にある値: E_d（Si・C）・密度 3.21 g/cm³",
+     "borrowed_from": ""
+    },
+    "lattice": {
+     "status": "default",
+     "value": null,
+     "record_id": "",
+     "source": "",
+     "grade": "",
+     "reason": "SRIM の既定値（3 eV）"
+    },
+    "surface": {
+     "status": "ok",
+     "value": 7.41,
+     "record_id": "e_surface.C.srim",
+     "source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)",
+     "grade": "C",
+     "reason": "値のうち、おすすめ度 C・方法がSRIM の既定値のものを優先しました（Ziegler 2010 Data/ATOMDATA (Heat Subl)）。"
+    }
+   }
+  ],
+  "density": {
+   "status": "ok",
+   "value": 3.21,
+   "record_id": "",
+   "source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+   "grade": "",
+   "phase": "",
+   "temperature_K": null,
+   "conditions": "SRIM 使用例の入力値",
+   "reason": "同じ組成で SRIM 計算した論文の密度（Miyagishi 2025 Sec2, Fig2 (SiC layer)）",
+   "usage_id": "usage.miyagishi2025.sic-layer.si5100kev"
+  },
+  "usage_id": "usage.miyagishi2025.sic-layer.si5100kev",
+  "missing": [],
+  "status": "complete"
+ },
+ "beam": {
+  "ion": "Si",
+  "energy_keV": 3000.0,
+  "mass": 27.977,
+  "angle_deg": 0.0
+ },
+ "target": {
+  "thickness_um": 2.0,
+  "density": 3.21,
+  "atoms": [
+   {
+    "symbol": "Si",
+    "z": 14,
+    "mass": 28.086,
+    "stoich": 1.0,
+    "e_d": 35.0,
+    "lattice": 2.0,
+    "surface": 4.7,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+    "lattice_source": "Ziegler 2010 SRIM 同梱デモ Trim.d10 (Si: 15/2/4.7)",
+    "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+   },
+   {
+    "symbol": "C",
+    "z": 6,
+    "mass": 12.011,
+    "stoich": 1.0,
+    "e_d": 21.0,
+    "lattice": 3.0,
+    "surface": 7.41,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+    "lattice_source": null,
+    "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+   }
+  ]
+ },
+ "runs": {
+  "kp": {
+   "n_ions": 10000,
+   "calc": 1,
+   "seed": 1,
+   "split": false
+  },
+  "fc": {
+   "n_ions": 1000,
+   "calc": 2,
+   "seed": 1,
+   "split": false
+  }
+ },
+ "previews": [
+  {
+   "thickness_um": 1.5,
+   "ions": 30,
+   "seed": 4242,
+   "ok": false,
+   "verdict": "14 個が標的を突き抜けました。標的を厚くしてください（最も深い 1.50 µm／標的 1.50 µm）",
+   "max_stop_um": 1.499,
+   "stopped": 16,
+   "transmitted": 14,
+   "backscattered": 0
+  },
+  {
+   "thickness_um": 2.0,
+   "ions": 30,
+   "seed": 4242,
+   "ok": true,
+   "verdict": "30 個すべてが標的の中で止まりました（最も深い 1.64 µm／標的 2.00 µm）",
+   "max_stop_um": 1.6371,
+   "stopped": 30,
+   "transmitted": 0,
+   "backscattered": 0
+  },
+  {
+   "thickness_um": 3.0,
+   "ions": 30,
+   "seed": 4242,
+   "ok": true,
+   "verdict": "30 個すべてが標的の中で止まりました（最も深い 1.64 µm／標的 3.00 µm）",
+   "max_stop_um": 1.6371,
+   "stopped": 30,
+   "transmitted": 0,
+   "backscattered": 0
+  }
+ ],
+ "rules": {
+  "damage_edge_mode": {
+   "value": "fraction",
+   "unit": "",
+   "label_ja": "損傷層の端の決め方（\"fraction\"＝ピークの何割まで下がる深さ／\"peak\"＝ピークの深さ）",
+   "source": "慣行：Song et al. 2020, Acta Mater. 201, 535（分布の終わり、確度 A）／Kareer et al. 2018, J. Nucl. Mater. 498, 274（ピーク深さ、確度 A）",
+   "provisional": false
+  },
+  "damage_edge_fraction": {
+   "value": 0.01,
+   "unit": "",
+   "label_ja": "損傷層の端：ピークの何割まで下がる深さ",
+   "source": "文献に根拠なし。「分布の終わり」を数値にしたツールの約束（調査 CS01 §0）",
+   "provisional": true
+  },
+  "damage_smooth_bins": {
+   "value": 3,
+   "unit": "ビン",
+   "label_ja": "端を決める前の移動平均の幅",
+   "source": "文献に根拠なし。ツールの約束",
+   "provisional": true
+  },
+  "plateau_factor": {
+   "value": 1.2,
+   "unit": "",
+   "label_ja": "プラトー：表面値の何倍まで",
+   "source": "方式は Song et al. 2020, Acta Mater. 201, 535（確度 A）。1.2 倍はツールの約束",
+   "provisional": true
+  },
+  "plateau_surface_bins": {
+   "value": 3,
+   "unit": "ビン",
+   "label_ja": "表面値に使う最初のビンの数",
+   "source": "文献に根拠なし。ツールの約束",
+   "provisional": true
+  },
+  "plateau_rp_cap": {
+   "value": 0.5,
+   "unit": "× Rp",
+   "label_ja": "プラトーの上端の頭打ち（投影飛程の何倍）",
+   "source": "Li et al. 2023, J. Nucl. Mater. 573, 154140（確度 C、要旨のみ）",
+   "provisional": false
+  },
+  "plateau_min_width": {
+   "value": 0.2,
+   "unit": "× t",
+   "label_ja": "これより狭ければ「プラトーなし」",
+   "source": "文献に根拠なし。ツールの約束",
+   "provisional": true
+  },
+  "peak_fraction": {
+   "value": 0.5,
+   "unit": "",
+   "label_ja": "ピーク帯：最大の何割以上（0.5＝半値幅）",
+   "source": "文献に根拠なし。ツールの約束（半値幅）",
+   "provisional": true
+  },
+  "indent_plastic_factor": {
+   "value": 5,
+   "unit": "",
+   "label_ja": "塑性域の深さ k（押し込み深さの何倍）",
+   "source": "Kiener et al. 2012, J. Mater. Res. 27, 2724（確度 B）／Kareer et al. 2018, J. Nucl. Mater. 498, 274（確度 A）",
+   "provisional": false
+  },
+  "indent_safe_divisor": {
+   "value": 10,
+   "unit": "",
+   "label_ja": "安全側の線：損傷層の何分の 1（10 % 則）",
+   "source": "Zak et al. 2022, J. Mater. Res. 37, 1373 が引く Bückle の 10 % 則（確度 C、原典未確認）",
+   "provisional": false
+  },
+  "indent_min_um": {
+   "value": 0.1,
+   "unit": "µm",
+   "label_ja": "押し込みの下限（表示だけ）",
+   "source": "Vogel et al. 2020, Nucl. Mater. Energy 24, 100759／Leide et al. 2020, Acta Mater. 196, 78（確度 A）",
+   "provisional": false
+  },
+  "plastic_mean_method": {
+   "value": "hemisphere",
+   "unit": "",
+   "label_ja": "塑性域の平均 dpa（\"hemisphere\"＝半球の体積平均／\"simple\"＝0〜h の単純平均）",
+   "source": "Kareer 2018・Vogel 2020 が硬さに使う半球の体積平均を dpa に流用したツールの構成（dpa を平均した文献は未確認）",
+   "provisional": true
+  },
+  "pillar_aspect": {
+   "value": 2.0,
+   "unit": "",
+   "label_ja": "ピラーの縦横比（高さ : 直径）",
+   "source": "Zhang et al. 2006, Scripta Mater. 54, 181（2〜3 を推奨、確度 A）",
+   "provisional": false
+  },
+  "pillar_height_fraction": {
+   "value": 1.0,
+   "unit": "× t",
+   "label_ja": "ピラーの高さの上限",
+   "source": "Kiener et al. 2012, J. Mater. Res. 27, 2724（確度 B）",
+   "provisional": false
+  },
+  "pillar_min_diameter_um": {
+   "value": 0.4,
+   "unit": "µm",
+   "label_ja": "これより細ければ注意（断面ピラーを提案）",
+   "source": "Kiener et al. 2012, J. Mater. Res. 27, 2724（Cu の結果、確度 B。セラミックスは未調査）",
+   "provisional": false
+  },
+  "pillar_uniform_ratio_max": {
+   "value": 2.0,
+   "unit": "",
+   "label_ja": "ピラーの高さ内の dpa の最大÷最小がこれを超えたら注意（一様とみなす上限）",
+   "source": "",
+   "provisional": true
+  },
+  "beam_power_warn_W_cm2": {
+   "value": 1.0,
+   "unit": "W/cm²",
+   "label_ja": "ビームの出力密度の目安",
+   "source": "調査の対象外。研究室の決まりを入れる（仮）",
+   "provisional": true
+  }
+ },
+ "plan": {
+  "current_uA": 1.0,
+  "charge": 2,
+  "area_cm2": 1.0,
+  "target_dpa": 1.0,
+  "phi": 1e+16
+ }
+}

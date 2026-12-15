@@ -1,0 +1,3 @@
+1000 ions were simulated in a single SRIM-2013 run (SRIM Studio 0.1.0). Displacement energies of 35 eV (Si) and 21 eV (C) were taken from Miyagishi 2025 Sec2, Fig2 (SiC layer). Target densities: SiC（3C・CVD 高純度） 3.21 g/cm3 (Miyagishi 2025 Sec2, Fig2 (SiC layer)). Lattice binding energies: SiC（3C・CVD 高純度） Si 2 eV (Ziegler 2010 SRIM 同梱デモ Trim.d10 (Si: 15/2/4.7)). Surface binding energies: SiC（3C・CVD 高純度） Si 4.7 eV (Ziegler 2010 Data/ATOMDATA (Heat Subl)); SiC（3C・CVD 高純度） C 7.41 eV (Ziegler 2010 Data/ATOMDATA (Heat Subl)).
+
+References: SRIM [1] and the sources of the input values (2 references) are listed in references.txt (BibTeX: references.bib).

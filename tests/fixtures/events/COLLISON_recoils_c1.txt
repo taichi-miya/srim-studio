@@ -1,0 +1,46 @@
+============================== SRIM-2013.00 ==============================
+==============================================================================
+------------------------------------------------------------------------------
+====== TRIM Calc.= Ar(5 keV) ==> SiO2( 2000 A) ===============================
+------------------------------------------------------------------------------
+============================================================
+o     Ion Name   =     Ar                                  o
+o     Ion Mass   =    039.962 amu                          o
+o     Ion Energy =000000005.0 keV                          o
+============================================================
+>     Si  Displacement Energy of Si = 0037.00000 eV
+  Latt.Binding Energy of Si = 0002.00000 eV
+  SurfaceBind. Energy of Si = 0004.70000 eV
+>      O  Displacement Energy of  O = 0050.00000 eV
+  Latt.Binding Energy of  O = 0003.00000 eV
+  SurfaceBind. Energy of  O = 0002.00000 eV
+============================================================
+ 
+==========================  COLLISION HISTORY  =======================================================
+  NOTES: Only Ion Collisions which produce Displacements are tabulated.                               
+         Atom Sums and Averages are Incomplete if Recoil Cascades Leave Target.                       
+         Target DISPlacements = VACancies + REPLACement Collisions.                                   
+         Target VACancies = INTERstitials + Sputtered + Transmitted Atoms.                            
+                            Recoil Atoms which end at the surface, are not counted (see manual).      
+======================================================================================================
+  Ion    Energy    Depth     Lateral Distance (A)   Se    Atom  Recoil    Target Target Target Target 
+  Numb   (keV)      (A)       Y Axis    Z Axis    (eV/A)  Hit  Energy(eV) DISP.  VAC.   REPLAC INTER  
+------------------------------------------------------------------------------------------------------
+300001346.42E-01329833.E-033-6422.E-053 8259.E-0430007.583 Si 364073.E-033 <== Start of New Cascade  3
+=================================================================================
+  Recoil Atom Energy(eV)   X (A)      Y (A)      Z (A)   Vac Repl Ion Numb 00001=
+U 00001   14  64073.E-03 2983.E-02 -6422.E-05  8259.E-04  1   00 U<APrime RecoilU
+==================================================================
+3                                Summary of Above Cascade ==> 364073.E-0330000013000001300000030000013
+300001345.37E-01332584.E-033-7330.E-053 6448.E-0430007.493 Si 313458.E-023 <== Start of New Cascade  3
+=================================================================================
+  Recoil Atom Energy(eV)   X (A)      Y (A)      Z (A)   Vac Repl Ion Numb 00001=
+U 00001   14  13458.E-02 3258.E-02 -7330.E-05  6448.E-04  1   00 U<APrime RecoilU
+==================================================================
+3                                Summary of Above Cascade ==> 313458.E-0230000013000001300000030000013
+300001343.24E-01339533.E-033-8554.E-053 1198.E-0330007.313  O 316403.E-023 <== Start of New Cascade  3
+=================================================================================
+  Recoil Atom Energy(eV)   X (A)      Y (A)      Z (A)   Vac Repl Ion Numb 00001=
+U 00001   08  16403.E-02 3953.E-02 -8554.E-05  1198.E-03  1   00 U<APrime RecoilU
+==================================================================
+3                                Summary of Above Cascade ==> 316403.E-0230000013000001300000030000013

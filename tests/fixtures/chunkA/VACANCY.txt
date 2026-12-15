@@ -1,0 +1,36 @@
+====== pysrim run =======
+        SRIM-2013.00
+==========================================
+    Ion and Target VACANCY production     
+  See SRIM Outputs\TDATA.txt for calc. details
+==========================================
+--------------------------------------------------------------------
+    Recoil/Damage Calculations made with Kinchin-Pease Estimates    
+--------------------------------------------------------------------
+ See file :  SRIM Outputs\TDATA.txt for calculation data
+ Ion    = Si   Energy = 3000 keV
+============= TARGET MATERIAL ======================================
+Layer  1 : None
+Layer Width =     3.E+04 A ;
+  Layer # 1- Density = 7.967E22 atoms/cm3 = 2.65 g/cm3
+  Layer # 1- Si = 33.3 Atomic Percent = 46.7 Mass Percent
+  Layer # 1-  O = 66.6 Atomic Percent = 53.2 Mass Percent
+====================================================================
+ Total Ions calculated =100.00
+ Total Target Vacancies     = 1620 /Ion
+
+==========================================================
+  Table Units are  >>>> Vacancies/(Angstrom-Ion)  <<<<  
+==========================================================
+   TARGET     VACANCIES     VACANCIES 
+   DEPTH         by            by     
+   (Ang.)       IONS         RECOILS  
+-----------  -----------  ------------
+300010.E-03  3099.33E-06  1355.15E-05  
+600010.E-03  3535.89E-06  1583.12E-05  
+900010.E-03  3573.22E-06  1650.70E-05  
+120001.E-02  3640.78E-06  1538.41E-05  
+150001.E-02  3701.00E-06  1675.02E-05  
+300000.E-01  0000.00E+00  0000.00E+00  
+
+ To convert to Energy Lost - multiply by Average Binding Energy =  2.5  eV/Vacancy

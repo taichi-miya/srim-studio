@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "_note": "試験とスクリーンショット用の見本（アプリには同梱しない）。本物の Tips は本人が教科書から srim_studio/data/tips.json に足す。",
+ "tips": [
+  {
+   "id": "sample-frenkel",
+   "title": "【見本】フレンケル対",
+   "body": "原子がはじき出されると、元の場所に空孔が、はじき出された原子は格子のすき間に入って格子間原子になります。この 2 つの組をフレンケル対と呼びます。",
+   "citation": "G. S. Was, Fundamentals of Radiation Materials Science, 2nd ed., Springer (2017)（試験用の見本）"
+  },
+  {
+   "id": "sample-nrt",
+   "title": "【見本】NRT のはじき出し数",
+   "body": "NRT の式では、はじき出しの数を損傷エネルギー T_d としきいエネルギー E_d から 0.8 T_d / (2 E_d) と見積もります。SRIM の K-P quick もこの考え方に近い数え方です。",
+   "citation": "M. J. Norgett, M. T. Robinson, I. M. Torrens, Nucl. Eng. Des. 33, 50 (1975)（試験用の見本）"
+  }
+ ]
+}

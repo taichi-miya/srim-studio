@@ -1,0 +1,21 @@
+============================== SRIM-2013.00 ==============================
+==============================================================================
+====== SRIM Outputs\RANGE_3D.txt : File of Final Ion Positions =====
+
+Ion = Ar (18)   Ion Mass= 039.9620
+Energy  = 5000000.E-06 keV
+Ion Angle to Surface = 00.0 degrees
+==================== TARGET =======================
+  Layer # 1 - SiO2
+  Layer # 1 - Bottom Depth=200000.E-02 A
+  Layer # 1 - Density =0002.6500 g/cm3
+  Layer # 1 -  33 % of Si
+  Layer # 1 -  67 % of  O
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+                                            
+Ion       Depth  X   Lateral Y   Lateral Z  
+Number    (Angstrom) (Angstrom)  (Angstrom) 
+-------  ----------- ----------- -----------
+0000001   1.0469E+02  5.5320E+01  1.0596E+01
+0000002   5.4008E+01 -2.3201E+01 -2.0707E+01
+0000003   5.3995E+01 -1.5670E+01  2.2396E+01

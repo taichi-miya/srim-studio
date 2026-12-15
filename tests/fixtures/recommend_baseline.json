@@ -1,0 +1,592 @@
+{
+ "ed": {
+  "SiO2|element_only": {
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "SiO2|auto": {
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "Al2O3|element_only": {
+   "Al": [
+    "konobeyev2017-Al",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "Al2O3|auto": {
+   "Al": [
+    "zinkle1997-Al2O3-Al",
+    "material"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "material"
+   ]
+  },
+  "Y3Al5O12|element_only": {
+   "Y": [
+    "konobeyev2017-Y",
+    "element"
+   ],
+   "Al": [
+    "konobeyev2017-Al",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "Y3Al5O12|auto": {
+   "Y": [
+    "konobeyev2017-Y",
+    "element"
+   ],
+   "Al": [
+    "zinkle1997-Al2O3-Al",
+    "family"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "Al6Si2O13|element_only": {
+   "Al": [
+    "konobeyev2017-Al",
+    "element"
+   ],
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "Al6Si2O13|auto": {
+   "Al": [
+    "zinkle1997-Al2O3-Al",
+    "family"
+   ],
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "O65.82Zr29.11Y5.06|element_only": {
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ],
+   "Zr": [
+    "konobeyev2017-Zr",
+    "element"
+   ],
+   "Y": [
+    "konobeyev2017-Y",
+    "element"
+   ]
+  },
+  "O65.82Zr29.11Y5.06|auto": {
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ],
+   "Zr": [
+    "konobeyev2017-Zr",
+    "element"
+   ],
+   "Y": [
+    "konobeyev2017-Y",
+    "element"
+   ]
+  },
+  "Fe89.95Cr8.51W0.607C0.42V0.209Si0.16Mn0.102N0.024Ni0.019Ta0.006|element_only": {
+   "Fe": [
+    "konobeyev2017-Fe",
+    "element"
+   ],
+   "Cr": [
+    "konobeyev2017-Cr",
+    "element"
+   ],
+   "W": [
+    "konobeyev2017-W",
+    "element"
+   ],
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ],
+   "V": [
+    "konobeyev2017-V",
+    "element"
+   ],
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ],
+   "Mn": [
+    "konobeyev2017-Mn",
+    "element"
+   ],
+   "N": [
+    null,
+    "none"
+   ],
+   "Ni": [
+    "konobeyev2017-Ni",
+    "element"
+   ],
+   "Ta": [
+    "konobeyev2017-Ta",
+    "element"
+   ]
+  },
+  "Fe89.95Cr8.51W0.607C0.42V0.209Si0.16Mn0.102N0.024Ni0.019Ta0.006|auto": {
+   "Fe": [
+    "konobeyev2017-Fe",
+    "element"
+   ],
+   "Cr": [
+    "konobeyev2017-Cr",
+    "element"
+   ],
+   "W": [
+    "konobeyev2017-W",
+    "element"
+   ],
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ],
+   "V": [
+    "konobeyev2017-V",
+    "element"
+   ],
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ],
+   "Mn": [
+    "konobeyev2017-Mn",
+    "element"
+   ],
+   "N": [
+    null,
+    "none"
+   ],
+   "Ni": [
+    "konobeyev2017-Ni",
+    "element"
+   ],
+   "Ta": [
+    "konobeyev2017-Ta",
+    "element"
+   ]
+  },
+  "W|element_only": {
+   "W": [
+    "konobeyev2017-W",
+    "element"
+   ]
+  },
+  "W|auto": {
+   "W": [
+    "konobeyev2017-W",
+    "element"
+   ]
+  },
+  "SiC|element_only": {
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ],
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ]
+  },
+  "SiC|auto": {
+   "Si": [
+    "zinkle1997-SiC-Si",
+    "material"
+   ],
+   "C": [
+    "zinkle1997-SiC-C",
+    "material"
+   ]
+  },
+  "Fe|element_only": {
+   "Fe": [
+    "konobeyev2017-Fe",
+    "element"
+   ]
+  },
+  "Fe|auto": {
+   "Fe": [
+    "konobeyev2017-Fe",
+    "element"
+   ]
+  },
+  "Fe9Cr1|element_only": {
+   "Fe": [
+    "konobeyev2017-Fe",
+    "element"
+   ],
+   "Cr": [
+    "konobeyev2017-Cr",
+    "element"
+   ]
+  },
+  "Fe9Cr1|auto": {
+   "Fe": [
+    "konobeyev2017-Fe",
+    "element"
+   ],
+   "Cr": [
+    "konobeyev2017-Cr",
+    "element"
+   ]
+  },
+  "C|element_only": {
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ]
+  },
+  "C|auto": {
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ]
+  },
+  "TiC|element_only": {
+   "Ti": [
+    "konobeyev2017-Ti",
+    "element"
+   ],
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ]
+  },
+  "TiC|auto": {
+   "Ti": [
+    "konobeyev2017-Ti",
+    "element"
+   ],
+   "C": [
+    "zinkle1997-SiC-C",
+    "family"
+   ]
+  },
+  "CaCO3|element_only": {
+   "Ca": [
+    "konobeyev2017-Ca",
+    "element"
+   ],
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "CaCO3|auto": {
+   "Ca": [
+    "konobeyev2017-Ca",
+    "element"
+   ],
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "MgO|element_only": {
+   "Mg": [
+    "konobeyev2017-Mg",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-MgO-O",
+    "family"
+   ]
+  },
+  "MgO|auto": {
+   "Mg": [
+    "zinkle1997-MgO-Mg",
+    "material"
+   ],
+   "O": [
+    "zinkle1997-MgO-O",
+    "material"
+   ]
+  },
+  "UO2|element_only": {
+   "U": [
+    "konobeyev2017-U",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-UO2-O",
+    "family"
+   ]
+  },
+  "UO2|auto": {
+   "U": [
+    "zinkle1997-UO2-U",
+    "material"
+   ],
+   "O": [
+    "zinkle1997-UO2-O",
+    "material"
+   ]
+  },
+  "ZrO2|element_only": {
+   "Zr": [
+    "konobeyev2017-Zr",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "ZrO2|auto": {
+   "Zr": [
+    "konobeyev2017-Zr",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-Al2O3-O",
+    "family"
+   ]
+  },
+  "Si|element_only": {
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ]
+  },
+  "Si|auto": {
+   "Si": [
+    "konobeyev2017-Si",
+    "element"
+   ]
+  },
+  "Cu|element_only": {
+   "Cu": [
+    "konobeyev2017-Cu",
+    "element"
+   ]
+  },
+  "Cu|auto": {
+   "Cu": [
+    "konobeyev2017-Cu",
+    "element"
+   ]
+  },
+  "V|element_only": {
+   "V": [
+    "konobeyev2017-V",
+    "element"
+   ]
+  },
+  "V|auto": {
+   "V": [
+    "konobeyev2017-V",
+    "element"
+   ]
+  },
+  "Cr|element_only": {
+   "Cr": [
+    "konobeyev2017-Cr",
+    "element"
+   ]
+  },
+  "Cr|auto": {
+   "Cr": [
+    "konobeyev2017-Cr",
+    "element"
+   ]
+  },
+  "Zr|element_only": {
+   "Zr": [
+    "konobeyev2017-Zr",
+    "element"
+   ]
+  },
+  "Zr|auto": {
+   "Zr": [
+    "konobeyev2017-Zr",
+    "element"
+   ]
+  },
+  "B4C|element_only": {
+   "B": [
+    "konobeyev2017-B",
+    "element"
+   ],
+   "C": [
+    "konobeyev2017-C",
+    "element"
+   ]
+  },
+  "B4C|auto": {
+   "B": [
+    "konobeyev2017-B",
+    "element"
+   ],
+   "C": [
+    "zinkle1997-SiC-C",
+    "family"
+   ]
+  },
+  "MgAl2O4|element_only": {
+   "Mg": [
+    "konobeyev2017-Mg",
+    "element"
+   ],
+   "Al": [
+    "konobeyev2017-Al",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-MgAl2O4-O",
+    "family"
+   ]
+  },
+  "MgAl2O4|auto": {
+   "Mg": [
+    "zinkle1997-MgO-Mg",
+    "family"
+   ],
+   "Al": [
+    "zinkle1997-Al2O3-Al",
+    "family"
+   ],
+   "O": [
+    "zinkle1997-MgAl2O4-O",
+    "material"
+   ]
+  },
+  "ZnO|element_only": {
+   "Zn": [
+    "konobeyev2017-Zn",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-ZnO-O",
+    "family"
+   ]
+  },
+  "ZnO|auto": {
+   "Zn": [
+    "zinkle1997-ZnO-Zn",
+    "material"
+   ],
+   "O": [
+    "zinkle1997-ZnO-O",
+    "material"
+   ]
+  },
+  "BeO|element_only": {
+   "Be": [
+    "konobeyev2017-Be",
+    "element"
+   ],
+   "O": [
+    "zinkle1997-BeO-O",
+    "family"
+   ]
+  },
+  "BeO|auto": {
+   "Be": [
+    "zinkle1997-BeO-Be",
+    "material"
+   ],
+   "O": [
+    "zinkle1997-BeO-O",
+    "material"
+   ]
+  },
+  "GaN|element_only": {
+   "Ga": [
+    "konobeyev2017-Ga",
+    "element"
+   ],
+   "N": [
+    null,
+    "none"
+   ]
+  },
+  "GaN|auto": {
+   "Ga": [
+    "konobeyev2017-Ga",
+    "element"
+   ],
+   "N": [
+    null,
+    "none"
+   ]
+  }
+ },
+ "density": {
+  "SiO2": "density.SiO2.quartz.hom-meas",
+  "Al2O3": "density.Al2O3.alpha.hom-meas",
+  "Y3Al5O12": "density.Y3Al5O12.pdg",
+  "Al6Si2O13": "density.Al6Si2O13.mullite.hom",
+  "O65.82Zr29.11Y5.06": "density.8YSZ.ingel",
+  "Fe89.95Cr8.51W0.607C0.42V0.209Si0.16Mn0.102N0.024Ni0.019Ta0.006": "density.F82H.jaeri",
+  "W": "density.W.pdg",
+  "SiC": "density.SiC.3c.snead",
+  "Fe": "density.Fe.pdg",
+  "Fe9Cr1": null,
+  "C": null,
+  "TiC": null,
+  "CaCO3": null,
+  "MgO": "density.MgO.periclase.hom",
+  "UO2": "density.UO2.pdg",
+  "ZrO2": "density.ZrO2.monoclinic.xray",
+  "Si": null,
+  "Cu": "density.Cu.pdg",
+  "V": "density.V.pdg",
+  "Cr": "density.Cr.pdg",
+  "Zr": "density.Zr.pdg",
+  "B4C": "density.B4C.pdg",
+  "MgAl2O4": null,
+  "ZnO": "density.ZnO.zincite.hom",
+  "BeO": null,
+  "GaN": null
+ }
+}

@@ -1,0 +1,19 @@
+Calc. Date= 2026-12-11, Time= 06:50:54
+============================== SRIM-2013.00 ==============================
+ =====================================================================
+ =                   Ion Energy vs Position File                     =
+ =====================================================================
+ =   AXIS DEFINITIONS: X=Depth, Y,Z= Lateral plane of target surface.=
+ =   (If beam enters target at an angle, this tilt is in Y direction)=
+ =   Shown are: Ion Number, Energy (keV), X, Y, Z Position           =
+ ==================  CALCULATION   DATA  =============================
+  Ion Data: Name, Mass,   Energy , Energy Interval
+           Ar     039.96  5keV    1eV
+ =====================================================================
+Ion       Energy     Depth (X)     Y           Z       Electronic   Energy Lost to
+Number    (keV)    (Angstrom)  (Angstrom)  (Angstrom)  Stop.(eV/A)  Last Recoil(eV)
+------- ----------- ---------- ----------- ----------- -----------  ---------------
+0000001 5.0000E+00  0.0000E+00  0.0000E+00  0.0000E+00  7.8638E+00  0.0000E+00
+0000001 4.9555E+00  2.3239E+00  0.0000E+00  0.0000E+00  7.8287E+00  7.9454E+00
+0000002 5.0000E+00  0.0000E+00  0.0000E+00  0.0000E+00  7.8638E+00  0.0000E+00
+0000002 4.9259E+00  2.3239E+00  0.0000E+00  0.0000E+00  7.8053E+00  7.4101E+01

@@ -1,0 +1,440 @@
+[
+ {
+  "id": "lucas2005",
+  "authors": "Lucas, G.; Pizzagalli, L.",
+  "year": 2005,
+  "title": "Ab initio molecular dynamics calculations of threshold displacement energies in silicon carbide",
+  "journal": "Phys. Rev. B 72 (2005) 161202",
+  "doi": "10.1103/PhysRevB.72.161202",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "devanathan1998",
+  "authors": "Devanathan, R.; Diaz de la Rubia, T.; Weber, W.",
+  "year": 1998,
+  "title": "Displacement threshold energies in β-SiC",
+  "journal": "J. Nucl. Mater. 253 (1998) 47-52",
+  "doi": "10.1016/S0022-3115(97)00304-8",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "devanathan2000",
+  "authors": "Devanathan, R.; Weber, W.",
+  "year": 2000,
+  "title": "Displacement energy surface in 3C and 6H SiC",
+  "journal": "J. Nucl. Mater. 278 (2000) 258-265",
+  "doi": "10.1016/S0022-3115(99)00266-4",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "jiang2016",
+  "authors": "Jiang, M.; Peng, S. M.; Zhang, H. B.; Xu, C. H.; Xiao, H. Y.; Zhao, F. A.; Liu, Z. J.; Zu, X. T.",
+  "year": 2016,
+  "title": "Ab initio molecular dynamics simulation of the effects of stacking faults on the radiation response of 3C-SiC",
+  "journal": "Sci Rep 6 (2016) 20669",
+  "doi": "10.1038/srep20669",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "gao2011",
+  "authors": "Gao, F.; Xiao, H.; Weber, W.",
+  "year": 2011,
+  "title": "Ab initio molecular dynamics simulations of low energy recoil events in ceramics",
+  "journal": "Nucl. Instrum. Methods B 269 (2011) 1693-1697",
+  "doi": "10.1016/j.nimb.2011.01.131",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "li2019",
+  "authors": "Li, W.; Wang, L.; Bian, L.; Dong, F.; Song, M.; Shao, J.; Jiang, S.; Guo, H.",
+  "year": 2019,
+  "title": "Threshold displacement energies and displacement cascades in 4H-SiC: Molecular dynamic simulations",
+  "journal": "AIP Advances 9 (2019) 055007",
+  "doi": "10.1063/1.5093576",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "lefevre2009",
+  "authors": "Lefèvre, J.; Costantini, J. M.; Esnouf, S.; Petite, G.",
+  "year": 2009,
+  "title": "Silicon threshold displacement energy determined by photoluminescence in electron-irradiated cubic silicon carbide",
+  "journal": "J. Appl. Phys. 105 (2009) 023520",
+  "doi": "10.1063/1.3072681",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "barry1991",
+  "authors": "Barry, A. L.; Lehmann, B.; Fritsch, D.; Bräunig, D.",
+  "year": 1991,
+  "title": "Energy dependence of electron damage and displacement threshold energy in 6H silicon carbide",
+  "journal": "IEEE Trans. Nucl. Sci. 38 (1991) 1111-1115",
+  "doi": "10.1109/23.124082",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "maury1976",
+  "authors": "Maury, F.; Biget, M.; Vajda, P.; Lucasson, A.; Lucasson, P.",
+  "year": 1976,
+  "title": "Anisotropy of defect creation in electron-irradiated iron crystals",
+  "journal": "Phys. Rev. B 14 (1976) 5303-5313",
+  "doi": "10.1103/PhysRevB.14.5303",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "lucasson1962",
+  "authors": "Lucasson, P. G.; Walker, R. M.",
+  "year": 1962,
+  "title": "Production and Recovery of Electron-Induced Radiation Damage in a Number of Metals",
+  "journal": "Phys. Rev. 127 (1962) 485-500",
+  "doi": "10.1103/PhysRev.127.485",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "nordlund2006",
+  "authors": "Nordlund, K.; Wallenius, J.; Malerba, L.",
+  "year": 2006,
+  "title": "Molecular dynamics simulations of threshold displacement energies in Fe",
+  "journal": "Nucl. Instrum. Methods B 246 (2006) 322-332",
+  "doi": "10.1016/j.nimb.2006.01.003",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "erginsoy1964",
+  "authors": "Erginsoy, C.; Vineyard, G. H.; Englert, A.",
+  "year": 1964,
+  "title": "Dynamics of Radiation Damage in a Body-Centered Cubic Lattice",
+  "journal": "Phys. Rev. 133 (1964) A595-A606",
+  "doi": "10.1103/PhysRev.133.A595",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "beeler2016",
+  "authors": "Beeler, B.; Asta, M.; Hosemann, P.; Grønbech-Jensen, N.",
+  "year": 2016,
+  "title": "Effect of strain and temperature on the threshold displacement energy in body-centered cubic iron",
+  "journal": "J. Nucl. Mater. 474 (2016) 113-119",
+  "doi": "10.1016/j.jnucmat.2016.03.017",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "nordlund2018natcommun",
+  "authors": "Nordlund, K.; Zinkle, S. J.; Sand, A. E.; Granberg, F.; Averback, R. S.; Stoller, R.; Suzudo, T.; Malerba, L.; Banhart, F.; Weber, W. J.; Willaime, F.; Dudarev, S. L.; Simeone, D.",
+  "year": 2018,
+  "title": "Improving atomic displacement and replacement calculations with physically realistic damage models",
+  "journal": "Nat Commun 9 (2018) 1084",
+  "doi": "10.1038/s41467-018-03415-5",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "maury1978",
+  "authors": "Maury, F.; Biget, M.; Vajda, P.; Lucasson, A.; Lucasson, P.",
+  "year": 1978,
+  "title": "Frenkel pair creation and stage I recovery in W crystals irradiated near threshold",
+  "journal": "Radiat. Eff. 38 (1978) 53-65",
+  "doi": "10.1080/00337577808233209",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "byggmastar2019",
+  "authors": "Byggmästar, J.; Hamedani, A.; Nordlund, K.; Djurabekova, F.",
+  "year": 2019,
+  "title": "Machine-learning interatomic potential for radiation damage and defects in tungsten",
+  "journal": "Phys. Rev. B 100 (2019) 144105",
+  "doi": "10.1103/PhysRevB.100.144105",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "byggmastar2024",
+  "authors": "Byggmästar, J.; Djurabekova, F.; Nordlund, K.",
+  "year": 2024,
+  "title": "Threshold displacement energies in refractory high-entropy alloys",
+  "journal": "Phys. Rev. Materials 8 (2024) 115406",
+  "doi": "10.1103/PhysRevMaterials.8.115406",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "debacker2016",
+  "authors": "De Backer, A.; Sand, A.; Ortiz, C. J.; Domain, C.; Olsson, P.; Berthod, E.; Becquart, C. S.",
+  "year": 2016,
+  "title": "Primary damage in tungsten using the binary collision approximation, molecular dynamic simulations and the density functional theory",
+  "journal": "Phys. Scr. T167 (2016) 014018",
+  "doi": "10.1088/0031-8949/T167/1/014018",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "yuan2017",
+  "authors": "Yuan, Y. G.; Jiang, M.; Zhao, F. A.; Chen, H.; Gao, H.; Xiao, H. Y.; Xiang, X.; Zu, X. T.",
+  "year": 2017,
+  "title": "Ab initio molecular dynamics simulation of low energy radiation responses of α-Al2O3",
+  "journal": "Sci Rep 7 (2017) 3621",
+  "doi": "10.1038/s41598-017-03827-1",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "arnold1960",
+  "authors": "Arnold, G. W.; Compton, W. D.",
+  "year": 1960,
+  "title": "Threshold energy for lattice displacement in alpha-Al2O3",
+  "journal": "Phys. Rev. Lett. 4 (1960) 66-68",
+  "doi": "10.1103/PhysRevLett.4.66",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "pells1983",
+  "authors": "Pells, G. P.; Stathopoulos, A. Y.",
+  "year": 1983,
+  "title": "Radiation damage in the cation sublattice of alpha-Al2O3",
+  "journal": "Radiat. Eff. 74 (1983) 181-191",
+  "doi": "10.1080/00337578308218411",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "wang2015",
+  "authors": "Wang, B.; Yu, Y.; Pignatelli, I.; Sant, G.; Bauchy, M.",
+  "year": 2015,
+  "title": "Nature of radiation-induced defects in quartz",
+  "journal": "J. Chem. Phys. 143 (2015) 024505",
+  "doi": "10.1063/1.4926527",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "petersen2017",
+  "authors": "Petersen, B.; Liu, B.; Weber, W.; Zhang, Y.",
+  "year": 2017,
+  "title": "Ab initio molecular dynamics simulations of low energy recoil events in MgO",
+  "journal": "J. Nucl. Mater. 486 (2017) 122-128",
+  "doi": "10.1016/j.jnucmat.2017.01.020",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "costantini2007",
+  "authors": "Costantini, J.; Beuneu, F.",
+  "year": 2007,
+  "title": "Threshold displacement energy in yttria-stabilized zirconia",
+  "journal": "Phys. Status Solidi (c) 4 (2007) 1258-1263",
+  "doi": "10.1002/pssc.200673752",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "mohan2020",
+  "authors": "Mohan, S.; Kaur, G.; David, C.; Panigrahi, B. K.; Amarendra, G.",
+  "year": 2020,
+  "title": "Ab initio molecular dynamics simulation of threshold displacement energies and defect formation energies in Y4Zr3O12",
+  "journal": "J. Appl. Phys. 127 (2020) 235901",
+  "doi": "10.1063/5.0009543",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "cheng2019",
+  "authors": "Cheng, G.; Wei, N.; Wang, L.; Qi, J.; Zeng, Q.; Lu, T.; Wang, Z.",
+  "year": 2019,
+  "title": "An ab initio molecular dynamics study on the threshold displacement energies in yttrium aluminum garnet",
+  "journal": "J. Appl. Phys. 126 (2019) 055701",
+  "doi": "10.1063/1.5100349",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "kenik1975",
+  "authors": "Kenik, E. A.; Mitchell, T. E.",
+  "year": 1975,
+  "title": "Orientation dependence of the threshold displacement energy in copper and vanadium",
+  "journal": "Philos. Mag. 32 (1975) 815-831",
+  "doi": "10.1080/14786437508221622",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "zepedaruiz2003",
+  "authors": "Zepeda-Ruiz, L. A.; Han, S.; Srolovitz, D. J.; Car, R.; Wirth, B. D.",
+  "year": 2003,
+  "title": "Molecular dynamics study of the threshold displacement energy in vanadium",
+  "journal": "Phys. Rev. B 67 (2003) 134114",
+  "doi": "10.1103/PhysRevB.67.134114",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "urban1981",
+  "authors": "Urban, K.; Yoshida, N.",
+  "year": 1981,
+  "title": "The threshold energy for atom displacement in irradiated copper studied by high-voltage electron microscopy",
+  "journal": "Philos. Mag. A 44 (1981) 1193-1212",
+  "doi": "10.1080/01418618108235802",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "nordlund2018jnm",
+  "authors": "Nordlund, K.; Zinkle, S. J.; Sand, A. E.; Granberg, F.; Averback, R. S.; Stoller, R. E.; Suzudo, T.; Malerba, L.; Banhart, F.; Weber, W. J.; Willaime, F.; Dudarev, S. L.; Simeone, D.",
+  "year": 2018,
+  "title": "Primary radiation damage: A review of current understanding and models",
+  "journal": "J. Nucl. Mater. 512 (2018) 450-479",
+  "doi": "10.1016/j.jnucmat.2018.10.027",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "bhadeshia1997",
+  "authors": "Bhadeshia, H. K. D. H.",
+  "year": 1997,
+  "title": "Recrystallisation of practical mechanically alloyed iron-base and nickel-base superalloys",
+  "journal": "Mater. Sci. Eng. A 223 (1997) 64-77",
+  "doi": "10.1016/S0921-5093(96)10507-4",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "walker2009",
+  "authors": "Walker, J. C.; Berggreen, K. M.; Jones, A. R.; Sutcliffe, C. J.",
+  "year": 2009,
+  "title": "Fabrication of Fe–Cr–Al Oxide Dispersion Strengthened PM2000 Alloy Using Selective Laser Melting",
+  "journal": "Adv Eng Mater 11 (2009) 541-546",
+  "doi": "10.1002/adem.200800407",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "huguetgarcia2015",
+  "authors": "Huguet-Garcia, J.; Jankowiak, A.; Miro, S.; Podor, R.; Meslin, E.; Thomé, L.; Serruys, Y.; Costantini, J. M.",
+  "year": 2015,
+  "title": "Characterization of the ion-amorphization process and thermal annealing effects on third generation SiC fibers and 6H-SiC",
+  "journal": "EPJ Nuclear Sci. Technol. 1 (2015) 8",
+  "doi": "10.1051/epjn/e2015-50042-9",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "munro2000",
+  "authors": "Munro, R. G.",
+  "year": 2000,
+  "title": "Material properties of titanium diboride",
+  "journal": "J. Res. Natl. Inst. Stand. Technol. 105 (2000) 709",
+  "doi": "10.6028/jres.105.057",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "id": "ulmer2015",
+  "authors": "Ulmer, C. J.; Motta, A. T.; Kirk, M. A.",
+  "year": 2015,
+  "title": "In situ ion irradiation of zirconium carbide",
+  "journal": "J. Nucl. Mater. 466 (2015) 606-614",
+  "doi": "10.1016/j.jnucmat.2015.08.009",
+  "citations": null,
+  "citations_date": null
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "chun2015kns",
+  "authors": "Chun, Y. B.; Lee, D. W.; Cho, S.; Rhee, C. K.",
+  "year": 2015,
+  "title": "Physical, thermal, magnetic and mechanical properties of ARAA",
+  "journal": "Transactions of the Korean Nuclear Society Autumn Meeting, Gyeongju, Korea, 29-30 Oct 2015 (paper 15A-228)",
+  "doi": "",
+  "doc_id": "KNS 2015 15A-228"
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "specialmetals2004",
+  "authors": "Special Metals Corporation",
+  "year": 2004,
+  "title": "INCOLOY alloy MA956",
+  "journal": "Special Metals data sheet, Publication Number SMC-008 (September 2004)",
+  "doi": "",
+  "doc_id": "SMC-008"
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "gaganidze2023innumat",
+  "authors": "Gaganidze, E.",
+  "year": 2023,
+  "title": "EUROfusion tungsten material property handbook (W MPH), baseline material (slide 17)",
+  "journal": "INNUMAT Workshop, Madrid, 4 Dec 2023 (KIT presentation); cites Hirai et al., Fusion Eng. Des. 125 (2017)",
+  "doi": "",
+  "doc_id": "INNUMAT 2023-12-04 slide 17"
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "nanmac2009",
+  "authors": "Nanmac Corporation",
+  "year": 2009,
+  "title": "Tungsten-Rhenium Alloys Data Sheet",
+  "journal": "Nanmac Corp. data sheet, Rev. 10-19-09",
+  "doi": "",
+  "doc_id": "Rev. 10-19-09"
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "coorstek2024",
+  "authors": "CoorsTek",
+  "year": 2024,
+  "title": "Silicon Carbide (material data sheet)",
+  "journal": "CoorsTek data sheet, document 01024 J (2024)",
+  "doi": "",
+  "doc_id": "01024 J"
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "nist_scdscs",
+  "authors": "NIST Ceramics Data Portal",
+  "year": 2026,
+  "title": "Property Data Summary: Silicon Carbide (sintered alpha-SiC reference material)",
+  "journal": "NIST Ceramics Data Portal, Pds/Scdscs (web page, accessed 2026-12; publication year not stated)",
+  "doi": "",
+  "doc_id": "Pds/Scdscs",
+  "url": "https://srdata.nist.gov/CeramicDataPortal/Pds/Scdscs"
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "iaea2022zr",
+  "authors": "International Atomic Energy Agency",
+  "year": 2022,
+  "title": "The Metallurgy of Zirconium, Volume 1",
+  "journal": "IAEA, Vienna (STI/PUB/1943)",
+  "doi": "",
+  "isbn": "978-92-0-109321-9"
+ },
+ {
+  "citations": null,
+  "citations_date": null,
+  "id": "vajda2004",
+  "authors": "Vajda, P.",
+  "year": 2004,
+  "title": "Comment on \"Molecular dynamics study of the threshold displacement energy in vanadium\"",
+  "journal": "arXiv:cond-mat/0403275 (comment on Phys. Rev. B 67, 134114)",
+  "doi": "10.48550/arXiv.cond-mat/0403275"
+ }
+]

@@ -1,0 +1,13 @@
+引用文献（SRIM Studio が書き出した一覧。SRIM の論文と、計算に使った値の出典）
+
+[1] J. F. Ziegler, M. D. Ziegler, J. P. Biersack, Nucl. Instrum. Methods Phys. Res. B 268 (2010) 1818–1823. https://doi.org/10.1016/j.nimb.2010.02.091
+    使った値: SRIM-2013 による計算、surface: Fe（F82H（低放射化フェライト鋼））、surface: Cr（F82H（低放射化フェライト鋼））、surface: W（F82H（低放射化フェライト鋼））、surface: C（F82H（低放射化フェライト鋼））、surface: V（F82H（低放射化フェライト鋼））、lattice: Si（F82H（低放射化フェライト鋼））、surface: Si（F82H（低放射化フェライト鋼））、surface: Mn（F82H（低放射化フェライト鋼））、lattice: Ni（F82H（低放射化フェライト鋼））、surface: Ni（F82H（低放射化フェライト鋼））、surface: Ta（F82H（低放射化フェライト鋼））
+[2] Particle Data Group, Atomic and Nuclear Properties of Materials, pdg.lbl.gov (2024). https://pdg.lbl.gov/
+    使った値: 密度: Al foil、密度: Ta foil
+[3] A. Yu. Konobeyev, U. Fischer, Yu. A. Korovin, S. P. Simakov, Nucl. Energy Technol. 3 (2017) 169–175. https://doi.org/10.1016/j.nucet.2017.08.007
+    使った値: E_d: Al（Al foil）、E_d: Ta（Ta foil）、E_d: Fe（F82H（低放射化フェライト鋼））、E_d: Cr（F82H（低放射化フェライト鋼））、E_d: W（F82H（低放射化フェライト鋼））、E_d: C（F82H（低放射化フェライト鋼））、E_d: V（F82H（低放射化フェライト鋼））、E_d: Si（F82H（低放射化フェライト鋼））、E_d: Mn（F82H（低放射化フェライト鋼））、E_d: N（F82H（低放射化フェライト鋼））（母相 Fe の値を流用）、E_d: Ni（F82H（低放射化フェライト鋼））、E_d: Ta（F82H（低放射化フェライト鋼））
+[4] 芝 清之, 菱沼 章道, 遠山 晃, 正村 克身, 低放射化フェライト鋼 F82H IEA ヒート材の特性 -IEA ラウンドロビン試験中間報告(1)-, JAERI-Tech 97-038 (日本原子力研究所) (1997).
+    使った値: 密度: F82H（低放射化フェライト鋼）
+
+ソフトウェア（Software credit）:
+SRIM Studio, https://github.com/taichi-miya/srim-studio

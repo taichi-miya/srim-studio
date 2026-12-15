@@ -1,0 +1,780 @@
+[
+ {
+  "name": "SiO2",
+  "formula": "SiO2",
+  "density": 2.65,
+  "note": "",
+  "atoms": [
+   {
+    "symbol": "Si",
+    "z": 14,
+    "mass": 28.0855,
+    "stoich": 1.0,
+    "e_d": 37.0,
+    "lattice": 2.0,
+    "surface": 4.7,
+    "ed_source": "Konobeyev 2017 Table 4"
+   },
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.9994,
+    "stoich": 2.0,
+    "e_d": 50.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Zinkle & Kinoshita 1997 Table 3 (Al2O3)"
+   }
+  ],
+  "density_source": "Anthony 2001 Vol. II, Quartz, D(meas.)",
+  "library_id": "sio2-quartz"
+ },
+ {
+  "name": "Al2O3",
+  "formula": "Al2O3",
+  "density": 3.987,
+  "note": "",
+  "atoms": [
+   {
+    "symbol": "Al",
+    "z": 13,
+    "mass": 26.9815,
+    "stoich": 2.0,
+    "e_d": 47.5,
+    "lattice": 3.0,
+    "surface": 3.36,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (alumina layer)"
+   },
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.9994,
+    "stoich": 3.0,
+    "e_d": 21.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (alumina layer)"
+   }
+  ],
+  "density_source": "Miyagishi 2025 Sec2, Fig2 (alumina layer)",
+  "library_id": "al2o3-sapphire"
+ },
+ {
+  "name": "YAG",
+  "formula": "Y3Al5O12",
+  "density": 4.56,
+  "note": "",
+  "atoms": [
+   {
+    "symbol": "Y",
+    "z": 39,
+    "mass": 88.9059,
+    "stoich": 3.0,
+    "e_d": 36.0,
+    "lattice": 3.0,
+    "surface": 4.24,
+    "ed_source": "Konobeyev 2017 Table 4"
+   },
+   {
+    "symbol": "Al",
+    "z": 13,
+    "mass": 26.9815,
+    "stoich": 5.0,
+    "e_d": 27.0,
+    "lattice": 3.0,
+    "surface": 3.36,
+    "ed_source": "Konobeyev 2017 Table 4"
+   },
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.9994,
+    "stoich": 12.0,
+    "e_d": 50.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Zinkle & Kinoshita 1997 Table 3 (Al2O3)"
+   }
+  ],
+  "density_source": "Particle Data Group 2012 Yttrium aluminum oxide (2) Y3Al5O12",
+  "library_id": "yag"
+ },
+ {
+  "name": "mullite",
+  "formula": "Al6Si2O13",
+  "density": 3.2,
+  "note": "",
+  "atoms": [
+   {
+    "symbol": "Al",
+    "z": 13,
+    "mass": 26.9815,
+    "stoich": 6.0,
+    "e_d": 47.5,
+    "lattice": 3.0,
+    "surface": 3.36,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (mullite layer)"
+   },
+   {
+    "symbol": "Si",
+    "z": 14,
+    "mass": 28.0855,
+    "stoich": 2.0,
+    "e_d": 27.0,
+    "lattice": 2.0,
+    "surface": 4.7,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (mullite layer)"
+   },
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.9994,
+    "stoich": 13.0,
+    "e_d": 21.3,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (mullite layer)"
+   }
+  ],
+  "density_source": "Miyagishi 2025 Sec2, Fig2 (mullite layer)",
+  "library_id": "mullite"
+ },
+ {
+  "name": "8YSZ",
+  "formula": "O65.82Zr29.11Y5.06",
+  "density": 5.97,
+  "note": "",
+  "atoms": [
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.9994,
+    "stoich": 65.82,
+    "e_d": 50.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Zinkle & Kinoshita 1997 Table 3 (Al2O3)"
+   },
+   {
+    "symbol": "Zr",
+    "z": 40,
+    "mass": 91.224,
+    "stoich": 29.11,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 6.33,
+    "ed_source": "Konobeyev 2017 Table 4"
+   },
+   {
+    "symbol": "Y",
+    "z": 39,
+    "mass": 88.9059,
+    "stoich": 5.06,
+    "e_d": 36.0,
+    "lattice": 3.0,
+    "surface": 4.24,
+    "ed_source": "Konobeyev 2017 Table 4"
+   }
+  ],
+  "density_source": "Ingel & Lewis 1986 Table I p.326",
+  "library_id": "ysz8"
+ },
+ {
+  "name": "F82H",
+  "formula": "Fe89.95Cr8.51W0.607C0.42V0.209Si0.16Mn0.102N0.024Ni0.019Ta0.006",
+  "density": 7.87,
+  "atoms": [
+   {
+    "symbol": "Fe",
+    "z": 26,
+    "mass": 55.847,
+    "stoich": 89.95,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.34,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Cr",
+    "z": 24,
+    "mass": 51.996,
+    "stoich": 8.51,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.12,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "W",
+    "z": 74,
+    "mass": 183.85,
+    "stoich": 0.607,
+    "e_d": 90.0,
+    "lattice": 3.0,
+    "surface": 8.68,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "C",
+    "z": 6,
+    "mass": 12.011,
+    "stoich": 0.42,
+    "e_d": 69.0,
+    "lattice": 3.0,
+    "surface": 7.41,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "V",
+    "z": 23,
+    "mass": 50.942,
+    "stoich": 0.209,
+    "e_d": 57.0,
+    "lattice": 3.0,
+    "surface": 5.33,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Si",
+    "z": 14,
+    "mass": 28.086,
+    "stoich": 0.16,
+    "e_d": 37.0,
+    "lattice": 2.0,
+    "surface": 4.7,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Mn",
+    "z": 25,
+    "mass": 54.938,
+    "stoich": 0.102,
+    "e_d": 33.0,
+    "lattice": 3.0,
+    "surface": 2.98,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "N",
+    "z": 7,
+    "mass": 14.007,
+    "stoich": 0.024,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Konobeyev 2017 Table 4（母相 Fe の値を流用）",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Ni",
+    "z": 28,
+    "mass": 58.69,
+    "stoich": 0.019,
+    "e_d": 33.0,
+    "lattice": 3.0,
+    "surface": 4.46,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Ta",
+    "z": 73,
+    "mass": 180.95,
+    "stoich": 0.006,
+    "e_d": 90.0,
+    "lattice": 3.0,
+    "surface": 8.1,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "density: 芝 清之 1997 4.2.1 節 密度 (p. 29) / 格子結合エネルギー 3.0 eV（Fe、Cr、W、C、V、Mn、N、Ni、Ta）は出典のない既定値。N の表面結合エネルギー 2.0 eV は出典のない既定値（ATOMDATA は 0.00）。",
+  "density_source": "芝 清之 1997 4.2.1 節 密度 (p. 29)",
+  "library_id": "f82h"
+ },
+ {
+  "name": "W",
+  "formula": "W",
+  "density": 19.258,
+  "atoms": [
+   {
+    "symbol": "W",
+    "z": 74,
+    "mass": 183.85,
+    "stoich": 1.0,
+    "e_d": 90.0,
+    "lattice": 3.0,
+    "surface": 8.68,
+    "ed_source": "Mizuno 2026 Sec2.3, Fig2 (W stress-relieved)",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "density: Particle Data Group 2024 tungsten (W) / 格子結合エネルギー 3.0 eV（W）は出典のない既定値。",
+  "density_source": "Dubrovinsky & Saxena 1997 Table 1 p.548",
+  "library_id": "w"
+ },
+ {
+  "name": "SiC",
+  "formula": "SiC",
+  "density": 3.21,
+  "atoms": [
+   {
+    "symbol": "Si",
+    "z": 14,
+    "mass": 28.086,
+    "stoich": 1.0,
+    "e_d": 35.0,
+    "lattice": 2.0,
+    "surface": 4.7,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "C",
+    "z": 6,
+    "mass": 12.011,
+    "stoich": 1.0,
+    "e_d": 21.0,
+    "lattice": 3.0,
+    "surface": 7.41,
+    "ed_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "density: Snead 2017 Density, porosity, and fiber volume fraction / 格子結合エネルギー 3.0 eV（C）は出典のない既定値。",
+  "density_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+  "library_id": "sic-3c"
+ },
+ {
+  "name": "MA956",
+  "formula": "Fe69.65Cr20.12Al9.21Ti0.437O0.348Y0.232",
+  "density": 7.25,
+  "atoms": [
+   {
+    "symbol": "Fe",
+    "z": 26,
+    "mass": 55.847,
+    "stoich": 69.65,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.34,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Cr",
+    "z": 24,
+    "mass": 51.996,
+    "stoich": 20.12,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.12,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Al",
+    "z": 13,
+    "mass": 26.982,
+    "stoich": 9.21,
+    "e_d": 27.0,
+    "lattice": 3.0,
+    "surface": 3.36,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Ti",
+    "z": 22,
+    "mass": 47.9,
+    "stoich": 0.437,
+    "e_d": 30.0,
+    "lattice": 3.0,
+    "surface": 4.89,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.999,
+    "stoich": 0.348,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Konobeyev 2017 Table 4（母相 Fe の値を流用）",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Y",
+    "z": 39,
+    "mass": 88.905,
+    "stoich": 0.232,
+    "e_d": 36.0,
+    "lattice": 3.0,
+    "surface": 4.24,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "composition: Special Metals SMC-008 Table 1 limiting range, mid-range (Cr 20, Al 4.75, Ti 0.4, Y2O3 0.5 wt%), at% calculated / density 7.25 (Special Metals SMC-008). Al-rich: ideal mixing underestimates density by about 3%.",
+  "density_source": "Special Metals Corporation 2004 p.1 Physical Properties",
+  "library_id": "ma956"
+ },
+ {
+  "name": "PM2000",
+  "formula": "Fe69.31Cr18.98Al10.59Ti0.543O0.345Y0.230",
+  "density": 7.18,
+  "atoms": [
+   {
+    "symbol": "Fe",
+    "z": 26,
+    "mass": 55.847,
+    "stoich": 69.31,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.34,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Cr",
+    "z": 24,
+    "mass": 51.996,
+    "stoich": 18.98,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.12,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Al",
+    "z": 13,
+    "mass": 26.982,
+    "stoich": 10.59,
+    "e_d": 27.0,
+    "lattice": 3.0,
+    "surface": 3.36,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Ti",
+    "z": 22,
+    "mass": 47.9,
+    "stoich": 0.543,
+    "e_d": 30.0,
+    "lattice": 3.0,
+    "surface": 4.89,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.999,
+    "stoich": 0.345,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Konobeyev 2017 Table 4（母相 Fe の値を流用）",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Y",
+    "z": 39,
+    "mass": 88.905,
+    "stoich": 0.23,
+    "e_d": 36.0,
+    "lattice": 3.0,
+    "surface": 4.24,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "composition: Walker et al. 2009 Table 1 nominal (Cr 19.0, Al 5.5, Ti 0.5, Y2O3 0.5 wt%; doi:10.1002/adem.200800407) / density 7.18 (Plansee specification quoted in the same paper). Bhadeshia 1997 lists Cr 20.0 instead.",
+  "density_source": "Plansee 原典未確認",
+  "library_id": "pm2000"
+ },
+ {
+  "name": "MA957",
+  "formula": "Fe83.40Cr14.86Ti1.153O0.198Mo0.173Y0.132N0.047C0.046",
+  "density": 7.62,
+  "atoms": [
+   {
+    "symbol": "Fe",
+    "z": 26,
+    "mass": 55.847,
+    "stoich": 83.4,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.34,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Cr",
+    "z": 24,
+    "mass": 51.996,
+    "stoich": 14.86,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.12,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Ti",
+    "z": 22,
+    "mass": 47.9,
+    "stoich": 1.153,
+    "e_d": 30.0,
+    "lattice": 3.0,
+    "surface": 4.89,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "O",
+    "z": 8,
+    "mass": 15.999,
+    "stoich": 0.198,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Konobeyev 2017 Table 4（母相 Fe の値を流用）",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Mo",
+    "z": 42,
+    "mass": 95.94,
+    "stoich": 0.173,
+    "e_d": 65.0,
+    "lattice": 3.0,
+    "surface": 6.83,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Y",
+    "z": 39,
+    "mass": 88.905,
+    "stoich": 0.132,
+    "e_d": 36.0,
+    "lattice": 3.0,
+    "surface": 4.24,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "N",
+    "z": 7,
+    "mass": 14.007,
+    "stoich": 0.047,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Konobeyev 2017 Table 4（母相 Fe の値を流用）",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "C",
+    "z": 6,
+    "mass": 12.011,
+    "stoich": 0.046,
+    "e_d": 69.0,
+    "lattice": 3.0,
+    "surface": 7.41,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "composition: Bhadeshia 1997 nominal (C 0.01, Cr 14.0, Mo 0.3, Ti 1.0, N 0.012, Y2O3 0.27 wt%; doi:10.1016/S0921-5093(96)10507-4) / density 7.62 (Regle 1994 thesis, quoted in Bhadeshia 1997).",
+  "density_source": "Regle 1994 原典未確認",
+  "library_id": "ma957"
+ },
+ {
+  "name": "EUROFER97",
+  "formula": "Fe88.74Cr9.63C0.510Mn0.405W0.333V0.219N0.119Ta0.037",
+  "density": 7.75,
+  "atoms": [
+   {
+    "symbol": "Fe",
+    "z": 26,
+    "mass": 55.847,
+    "stoich": 88.74,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.34,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Cr",
+    "z": 24,
+    "mass": 51.996,
+    "stoich": 9.63,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 4.12,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "C",
+    "z": 6,
+    "mass": 12.011,
+    "stoich": 0.51,
+    "e_d": 69.0,
+    "lattice": 3.0,
+    "surface": 7.41,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Mn",
+    "z": 25,
+    "mass": 54.938,
+    "stoich": 0.405,
+    "e_d": 33.0,
+    "lattice": 3.0,
+    "surface": 2.98,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "W",
+    "z": 74,
+    "mass": 183.85,
+    "stoich": 0.333,
+    "e_d": 90.0,
+    "lattice": 3.0,
+    "surface": 8.68,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "V",
+    "z": 23,
+    "mass": 50.942,
+    "stoich": 0.219,
+    "e_d": 57.0,
+    "lattice": 3.0,
+    "surface": 5.33,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "N",
+    "z": 7,
+    "mass": 14.007,
+    "stoich": 0.119,
+    "e_d": 40.0,
+    "lattice": 3.0,
+    "surface": 2.0,
+    "ed_source": "Konobeyev 2017 Table 4（母相 Fe の値を流用）",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Ta",
+    "z": 73,
+    "mass": 180.95,
+    "stoich": 0.037,
+    "e_d": 90.0,
+    "lattice": 3.0,
+    "surface": 8.1,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "組成のおすすめ度 D：V は仮定（調達仕様の V は 0.15–0.25 wt% で目標値なし。中央の 0.20 wt% を仮に入れた）。実際のヒート分析（EUROFER97-2 ヒート 993402、V 0.20 wt%、Tan et al. 2016 Table 1）とは別のもの。 composition: Gaganidze et al. 2018 Table 1 procurement specification (doi:10.1016/j.fusengdes.2018.06.027), C 0.11, Cr 9.0, W 1.1, Mn 0.40, V 0.20 (assumed mid-range; target not given), Ta 0.12, N 0.030, Fe bal; at% calculated in the earlier study (literature study TM00_CS01, section 2.1) / density 7.75 (design-data value, original Tavassoli DISDC 2004 not read; 1.5% below F82H).",
+  "density_source": "Tavassoli 2004 原典未確認",
+  "composition_grade": "D",
+  "composition_grade_reason_ja": "V は仮定（仕様 0.15–0.25 wt% の中央 0.20 wt%、目標値なし）",
+  "library_id": "eurofer97"
+ },
+ {
+  "name": "W-3Re",
+  "formula": "W97.037Re2.963",
+  "density": 19.4,
+  "atoms": [
+   {
+    "symbol": "W",
+    "z": 74,
+    "mass": 183.85,
+    "stoich": 97.037,
+    "e_d": 90.0,
+    "lattice": 3.0,
+    "surface": 8.68,
+    "ed_source": "Wang 2021 Sec2.2, Table1 (W and W alloys：W-3Re)",
+    "lattice_source": null,
+    "surface_source": null
+   },
+   {
+    "symbol": "Re",
+    "z": 75,
+    "mass": 186.2,
+    "stoich": 2.963,
+    "e_d": 60.0,
+    "lattice": 3.0,
+    "surface": 8.09,
+    "ed_source": "Konobeyev 2017 Table 4",
+    "lattice_source": null,
+    "surface_source": null
+   }
+  ],
+  "note": "composition: Re 3 wt% (A.L.M.T. W-3%Re, Nogami et al. 2026 Table 1, doi:10.1585/pfr.21.1405047) / density 19.4 (Nanmac data sheet Rev. 10-19-09).",
+  "density_source": "Nanmac Corporation 2009 p.2 Density",
+  "library_id": "w-3re"
+ }
+]

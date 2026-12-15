@@ -1,0 +1,9 @@
+引用文献（SRIM Studio が書き出した一覧。SRIM の論文と、計算に使った値の出典）
+
+[1] J. F. Ziegler, M. D. Ziegler, J. P. Biersack, Nucl. Instrum. Methods Phys. Res. B 268 (2010) 1818–1823. https://doi.org/10.1016/j.nimb.2010.02.091
+    使った値: SRIM-2013 による計算、lattice: Si（SiC（3C・CVD 高純度））、surface: Si（SiC（3C・CVD 高純度））、surface: C（SiC（3C・CVD 高純度））
+[2] T. Miyagishi, S. Kondo, H. Katsui, K. Yabuuchi, R. Usukawa, Y. Ogino, H. Yu, R. Kasada, J. Nucl. Mater. 603 (2025) 155410. https://doi.org/10.1016/j.jnucmat.2024.155410
+    使った値: 密度: SiC（3C・CVD 高純度）、E_d: Si（SiC（3C・CVD 高純度））、E_d: C（SiC（3C・CVD 高純度））
+
+ソフトウェア（Software credit）:
+SRIM Studio, https://github.com/taichi-miya/srim-studio

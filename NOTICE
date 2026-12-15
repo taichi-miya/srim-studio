@@ -1,0 +1,77 @@
+SRIM Studio
+Third-party notices
+
+This project's own source code will be released under the MIT License
+(LICENSE to be added at publication; see docs/publication_checklist.md).
+The components below are NOT covered by that license. They keep their own
+licenses and terms.
+
+----------------------------------------------------------------------------
+1. Bundled: IBM Plex fonts (SIL Open Font License 1.1)
+----------------------------------------------------------------------------
+Files:   srim_studio/qml/fonts/IBMPlexMono/IBMPlexMono-Regular.ttf
+         srim_studio/qml/fonts/IBMPlexMono/IBMPlexMono-Medium.ttf
+         srim_studio/qml/fonts/IBMPlexSansJP/IBMPlexSansJP-Regular.ttf
+         srim_studio/qml/fonts/IBMPlexSansJP/IBMPlexSansJP-Medium.ttf
+         srim_studio/qml/fonts/IBMPlexSansJP/IBMPlexSansJP-SemiBold.ttf
+Notice:  Copyright (c) 2017 IBM Corp. with Reserved Font Name "Plex"
+License: SIL Open Font License, Version 1.1. The full license text is kept
+         next to the fonts in each folder's OFL.txt and must be distributed
+         with them. "Plex" is a Reserved Font Name, so any modified
+         version must be renamed.
+
+----------------------------------------------------------------------------
+2. Not bundled: SRIM-2013 (TRIM.exe, SRIM data files, SRIM-Setup)
+----------------------------------------------------------------------------
+SRIM/TRIM (J. F. Ziegler, J. P. Biersack, M. D. Ziegler; http://www.srim.org)
+is NOT included in this repository or in its packages. Users obtain SRIM
+from its official site and point the application at their own copy (or
+import it into %LOCALAPPDATA%\SRIMStudio\SRIM-2013 on their own PC). Use of
+SRIM is subject to its distributor's terms. Results computed with SRIM
+should cite SRIM as its authors request (the app's citation helper prints
+the reference).
+
+Related files that ARE in this repository:
+- srim_studio/core/data/TRIM.exe.manifest: a registration-free COM manifest
+  written for this project. It only names the Visual Basic 5 controls that
+  TRIM.exe uses (COMDLG32.OCX, COMCTL32.OCX, MSFLXGRD.OCX, ...); it contains
+  no Microsoft or SRIM code.
+- tests/fixtures/ATOMDATA_mini: a short excerpt (a few lines) of SRIM's
+  ATOMDATA file (element constants), used only by the test suite.
+- tests/fixtures/*: small SRIM/TRIM output files (VACANCY.txt, RANGE.txt,
+  RANGE_3D.txt, COLLISON.txt, ...) produced by running SRIM, trimmed for
+  tests. They are test data, not part of the installed package.
+- Microsoft Visual Basic 5 runtime (MSVBVM50.DLL) and the OCX controls are
+  NOT bundled; they come with SRIM's own SRIM-Setup folder.
+- srim_studio/tutorial/examples/*: the tutorial's two worked examples
+  (3 MeV Si -> SiC; He 3 MeV + degrader wheel -> F82H). These are output
+  tables generated once by running SRIM-2013 (TRIM.exe) on this project's
+  own TRIM.IN inputs (scripts/build_tutorial_examples.py), plus files this
+  project wrote (TRIM.IN, recipe.json, methods.txt, references, and the
+  degrader's combined/per-type tables). They are generated data, not SRIM
+  code or SRIM data files; no part of SRIM (TRIM.exe, ATOMDATA, stopping
+  tables) is included. Results derived from them should cite SRIM
+  (Ziegler et al. 2010), as the example's references.txt already does.
+
+----------------------------------------------------------------------------
+3. Runtime dependencies installed by pip (not bundled)
+----------------------------------------------------------------------------
+- PySide6 / Qt for Python (The Qt Company): LGPL-3.0-only (or GPL / Qt
+  commercial). It is installed as a separate package and loaded
+  dynamically; this project does not modify or statically link it, so
+  users can replace it with their own build. If a frozen/bundled
+  executable is ever distributed, the LGPL obligations (license text,
+  ability to relink/replace Qt libraries, source offer for Qt) must be met.
+- NumPy: BSD-3-Clause.
+- Matplotlib: Matplotlib License (PSF-based, BSD-compatible).
+- Development only: pytest (MIT), pytest-qt (MIT).
+
+----------------------------------------------------------------------------
+4. Bundled reference data (facts taken from published papers)
+----------------------------------------------------------------------------
+srim_studio/core/ed/data/*.json and srim_studio/core/params/data/*.json hold
+numerical values (displacement energies, densities, binding energies, ...)
+transcribed from published literature, each record with its source (source
+id / DOI) in the data files and in srim_studio/core/ed/data/sources.json.
+The original papers and PDFs are not included. Please cite the original sources when you use these values.
+Citation counts are fetched from OpenAlex (CC0) only when the user asks.

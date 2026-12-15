@@ -1,0 +1,258 @@
+"""練習用の作業（%LOCALAPPDATA%\\SRIMStudio\\tutorial\\）を作る。Qt 非依存。
+
+- 例題 A・B の結果フォルダを results\\ に写す（取り込んだ結果として履歴に出る）。例題 B の degrader.json の folders は
+  同梱では相対パスなので、写すときにこの PC の絶対パスに戻す（種類ごとの重ねがそのパスで結果を探すため）。
+- 1 本の計算を通す（設計 TM00_CS02 §2）：練習の材料は 1 つ（m-tut）。本人が第 1 章で SiC を入れ、第 2 章で Si のビームを作り、
+  第 3 章でバッチを作って走らせ、第 4 章でその結果を開く。章から始めたときは、前の章の終わりの状態を用意する（§8.2）。
+- 本人の workspace.json と結果のフォルダには触らない（このモジュールは練習用の場所だけを書く）。
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import shutil
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from srim_studio.core.config import config_dir
+from srim_studio.core.degrader import DEGRADER_FILE, Degrader
+from srim_studio.core.materials import Material
+from srim_studio.core.sequence import new_sequence
+from srim_studio.core.trimin import TargetAtom
+from srim_studio.core.workspace import BeamObj, CalcObj, LayerSpec, MaterialObj, Workspace
+
+from .answers import A_DIR, B_DIR, example_json
+
+SANDBOX_NAME = "tutorial"
+MAT_ID, HE_ID, SI_ID, WHEEL_B_ID, SEQ_ID = "m-tut", "b-tut-he", "b-tut-si", "dg-tut-b", "s-tut"
+START_THICK_UM = 1.0          # 第 1 章の枠の厚さ（新しい材料の既定と同じ。1.5 は本人が入れる）
+CH1_THICK_UM = 1.5            # 第 1 章で入れる厚さ（第 3 章の試し撃ちで突き抜ける）
+FIX_THICK_UM = 2.0            # 第 3 章で直す厚さ
+PRACTICE_IONS = 10000
+MATERIAL_NAME = "練習用の材料"
+
+
+def sandbox_dir() -> Path:
+    return config_dir() / SANDBOX_NAME
+
+
+def result_id(folder: Path) -> str:
+    """結果の id（workspace._result と同じ：絶対パスを normcase したもの）。"""
+    return os.path.normcase(str(Path(folder).absolute()))
+
+
+def install_examples(results: Path) -> dict[str, str]:
+    """例題を results に写し、{別名: 結果フォルダ} を返す（A.kp・A.fc・B.combined・B.<種類>）。B の束のフォルダは B.bundle。"""
+    results = Path(results)
+    results.mkdir(parents=True, exist_ok=True)
+    out: dict[str, str] = {}
+    for key in ("kp", "fc"):
+        dest = results / f"example_A_{key}"
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(A_DIR / key, dest)
+        out[f"A.{key}"] = str(dest)
+    bundle = results / "example_B"
+    if bundle.exists():
+        shutil.rmtree(bundle)
+    shutil.copytree(B_DIR, bundle, ignore=shutil.ignore_patterns("example.json"))
+    data = json.loads((bundle / DEGRADER_FILE).read_text(encoding="utf-8"))
+    data["folders"] = {k: str(bundle / v) for k, v in data["folders"].items()}
+    (bundle / DEGRADER_FILE).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    out["B.bundle"] = str(bundle)
+    for k, v in data["folders"].items():
+        out[f"B.{k}"] = v
+    # 履歴の名前（結果の名前は層の名前から作る）に「例題 A」「例題 B」と出す。写しの recipe.json だけを直す（TRIM の出力は同梱のまま）
+    for key, label in (("A.kp", "例題 A："), ("A.fc", "例題 A（Full cascade）："), ("B.combined", "例題 B：")):
+        _label_layers(Path(out[key]) / "recipe.json", label)
+    return out
+
+
+def _label_layers(recipe: Path, label: str) -> None:
+    try:
+        d = json.loads(recipe.read_text(encoding="utf-8"))
+        for ly in d["trim_input"]["layers"]:
+            if not str(ly.get("name", "")).startswith(label):
+                ly["name"] = label + str(ly.get("name", ""))
+        recipe.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
+
+def example_a_material(name: str, library_id: str = "sic-3c") -> Material:
+    ex = example_json(A_DIR)
+    atoms = [TargetAtom(**a) for a in ex["target"]["atoms"]]
+    recipe = json.loads((A_DIR / "kp" / "recipe.json").read_text(encoding="utf-8"))
+    src = recipe["trim_input"]["layers"][0].get("density_source") or ""
+    return Material(name, "SiC", float(ex["target"]["density"]), atoms, "", src, library_id)
+
+
+def _example_b_wheel() -> Degrader:
+    d = Degrader.from_dict(copy.deepcopy(example_json(B_DIR)["wheel"]))
+    d.id = WHEEL_B_ID
+    d.name = "例題 B のホイール（笠田研 18 穴）"
+    return d
+
+
+def _stamp(i: int) -> str:
+    return (datetime(2026, 12, 15, 9, 0) + timedelta(minutes=i)).isoformat(timespec="seconds")
+
+
+def meta(ws: Workspace) -> dict:
+    return ws.ui.setdefault("tutorial", {}).setdefault("ids", {})
+
+
+def material_is_sic(ws: Workspace) -> bool:
+    m = ws.materials.get(MAT_ID)
+    return bool(m and m.layers and m.layers[0].material.library_id == "sic-3c" and m.layers[0].material.atoms)
+
+
+def _set_material(ws: Workspace, mat: Material, width_um: float) -> None:
+    m = ws.materials.get(MAT_ID)
+    if m is None:
+        ws.materials[MAT_ID] = MaterialObj(MAT_ID, MATERIAL_NAME, [LayerSpec(mat, width_um)], "", _stamp(1))
+    else:
+        m.layers = [LayerSpec(mat, width_um)]
+        m.name = MATERIAL_NAME
+
+
+def _drop_unused(ws: Workspace, keep_beams: set[str]) -> None:
+    """未実行のバッチと、実行済みのバッチが使っていないビームを消す（章をはじめからやり直すとき。実行済みは履歴に残す）。"""
+    for cid in [c.id for c in ws.calcs.values() if c.state in ("draft", "failed", "cancelled")]:
+        ws.calcs.pop(cid, None)
+        for s in ws.sequences.values():
+            s.remove(cid) if hasattr(s, "remove") else None
+    used = {c.beam_id for c in ws.calcs.values()}
+    for bid in [b for b in ws.beams if b not in keep_beams and b not in used]:
+        ws.beams.pop(bid, None)
+
+
+def _he_beam(ws: Workspace) -> None:
+    ws.beams[HE_ID] = BeamObj(HE_ID, "He", None, 3000.0, 0.0, _stamp(2), charge=1)
+
+
+def _si_beam(ws: Workspace) -> None:
+    mass = float(example_json(A_DIR)["beam"]["mass"])
+    ws.beams[SI_ID] = BeamObj(SI_ID, "Si", mass, 3000.0, 0.0, _stamp(3), charge=2)
+
+
+def _wheels(ws: Workspace) -> None:
+    """例題 B のホイールをいつも 1 つ置く（トグルを入れても勝手に作らず、一覧から選ぶ形になる）。ほかの外れたホイールは消す。"""
+    used = {b.degrader_id for b in ws.beams.values() if b.degrader_id and b.id != HE_ID}
+    for did in [d for d in ws.degraders if d != WHEEL_B_ID and d not in used]:
+        ws.degraders.pop(did, None)
+    if WHEEL_B_ID not in ws.degraders:
+        ws.degraders[WHEEL_B_ID] = _example_b_wheel()
+    if HE_ID in ws.beams:
+        ws.beams[HE_ID].degrader_id = ""
+
+
+def build_chapter(ws: Workspace, chapter: str, has_srim: bool, *, fresh: bool = True) -> list[str]:
+    """その章を「はじめから」始めるための用意。返り値は吹き出しに出す一言（用意したもの）。
+    fresh=False は前の章から続けて来たとき（本人が作った物をそのまま使い、足りない物だけ足す）。"""
+    m = meta(ws)
+    said: list[str] = []
+    m["mat"] = MAT_ID
+    m["he"] = HE_ID
+    m["wheelB"] = WHEEL_B_ID
+    if chapter == "1":
+        if has_srim:
+            _set_material(ws, Material(MATERIAL_NAME, "", 1.0, []), START_THICK_UM)
+        else:          # 元素データが無いとライブラリから入れられない：SiC の写しを最初から入れておく（§8.4）
+            _set_material(ws, example_a_material("SiC（例題 A の写し）"), START_THICK_UM)
+        m.pop("si_beam", None)
+        m.pop("calc", None)
+        _drop_unused(ws, set())
+    elif chapter == "2":
+        if not material_is_sic(ws) or fresh:
+            if not material_is_sic(ws):
+                _set_material(ws, example_a_material("SiC（3C・CVD 高純度）"), CH1_THICK_UM)
+                said.append("第 1 章の材料（SiC・1.5 µm）を用意しました")
+        if fresh:
+            _drop_unused(ws, {HE_ID})
+            m.pop("si_beam", None)
+            m.pop("calc", None)
+        _he_beam(ws)
+        _wheels(ws)
+    elif chapter == "3":
+        if not material_is_sic(ws):
+            _set_material(ws, example_a_material("SiC（3C・CVD 高純度）"), CH1_THICK_UM)
+            said.append("第 1 章の材料（SiC・1.5 µm）を用意しました")
+        ws.materials[MAT_ID].layers[0].width_um = CH1_THICK_UM
+        if HE_ID not in ws.beams:
+            _he_beam(ws)
+        _wheels(ws)
+        si = m.get("si_beam")
+        if si not in ws.beams:
+            _si_beam(ws)
+            m["si_beam"] = SI_ID
+            said.append("第 2 章のビーム（Si 3 MeV 2+）を用意しました")
+        m.pop("calc", None)
+        m["prepared_calc"] = False
+        if fresh:          # 章から始めた：バッチも用意する（前の章から続けて来たときは、本人が「次へ：計算」で作る）
+            _drop_unused(ws, {HE_ID, m["si_beam"]})
+            new = _new_calc_id(ws)
+            ws.calcs[new] = CalcObj(new, MAT_ID, m["si_beam"], 30000, 1, [0] * 6, True, "draft", _stamp(4))
+            m["calc"] = new
+            m["prepared_calc"] = True
+            said.append("練習用のバッチを用意しました（SiC 1.5 µm ← Si 3 MeV 2+）")
+        s = ws.sequences.get(SEQ_ID)
+        if s is None:
+            s = new_sequence("練習：SiC に Si")
+            s.id = SEQ_ID
+            ws.sequences[SEQ_ID] = s
+        if m.get("calc") and s.group_of(m["calc"]) is None:
+            s.place(m["calc"])
+        ws.ui["setupTabs"] = [SEQ_ID]
+        ws.ui["currentSeq"] = SEQ_ID
+    elif chapter == "4":
+        _wheels(ws)
+    return said
+
+
+def _new_calc_id(ws: Workspace) -> str:
+    i = 1
+    while f"c-tut3-{i}" in ws.calcs:
+        i += 1
+    return f"c-tut3-{i}"
+
+
+def create(path: Path, results: Path, has_srim: bool) -> Workspace:
+    """練習用の作業を空から作る（例題を写し、第 1 章の枠を作る）。"""
+    ws = Workspace(Path(path))
+    aliases = install_examples(results)
+    ws.result_dirs = [aliases["B.bundle"]]
+    ws.ui = {"step": 0, "inspector": {}, "tutorial": {"ids": {}, "aliases": aliases, "has_srim": has_srim}}
+    build_chapter(ws, "1", has_srim)
+    s = new_sequence("練習：SiC に Si")
+    s.id = SEQ_ID
+    ws.sequences[SEQ_ID] = s
+    ws.hidden_results = [result_id(Path(v)) for k, v in aliases.items()
+                         if k.startswith("B.") and k not in ("B.bundle", "B.combined")]
+    ws.ui["setupTabs"] = [SEQ_ID]
+    ws.ui["currentSeq"] = SEQ_ID
+    ws.save()
+    return ws
+
+
+def open_or_create(path: Path, results: Path, has_srim: bool) -> tuple[Workspace, str]:
+    """(練習用の作業, 知らせ)。壊れていれば作り直す。例題の結果が欠けていれば写し直す。"""
+    ws = Workspace(Path(path))
+    notice = ws.load() or ""
+    meta_ = ws.ui.get("tutorial") if isinstance(ws.ui, dict) else None
+    if notice or not meta_ or not Path(path).exists() or MAT_ID not in ws.materials:
+        return create(path, results, has_srim), notice
+    aliases = meta_.get("aliases") or {}
+    if not all(Path(aliases.get(k, "")).is_dir() for k in ("A.kp", "A.fc", "B.combined")):
+        aliases = install_examples(results)
+        meta_["aliases"] = aliases
+        ws.result_dirs = [aliases["B.bundle"]]
+        notice = "例題の結果が欠けていたので、同梱から写し直しました。"
+    keep = {result_id(Path(aliases[k])) for k in ("A.kp", "A.fc", "B.combined") if aliases.get(k)}
+    ws.hidden_results = [h for h in ws.hidden_results if h not in keep]      # 例題を一覧から外していたら戻す（指摘 31）
+    if bool(meta_.get("has_srim")) != has_srim:        # SRIM を取り込んだ・外した：第 1 章の枠を作り直す
+        build_chapter(ws, "1", has_srim)
+        meta_["has_srim"] = has_srim
+    ws.save()
+    return ws, notice

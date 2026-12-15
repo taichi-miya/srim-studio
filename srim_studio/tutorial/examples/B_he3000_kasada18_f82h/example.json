@@ -1,0 +1,212 @@
+{
+ "id": "B",
+ "title": "He 3 MeV ＋ 笠田研 18 穴 → F82H",
+ "design": "2026-12-12_チュートリアル設計_TM00_CS01（本人の決定 2026-12-12 を含む）",
+ "generated_at": "2026-12-12T20:49:39",
+ "srim": "SRIM-2013.00",
+ "seconds": 68.6,
+ "library_id": "f82h",
+ "preset_id": "kasada-18",
+ "thickness_um": 6.0,
+ "thickness_rule": "穴の種類の試し撃ちで ok になる最小の 2 µm 刻み",
+ "thickness_tries": [
+  {
+   "thickness_um": 2.0,
+   "ions": 30,
+   "seed": 4242,
+   "ok": false,
+   "verdict": "30 個が標的を突き抜けました。標的を厚くしてください（標的 2.00 µm）",
+   "max_stop_um": null,
+   "stopped": 0,
+   "transmitted": 30,
+   "backscattered": 0
+  },
+  {
+   "thickness_um": 4.0,
+   "ions": 30,
+   "seed": 4242,
+   "ok": false,
+   "verdict": "30 個が標的を突き抜けました。標的を厚くしてください（標的 4.00 µm）",
+   "max_stop_um": null,
+   "stopped": 0,
+   "transmitted": 30,
+   "backscattered": 0
+  },
+  {
+   "thickness_um": 6.0,
+   "ions": 30,
+   "seed": 4242,
+   "ok": true,
+   "verdict": "30 個すべてが標的の中で止まりました（最も深い 5.25 µm／標的 6.00 µm）",
+   "max_stop_um": 5.2454,
+   "stopped": 30,
+   "transmitted": 0,
+   "backscattered": 0
+  }
+ ],
+ "n_ions_per_type": 5000,
+ "seed": 7,
+ "split": false,
+ "calc": 1,
+ "wheel": {
+  "id": "dg-example-b",
+  "name": "笠田研 18 穴ホイール",
+  "mode": "slots",
+  "n_slots": 18,
+  "entries": [
+   {
+    "kind": "open",
+    "material": null,
+    "thickness_um": null,
+    "percent": 16.666666666666668,
+    "label": "",
+    "formula": "",
+    "declared_stops": false
+   },
+   {
+    "kind": "foil",
+    "material": {
+     "name": "Al",
+     "formula": "Al",
+     "density": 2.699,
+     "atoms": [
+      {
+       "symbol": "Al",
+       "z": 13,
+       "mass": 26.982,
+       "stoich": 1.0,
+       "e_d": 27.0,
+       "lattice": 3.0,
+       "surface": 3.36,
+       "ed_source": "Konobeyev 2017 Table 4",
+       "lattice_source": null,
+       "surface_source": null
+      }
+     ],
+     "note": "",
+     "density_source": "Particle Data Group 2024 aluminum (Al)",
+     "library_id": ""
+    },
+    "thickness_um": 5.0,
+    "percent": 22.22222222222222,
+    "label": "",
+    "formula": "Al",
+    "declared_stops": false
+   },
+   {
+    "kind": "foil",
+    "material": {
+     "name": "Al",
+     "formula": "Al",
+     "density": 2.699,
+     "atoms": [
+      {
+       "symbol": "Al",
+       "z": 13,
+       "mass": 26.982,
+       "stoich": 1.0,
+       "e_d": 27.0,
+       "lattice": 3.0,
+       "surface": 3.36,
+       "ed_source": "Konobeyev 2017 Table 4",
+       "lattice_source": null,
+       "surface_source": null
+      }
+     ],
+     "note": "",
+     "density_source": "Particle Data Group 2024 aluminum (Al)",
+     "library_id": ""
+    },
+    "thickness_um": 5.5,
+    "percent": 22.22222222222222,
+    "label": "",
+    "formula": "Al",
+    "declared_stops": false
+   },
+   {
+    "kind": "foil",
+    "material": {
+     "name": "Al",
+     "formula": "Al",
+     "density": 2.699,
+     "atoms": [
+      {
+       "symbol": "Al",
+       "z": 13,
+       "mass": 26.982,
+       "stoich": 1.0,
+       "e_d": 27.0,
+       "lattice": 3.0,
+       "surface": 3.36,
+       "ed_source": "Konobeyev 2017 Table 4",
+       "lattice_source": null,
+       "surface_source": null
+      }
+     ],
+     "note": "",
+     "density_source": "Particle Data Group 2024 aluminum (Al)",
+     "library_id": ""
+    },
+    "thickness_um": 6.0,
+    "percent": 22.22222222222222,
+    "label": "",
+    "formula": "Al",
+    "declared_stops": false
+   },
+   {
+    "kind": "shield",
+    "material": {
+     "name": "Ta",
+     "formula": "Ta",
+     "density": 16.65,
+     "atoms": [
+      {
+       "symbol": "Ta",
+       "z": 73,
+       "mass": 180.95,
+       "stoich": 1.0,
+       "e_d": 90.0,
+       "lattice": 3.0,
+       "surface": 8.1,
+       "ed_source": "Konobeyev 2017 Table 4",
+       "lattice_source": null,
+       "surface_source": null
+      }
+     ],
+     "note": "",
+     "density_source": "Particle Data Group 2024 tantalum (Ta)",
+     "library_id": ""
+    },
+    "thickness_um": null,
+    "percent": 16.666666666666668,
+    "label": "厚い Ta 遮蔽",
+    "formula": "Ta",
+    "declared_stops": true
+   }
+  ],
+  "slot_map": [
+   1,
+   1,
+   1,
+   1,
+   4,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   0,
+   0,
+   0,
+   4
+  ],
+  "note": "穴 3・Al 5.0 µm ×4・Al 5.5 µm ×4・Al 6.0 µm ×4・厚い Ta（遮蔽）×3。スロットは 12 時の位置を 0 番として時計回りに 20° ずつ（本人の写真と手描きの図、2026-12-11）。Ta の厚さは不明（遮蔽なのでビームを止める扱い）。",
+  "preset_id": "kasada-18",
+  "used_at": ""
+ },
+ "duty": 0.8333333333333334
+}

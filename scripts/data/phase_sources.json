@@ -1,0 +1,502 @@
+{
+ "doi:10.1016/0022-4596(81)90449-7": {
+  "id": "wright1981",
+  "authors": "Wright, A.; Lehmann, M.",
+  "year": 1981,
+  "title": "The structure of quartz at 25 and 590°C determined by neutron diffraction",
+  "journal": "Journal of Solid State Chemistry 36 (1981) 371-380",
+  "doi": "10.1016/0022-4596(81)90449-7",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1063/1.334545": {
+  "id": "pluth1985",
+  "authors": "Pluth, J. J.; Smith, J. V.; Faber, J.",
+  "year": 1985,
+  "title": "Crystal structure of low cristobalite at 10, 293, and 473 K: Variation of framework geometry with temperature",
+  "journal": "J. Appl. Phys. 57 (1985) 1045-1049",
+  "doi": "10.1063/1.334545",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Am. Mineral. 79 (1994) 9": {
+  "id": "downs1994",
+  "authors": "Downs; Palmer",
+  "year": 1994,
+  "title": "",
+  "journal": "Am. Mineral. 79 (1994) 9",
+  "doi": "",
+  "doc_id": "Am. Mineral. 79 (1994) 9",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Z. Kristallogr. 138 (1973) 274": {
+  "id": "peacor1973",
+  "authors": "Peacor, D. R.",
+  "year": 1973,
+  "title": "High-temperature single-crystal study of the cristobalite inversion *",
+  "journal": "Zeitschrift für Kristallographie 138 (1973) 274-298",
+  "doi": "10.1524/zkri.1973.138.138.274",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s0108768109029127": {
+  "id": "graetsch2009",
+  "authors": "Graetsch, H. A.",
+  "year": 2009,
+  "title": "Modulated crystal structure of incommensurate low tridymite",
+  "journal": "Acta Crystallogr B Struct Sci 65 (2009) 543-550",
+  "doi": "10.1107/S0108768109029127",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Z. Kristallogr. 177 (1986) 27": {
+  "id": "kihara1986",
+  "authors": "Kihara, K.; Matsumoto, T.; Imamura, M.",
+  "year": 1986,
+  "title": "Structural change of orthorhombic-I tridymite with temperature: A study based on second-order thermal-vibrational parameters",
+  "journal": "Zeitschrift für Kristallographie - Crystalline Materials 177 (1986) 27-38",
+  "doi": "10.1524/zkri.1986.177.14.27",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1007/s00269-003-0303-9": {
+  "id": "angel2003",
+  "authors": "Angel, R. J.; Shaw, C. S. J.; Gibbs, G. V.",
+  "year": 2003,
+  "title": "Compression mechanisms of coesite",
+  "journal": "Physics and Chemistry of Minerals 30 (2003) 167-176",
+  "doi": "10.1007/s00269-003-0303-9",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Mineral. J. 13 (1987) 455": {
+  "id": "sugiyama1987",
+  "authors": "SUGIYAMA, M.; ENDO, S.; KOTO, K.",
+  "year": 1987,
+  "title": "The crystal structure of stishovite under pressure up to 6GPa.",
+  "journal": "Mineralogical Journal 13 (1987) 455-466",
+  "doi": "10.2465/minerj.13.455",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Am. Mineral. 86 (2001) 1358": {
+  "id": "heaney2001",
+  "authors": "Heaney, P. J.; Post, J. E.",
+  "year": 2001,
+  "title": "Evidence for an\n                    I\n                    2/\n                    a\n                    to\n                    Imab\n                    phase transition in the silica polymorph moganite at ~570 K",
+  "journal": "American Mineralogist 86 (2001) 1358-1366",
+  "doi": "10.2138/am-2001-11-1204",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s1600576714003379": {
+  "id": "schreyer2014",
+  "authors": "Schreyer, M.; Guo, L.; Thirunahari, S.; Gao, F.; Garland, M.",
+  "year": 2014,
+  "title": "Simultaneous determination of several crystal structures from powder mixtures: the combination of powder X-ray diffraction, band-target entropy minimization and Rietveld methods",
+  "journal": "J Appl Crystallogr 47 (2014) 659-667",
+  "doi": "10.1107/S1600576714003379",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s0108768193006901": {
+  "id": "maslen1993",
+  "authors": "Maslen, E. N.; Streltsov, V. A.; Streltsova, N. R.; Ishizawa, N.; Satow, Y.",
+  "year": 1993,
+  "title": "Synchrotron X-ray study of the electron density in α-Al2O3",
+  "journal": "Acta Crystallogr B Struct Sci 49 (1993) 973-980",
+  "doi": "10.1107/S0108768193006901",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:J. Appl. Phys. 76 (1994) 4909": {
+  "id": "leszczynski1994",
+  "authors": "Leszczynski, M.; Suski, T.; Teisseyre, H.; Perlin, P.; Grzegory, I.; Jun, J.; Porowski, S.; Moustakas, T. D.",
+  "year": 1994,
+  "title": "Thermal expansion of gallium nitride",
+  "journal": "J. Appl. Phys. 76 (1994) 4909-4911",
+  "doi": "10.1063/1.357273",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s2052520621008027": {
+  "id": "luo2021",
+  "authors": "Luo, Z.",
+  "year": 2021,
+  "title": "Structure of boehmite-derived γ-alumina and its transformation mechanism revealed by electron crystallography",
+  "journal": "Acta Crystallogr B Struct Sci Cryst Eng Mater 77 (2021) 772-784",
+  "doi": "10.1107/S2052520621008027",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Eur. J. Solid State Inorg. Chem. 33 (1996) 1223": {
+  "id": "husson1996",
+  "authors": "Husson; Repelin",
+  "year": 1996,
+  "title": "",
+  "journal": "Eur. J. Solid State Inorg. Chem. 33 (1996) 1223",
+  "doi": "",
+  "doc_id": "Eur. J. Solid State Inorg. Chem. 33 (1996) 1223",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1039/a700054e": {
+  "id": "ollivier1997",
+  "authors": "Ollivier, B.; Retoux, R.; Lacorre, P.; Massiot, D.; Férey, G.",
+  "year": 1997,
+  "title": "Crystal structure of κ-alumina: an X-ray powder diffraction, TEM and NMR study",
+  "journal": "J. Mater. Chem. 7 (1997) 1049-1056",
+  "doi": "10.1039/a700054e",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Z. Kristallogr. 216 (2001) 409": {
+  "id": "smrcok2001",
+  "authors": "Smrčok, L.; Langer, V.; Halvarsson, M.; Ruppi, S.",
+  "year": 2001,
+  "title": "A new Rietveld refinement of κ-Al2O3",
+  "journal": "Zeitschrift für Kristallographie - Crystalline Materials 216 (2001) 409-412",
+  "doi": "10.1524/zkri.216.7.409.20361",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s0108768187010279": {
+  "id": "howard1988",
+  "authors": "Howard, C. J.; Hill, R. J.; Reichert, B. E.",
+  "year": 1988,
+  "title": "Structures of ZrO2 polymorphs at room temperature by high-resolution neutron powder diffraction",
+  "journal": "Acta Crystallogr B Struct Sci 44 (1988) 116-120",
+  "doi": "10.1107/S0108768187010279",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s0021889810032358": {
+  "id": "suzukimuresan2010",
+  "authors": "Suzuki-Muresan, T.; Deniard, P.; Gautron, E.; Petříček, V.; Jobic, S.; Grambow, B.",
+  "year": 2010,
+  "title": "Minimization of absorption contrast for accurate amorphous phase quantification: application to ZrO\n                    2\n                    nanoparticles",
+  "journal": "J Appl Crystallogr 43 (2010) 1092-1099",
+  "doi": "10.1107/S0021889810032358",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Int. J. Inorg. Mater. 3 (2001) 647": {
+  "id": "bouvier2001",
+  "authors": "Bouvier et al.",
+  "year": 2001,
+  "title": "",
+  "journal": "Int. J. Inorg. Mater. 3 (2001) 647",
+  "doi": "",
+  "doc_id": "Int. J. Inorg. Mater. 3 (2001) 647",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:J. Am. Ceram. Soc. 54 (1971) 531": {
+  "id": "katz1971",
+  "authors": "KATZ, G.",
+  "year": 1971,
+  "title": "X-Ray Diffraction Powder Pattern of Metastable Cubic ZrO\n                    2",
+  "journal": "Journal of the American Ceramic Society 54 (1971) 531-531",
+  "doi": "10.1111/j.1151-2916.1971.tb12197.x",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1016/j.ceramint.2022.02.265": {
+  "id": "lim2022",
+  "authors": "Lim, C. H.; Vardhaman, S.; Reddy, N.; Zhang, Y.",
+  "year": 2022,
+  "title": "Composition, processing, and properties of biphasic zirconia bioceramics: Relationship to competing strength and optical properties",
+  "journal": "Ceramics International 48 (2022) 17095-17103",
+  "doi": "10.1016/j.ceramint.2022.02.265",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1111/j.1151-2916.1970.tb12052.x": {
+  "id": "ruh1970",
+  "authors": "RUH, R.; CORFIELD, P. W. R.",
+  "year": 1970,
+  "title": "Crystal Structure of Monoclinic Hafnia and Comparison with Monoclinic Zirconia",
+  "journal": "Journal of the American Ceramic Society 53 (1970) 126-129",
+  "doi": "10.1111/j.1151-2916.1970.tb12052.x",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Yogyo-Kyokai-Shi 95 (1987) 567": {
+  "id": "suyama1987",
+  "authors": "SUYAMA, R.; HORIUCHI, H.; KUME, S.",
+  "year": 1987,
+  "title": "Structural Refinements of ZrO&lt;sub&gt;2&lt;/sub&gt; and HfO&lt;sub&gt;2&lt;/sub&gt; Treated at 600°C⋅6GPa",
+  "journal": "Journal of the Ceramic Association, Japan 95 (1987) 567-568",
+  "doi": "10.2109/jcersj1950.95.1102_567",
+  "citations": null,
+  "citations_date": null
+ },
+ "id:ioffe_sic": {
+  "citations": null,
+  "citations_date": null,
+  "id": "ioffe_sic",
+  "authors": "Ioffe Institute",
+  "year": 2026,
+  "title": "SiC - Silicon Carbide: Basic Parameters",
+  "journal": "Ioffe Institute, New Semiconductor Materials (NSM) archive (web page, accessed 2026-12; publication year not stated)",
+  "doi": "",
+  "doc_id": "Ioffe NSM SiC basic"
+ },
+ "doi:10.2138/am.2007.2346": {
+  "id": "capitani2007",
+  "authors": "Capitani, G. C.; Di Pierro, S.; Tempesta, G.",
+  "year": 2007,
+  "title": "The 6H-SiC structure model: Further refinement from SCXRD data from a terrestrial moissanite",
+  "journal": "American Mineralogist 92 (2007) 403-407",
+  "doi": "10.2138/am.2007.2346",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:J. Appl. Phys. 95 (2004) 4687": {
+  "id": "jiang2004",
+  "authors": "Jiang, W.; Wang, C. M.; Weber, W. J.; Engelhard, M. H.; Saraf, L. V.",
+  "year": 2004,
+  "title": "Direct determination of volume changes in ion-beam-irradiated SiC",
+  "journal": "J. Appl. Phys. 95 (2004) 4687-4690",
+  "doi": "10.1063/1.1690102",
+  "citations": null,
+  "citations_date": null
+ },
+ "id:burchell2009ornl": {
+  "citations": null,
+  "citations_date": null,
+  "id": "burchell2009ornl",
+  "authors": "Burchell; Nunn; Strizak; Williams",
+  "year": 2009,
+  "title": "AGC-1 Sister Specimen Testing Data Report",
+  "journal": "Oak Ridge National Laboratory report ORNL/TM-2009/025 (2009)",
+  "doi": "",
+  "doc_id": "ORNL/TM-2009/025"
+ },
+ "id:spi_glassycarbon": {
+  "citations": null,
+  "citations_date": null,
+  "id": "spi_glassycarbon",
+  "authors": "SPI Supplies",
+  "year": 2026,
+  "title": "Glassy (Vitreous) Carbon (table of HTW Sigradur grades)",
+  "journal": "SPI Supplies product information (accessed 2026-12; publication year not stated)",
+  "doi": "",
+  "doc_id": "SPI Supplies Glassy Carbon info"
+ },
+ "doi:10.1107/s0021889875010965": {
+  "id": "hom1975",
+  "authors": "Hom, T.; Kiszenik, W.; Post, B.",
+  "year": 1975,
+  "title": "Accurate lattice constants from multiple reflection measurements. II. Lattice constants of germanium silicon, and diamond",
+  "journal": "J Appl Crystallogr 8 (1975) 457-458",
+  "doi": "10.1107/S0021889875010965",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1063/1.111121": {
+  "id": "custer1994",
+  "authors": "Custer, J. S.; Thompson, M. O.; Jacobson, D. C.; Poate, J. M.; Roorda, S.; Sinke, W. C.; Spaepen, F.",
+  "year": 1994,
+  "title": "Density of amorphous Si",
+  "journal": "Applied Physics Letters 64 (1994) 437-439",
+  "doi": "10.1063/1.111121",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1098/rspa.1955.0102": {
+  "id": "basinski1955",
+  "authors": "Basinski, Z. S.; Hume-Rothery, W.; Sutton, A. L.",
+  "year": 1955,
+  "title": "The lattice expansion of iron",
+  "journal": "Proceedings of the Royal Society of London. Series A. Mathematical and Physical Sciences 229 (1955) 459-467",
+  "doi": "10.1098/rspa.1955.0102",
+  "citations": null,
+  "citations_date": null
+ },
+ "id:upmet_316l": {
+  "citations": null,
+  "citations_date": null,
+  "id": "upmet_316l",
+  "authors": "Upmet",
+  "year": 2026,
+  "title": "316/316L (data sheet)",
+  "journal": "Upmet data sheet (accessed 2026-12; publication year not stated)",
+  "doi": "",
+  "doc_id": "Upmet 316/316L datasheet"
+ },
+ "id:rolledalloys_316l": {
+  "citations": null,
+  "citations_date": null,
+  "id": "rolledalloys_316l",
+  "authors": "Rolled Alloys",
+  "year": 2026,
+  "title": "316/316L (data sheet)",
+  "journal": "Rolled Alloys data sheet (accessed 2026-12; publication year not stated)",
+  "doi": "",
+  "doc_id": "Rolled Alloys 316/316L datasheet"
+ },
+ "doi:10.1007/s002690050070": {
+  "id": "dubrovinsky1997",
+  "authors": "Dubrovinsky, L. S.; Saxena, S. K.",
+  "year": 1997,
+  "title": "Thermal Expansion of Periclase (MgO) and Tungsten (W) to Melting Temperatures",
+  "journal": "Physics and Chemistry of Minerals 24 (1997) 547-550",
+  "doi": "10.1007/s002690050070",
+  "citations": null,
+  "citations_date": null
+ },
+ "id:wyckoff1963": {
+  "citations": null,
+  "citations_date": null,
+  "id": "wyckoff1963",
+  "authors": "Wyckoff",
+  "year": 1963,
+  "title": "Crystal Structures, Vol. 1, 2nd ed.",
+  "journal": "Interscience Publishers, New York (1963)",
+  "doi": "",
+  "doc_id": "Wyckoff, Crystal Structures Vol. 1 (2nd ed., 1963)"
+ },
+ "doi:10.1007/s00339-023-07212-w": {
+  "id": "ravensburg2024",
+  "authors": "Ravensburg, A. L.; Brucas, R.; Music, D.; Spode, L.; Pálsson, G. K.; Svedlindh, P.; Kapaklis, V.",
+  "year": 2024,
+  "title": "Epitaxy enhancement in oxide/tungsten heterostructures by harnessing the interface adhesion",
+  "journal": "Appl. Phys. A 130 (2024) 74",
+  "doi": "10.1007/s00339-023-07212-w",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1063/1.1735098": {
+  "id": "straumanis1959",
+  "authors": "Straumanis, M. E.",
+  "year": 1959,
+  "title": "Absorption Correction in Precision Determination of Lattice Parameters",
+  "journal": "J. Appl. Phys. 30 (1959) 1965-1969",
+  "doi": "10.1063/1.1735098",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:J. Met. 5 (1953) 195": {
+  "id": "levinger1953",
+  "authors": "Levinger, B. W.",
+  "year": 1953,
+  "title": "Lattice Parameter of Beta Titanium at Room Temperature",
+  "journal": "JOM 5 (1953) 195-195",
+  "doi": "10.1007/bf03397474",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s0909049505039208": {
+  "id": "ferreira2005",
+  "authors": "Ferreira, F. F.; Granado, E.; Carvalho Jr, W.; Kycia, S. W.; Bruno, D.; Droppa Jr, R.",
+  "year": 2005,
+  "title": "X-ray powder diffraction beamline at D10B of LNLS: application to the Ba2FeReO6double perovskite",
+  "journal": "J Synchrotron Rad 13 (2005) 46-53",
+  "doi": "10.1107/S0909049505039208",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s010876819100335x": {
+  "id": "howard1991",
+  "authors": "Howard, C. J.; Sabine, T. M.; Dickson, F.",
+  "year": 1991,
+  "title": "Structural and thermal parameters for rutile and anatase",
+  "journal": "Acta Crystallogr B Struct Sci 47 (1991) 462-468",
+  "doi": "10.1107/S010876819100335X",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Am. Mineral. 76 (1991) 1455": {
+  "id": "peterson1991",
+  "authors": "Peterson; Lager; Hitterman",
+  "year": 1991,
+  "title": "",
+  "journal": "Am. Mineral. 76 (1991) 1455",
+  "doi": "",
+  "doc_id": "Am. Mineral. 76 (1991) 1455",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:Am. Mineral. 84 (1999) 299": {
+  "id": "redfern1999",
+  "authors": "Redfern, S. A. T.; Harrison, R. J.; O'Neill, H. S. C.; Wood, D. R. R.",
+  "year": 1999,
+  "title": "Thermodynamics and kinetics of cation ordering in MgAl\n                    2\n                    O\n                    4\n                    spinel up to 1600 degrees C from in situ neutron diffraction",
+  "journal": "American Mineralogist 84 (1999) 299-310",
+  "doi": "10.2138/am-1999-0313",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s0108270195016404": {
+  "id": "ahman1996",
+  "authors": "Åhman, J.; Svensson, G.; Albertsson, J.",
+  "year": 1996,
+  "title": "A Reinvestigation of β-Gallium Oxide",
+  "journal": "Acta Crystallogr C Cryst Struct Commun 52 (1996) 1336-1338",
+  "doi": "10.1107/S0108270195016404",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:J. Chem. Phys. 46 (1967) 1862": {
+  "id": "marezio1967",
+  "authors": "Marezio, M.; Remeika, J. P.",
+  "year": 1967,
+  "title": "Bond Lengths in the α-Ga2O3 Structure and the High-Pressure Phase of Ga2−xFexO3",
+  "journal": "J. Chem. Phys. 46 (1967) 1862-1865",
+  "doi": "10.1063/1.1840945",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1016/0025-5408(83)90003-x": {
+  "id": "billy1983",
+  "authors": "Billy, M.; Labbe, J. C.; Selvaraj, A.; Roult, G.",
+  "year": 1983,
+  "title": "Modifications structurales du nitrure de silicium en fonction de la temperature",
+  "journal": "Materials Research Bulletin 18 (1983) 921-934",
+  "doi": "10.1016/0025-5408(83)90003-X",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s010876810401393x": {
+  "id": "duboulay2004",
+  "authors": "du Boulay, D.; Ishizawa, N.; Atake, T.; Streltsov, V.; Furuya, K.; Munakata, F.",
+  "year": 2004,
+  "title": "Synchrotron X-ray and ab initio studies of β-Si3N4",
+  "journal": "Acta Crystallogr B Struct Sci 60 (2004) 388-405",
+  "doi": "10.1107/S010876810401393X",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1107/s0108270107037353": {
+  "id": "kurakevych2007",
+  "authors": "Kurakevych, O. O.; Solozhenko, V. L.",
+  "year": 2007,
+  "title": "Rhombohedral boron subnitride, B\n                    13\n                    N\n                    2\n                    , by X-ray powder diffraction",
+  "journal": "Acta Crystallogr C Cryst Struct Commun 63 (2007) i80-i82",
+  "doi": "10.1107/S0108270107037353",
+  "citations": null,
+  "citations_date": null
+ },
+ "cite:J. Am. Chem. Soc. 65 (1943) 2115": {
+  "id": "clark1943",
+  "authors": "Clark, H. K.; Hoard, J. L.",
+  "year": 1943,
+  "title": "The Crystal Structure of Boron Carbide",
+  "journal": "J. Am. Chem. Soc. 65 (1943) 2115-2119",
+  "doi": "10.1021/ja01251a026",
+  "citations": null,
+  "citations_date": null
+ },
+ "doi:10.1021/acs.inorgchem.5b00395": {
+  "id": "artini2015",
+  "authors": "Artini, C.; Pani, M.; Carnasciali, M. M.; Buscaglia, M. T.; Plaisier, J. R.; Costa, G. A.",
+  "year": 2015,
+  "title": "Structural Features of Sm- and Gd-Doped Ceria Studied by Synchrotron X-ray Diffraction and μ-Raman Spectroscopy",
+  "journal": "Inorg. Chem. 54 (2015) 4126-4137",
+  "doi": "10.1021/acs.inorgchem.5b00395",
+  "citations": null,
+  "citations_date": null
+ }
+}

@@ -1,0 +1,25 @@
+以下は、資料に基づいて作成した豆知識カードです。
+
+## 1. はじき出しは連鎖する
+高いエネルギーで弾かれた原子（**PKA**）は、周りの原子を次々にはじき出し、カスケードと呼ばれる損傷の塊を作ります。
+1 個のイオンで数百〜数千の原子が動くこともあります。
+**出典：** Was, Fundamentals of Radiation Materials Science, 2nd ed., 3.1, p. 000
+
+---
+
+## 2. dpa は「何回はじき出されたか」
+dpa（displacements per atom）は、原子 1 個がはじき出された回数の平均です。
+照射量を材料の側から数える単位です。
+- 出典: Was, Fundamentals of Radiation Materials Science, 2nd ed., 2.3, p. 000
+
+## 3. 出典を書き忘れたカード
+本文だけで、出典の行がありません。
+
+### はじき出しのしきいエネルギー E_d は方向で変わる、と覚えておくと便利
+E_d は、格子の原子を安定な格子間の位置まで動かすのに要る最小のエネルギーです。結晶の方向や元素で値が変わり、同じ材料でも 20 eV 台から 60 eV を超えるものまであります。SRIM では元素ごとに 1 つの値を入れるので、方向の平均として扱われます。
+* **出典**：Was, Fundamentals of Radiation Materials Science, 2nd ed., 2.2, p. 000
+
+## 4. Kinchin-Pease model
+The Kinchin-Pease model counts displaced atoms
+from the damage energy.
+出典 : Was, Fundamentals of Radiation Materials Science, 2nd ed., 2.3, p. 000

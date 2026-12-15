@@ -1,0 +1,41 @@
+============================== SRIM-2013.00 ==============================
+==============================================================================
+------------------------------------------------------------------------------
+ =====================================================================
+                       SPUTTERING   CALCULATION                       
+ =====================================================================
+ =====================================================================
+ =   AXIS DEFINITIONS: X=Depth, Y,Z= Lateral plane of target surface.=
+ =   (If beam enters target at an angle, this tilt is in Y direction)=
+ =   Shown are: Ion Number                                           =
+ =              Sputtered atom type (atomic name) and energy (eV)    =
+ =                 (Note: SBE is NOT subtracted from atom energy)    =
+ =              Point of ejection relative to ion entrance point.    =
+ =              Trajectional cosines of ejected atom.                =
+ =                  Cosine (X) is negative indicating motion away    =
+ =                     from the target surface.                      =
+ =                  Cosine (Y) and Cosine (Z) are transverse motion. =
+ =====================================================================
+ ==================  CALCULATION   DATA  =============================
+  Calculation Date= 2026-12-11, Time= 06:50:54
+  Ion Data: Name,   Mass,   Energy (keV)
+           Ar    39.962 5.
+  Displacement Energy of Si = 37.00000 eV
+  Latt.Binding Energy of Si = 2.00000 eV
+  SurfaceBind. Energy of Si = 4.70000 eV
+  Displacement Energy of  O = 50.00000 eV
+  Latt.Binding Energy of  O = 3.00000 eV
+  SurfaceBind. Energy of  O = 2.00000 eV
+==============================================================================
+=  This file tabulates the kinetics of ions or atoms leaving the target.     =
+=  Column #1: S= Sputtered Atom, B= Backscattered Ion, T= Transmitted Ion.   =
+=  Col.#2: Ion Number, Col.#3: Z of atom leaving, Col.#4: Atom energy (eV).  =
+=  Col.#5-7: Last location:  X= Depth into target, Y,Z= Transverse axes.     =
+=  Col.#8-10: Cosines of final trajectory.                                   =
+= *** This data file is in the same format as TRIM.DAT (see manual for uses).=
+====== TRIM Calc.= Ar(5 keV) ==> SiO2( 2000 A) ===============================
+ Ion  Atom   Energy        Depth       Lateral-Position        Atom Direction      
+ Numb Numb    (eV)          X(A)        Y(A)       Z(A)      Cos(X)  Cos(Y) Cos(Z) 
+S    4 14 .1660534E+02   0000000E+00  .1410E+02 -.5495E+01  -.8798004  .3362806 -.3359561
+S    4  8 .3003629E+01   0000000E+00  .1119E+02  .7078E-01  -.8671728  .3408066  .3631284
+S    4  8 .6406086E+01   0000000E+00  .9376E+01  .3119E+01  -.9756606  .0967189  .1968039

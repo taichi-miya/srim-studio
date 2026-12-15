@@ -1,0 +1,7 @@
+At    Name          MAI   MAI   Natural Density Atomic   Fermi Heat  GasDens   Gas
+Nb                  Mass  Weight  Weight (g/cm3) Density  Vel.  Subl (g/cm3) Density
+1   H Hydrogen        1   1.008   1.008   .0715 4.271E22 1.031  .00  8.990E-5 5.374E19
+8   O Oxygen         16  15.995  15.999  1.4260 5.368E22  .939  .00  1.429E-3 5.381E19
+13 Al Aluminum       27  26.982  26.982  2.7020 6.031E22  .905 3.36  2.7020   6.031E22
+14 Si Silicon        28  27.977  28.086  2.3212 4.977E22  .974 4.70  2.3212   4.977E22
+39  Y Yttrium        89  88.906  88.905  4.4690 3.027E22  .778 4.24  4.4690   3.027E22

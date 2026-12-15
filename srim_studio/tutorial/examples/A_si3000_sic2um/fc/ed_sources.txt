@@ -1,0 +1,2 @@
+SiC（3C・CVD 高純度）	Si	E_d = 35.0 eV	Miyagishi 2025 Sec2, Fig2 (SiC layer)
+SiC（3C・CVD 高純度）	C	E_d = 21.0 eV	Miyagishi 2025 Sec2, Fig2 (SiC layer)

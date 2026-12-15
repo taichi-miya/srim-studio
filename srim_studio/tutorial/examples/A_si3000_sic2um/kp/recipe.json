@@ -1,0 +1,98 @@
+{
+  "job": {
+    "id": "A_kp",
+    "name": "tutorial_A_SiC_Si_3MeV_KP",
+    "split": false
+  },
+  "trim_input": {
+    "beam": {
+      "symbol": "Si",
+      "z": 14,
+      "mass": 27.977,
+      "energy_keV": 3000.0,
+      "angle_deg": 0.0,
+      "mass_source": null
+    },
+    "layers": [
+      {
+        "name": "SiC（3C・CVD 高純度）",
+        "width_A": 20000.0,
+        "density": 3.21,
+        "atoms": [
+          {
+            "symbol": "Si",
+            "z": 14,
+            "mass": 28.086,
+            "stoich": 1.0,
+            "e_d": 35.0,
+            "lattice": 2.0,
+            "surface": 4.7,
+            "ed_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+            "lattice_source": "Ziegler 2010 SRIM 同梱デモ Trim.d10 (Si: 15/2/4.7)",
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          },
+          {
+            "symbol": "C",
+            "z": 6,
+            "mass": 12.011,
+            "stoich": 1.0,
+            "e_d": 21.0,
+            "lattice": 3.0,
+            "surface": 7.41,
+            "ed_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
+            "lattice_source": null,
+            "surface_source": "Ziegler 2010 Data/ATOMDATA (Heat Subl)"
+          }
+        ],
+        "gas": false,
+        "bragg": 1.0,
+        "density_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)"
+      }
+    ],
+    "n_ions": 10000,
+    "calc": 1,
+    "seed": 1,
+    "title": "tutorial A KP",
+    "disk": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "autosave": 0,
+    "plot_window_A": [
+      0.0,
+      0.0
+    ]
+  },
+  "chunks": [
+    {
+      "index": 1,
+      "n_ions": 10000,
+      "seed": 1,
+      "no_draw": true
+    }
+  ],
+  "versions": {
+    "srim-studio": "0.1.0",
+    "SRIM": "SRIM-2013"
+  },
+  "no_draw": {
+    "setting": true,
+    "used": true,
+    "chunks_no_draw": 1,
+    "chunks_total": 1,
+    "fallback_reasons": [],
+    "self_check": {
+      "ok": true,
+      "reason": "",
+      "checked_at": "2026-12-12T20:45:24",
+      "check": "SiO2 K-P 200 ions seed 4242",
+      "pc": "MOKKO",
+      "trim_sha256": "8b8b910615426b38d6c9898f1c45ac0f376192283970d006dd3c170ce81affe2",
+      "win32u_sha256": "8e8e61e383253ea206fb5cee9091010a44723f21a134e5822d864bff3d70dd16"
+    }
+  }
+}

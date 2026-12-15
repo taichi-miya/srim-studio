@@ -1,0 +1,67 @@
+============================== SRIM-2013.00 ==============================
+==============================================================================
+------------------------------------------------------------------------------
+====== TRIM Calc.= Si(3 MeV) ==> SiO2(  3 um) ================================
+------------------------------------------------------------------------------
+============================================================
+o     Ion Name   =     Si                                  o
+o     Ion Mass   =    027.977 amu                          o
+o     Ion Energy =000003000.0 keV                          o
+============================================================
+>     Si  Displacement Energy of Si = 0037.00000 eV
+  Latt.Binding Energy of Si = 0002.00000 eV
+  SurfaceBind. Energy of Si = 0004.70000 eV
+>      O  Displacement Energy of  O = 0050.00000 eV
+  Latt.Binding Energy of  O = 0003.00000 eV
+  SurfaceBind. Energy of  O = 0002.00000 eV
+============================================================
+==========================================================================
+3=> Recoils Calculated with Kinchin-Pease Theory (Only Vacancies Calc) <=3
+==========================================================================
+ 
+==========================  COLLISION HISTORY  =======================================================
+  NOTES: Only Ion Collisions which produce Displacements are tabulated.                               
+         Atom Sums and Averages are Incomplete if Recoil Cascades Leave Target.                       
+         Target DISPlacements = VACancies + REPLACement Collisions.                                   
+         Target VACancies = INTERstitials + Sputtered + Transmitted Atoms.                            
+                            Recoil Atoms which end at the surface, are not counted (see manual).      
+======================================================================================================
+  Ion    Energy    Depth     Lateral Distance (A)   Se    Atom  Recoil    Target Target Target Target 
+  Numb   (keV)      (A)       Y Axis    Z Axis    (eV/A)  Hit  Energy(eV) DISP.  VAC.   REPLAC INTER  
+------------------------------------------------------------------------------------------------------
+300001328.22E+02372040.E-023-1862.E-033 2004.E-0330245.343 Si 346805.E-033000000001.0003      3      3
+300001328.02E+02378363.E-023-2406.E-033 2110.E-0330244.393  O 366771.E-023000000004.1993      3      3
+300001326.92E+02312203.E-013-7259.E-033 8484.E-0330239.173 Si 371159.E-033000000001.0003      3      3
+300001342.22E-02321900.E+003-1972.E+003-4705.E-0130002.213  O 333946.E-023000000002.1903      3      3
+======================================================================================================
+- For Ion 0000001:               For All Ions to date :                                              o
+- Displacements     = 000000.0   Average Displacements/Ion     = 0000000.000                         o
+- Replacements      = 000000.0   Average Replacements/Ion      = 0000000.000                         o
+- Vacancies         = 001272.9   Average Vacancies/Ion         = 0001272.900                         o
+- Interstitials     = 000000.0   Average Interstitials/Ion     = 0000000.000                         o
+- Sputtered Atoms   = 000000.0   Average Sputter Atoms/Ion     = 0000000.000                         o
+- Transmitted Atoms = 000000.0   Average Transmitted Atoms/Ion = 0000000.000                         o
+======================================================================================================
+  Ion    Energy    Depth     Lateral Distance (A)   Se    Atom  Recoil    Target Target Target Target 
+  Numb   (keV)      (A)       Y Axis    Z Axis    (eV/A)  Hit  Energy(eV) DISP.  VAC.   REPLAC INTER  
+------------------------------------------------------------------------------------------------------
+300002329.88E+02344894.E-033-5134.E-053 5864.E-0530252.853  O 372574.E-033000000001.0003      3      3
+300002329.79E+02311004.E-023-3293.E-043 6519.E-0630252.483  O 342245.E-023000000002.7043      3      3
+300002329.49E+02324000.E-023-1751.E-033 8077.E-0430251.123  O 311931.E-023000000001.0003      3      3
+300002378.65E-03314081.E+003 4503.E+003 1223.E+0030000.953 Si 364051.E-033000000001.0003      3      3
+======================================================================================================
+- For Ion 0000002:               For All Ions to date :                                              o
+- Displacements     = 000000.0   Average Displacements/Ion     = 0000000.000                         o
+- Replacements      = 000000.0   Average Replacements/Ion      = 0000000.000                         o
+- Vacancies         = 001821.3   Average Vacancies/Ion         = 0001547.100                         o
+- Interstitials     = 000000.0   Average Interstitials/Ion     = 0000000.000                         o
+- Sputtered Atoms   = 000000.0   Average Sputter Atoms/Ion     = 0000000.000                         o
+- Transmitted Atoms = 000000.0   Average Transmitted Atoms/Ion = 0000000.000                         o
+======================================================================================================
+  Ion    Energy    Depth     Lateral Distance (A)   Se    Atom  Recoil    Target Target Target Target 
+  Numb   (keV)      (A)       Y Axis    Z Axis    (eV/A)  Hit  Energy(eV) DISP.  VAC.   REPLAC INTER  
+------------------------------------------------------------------------------------------------------
+300003329.40E+02322610.E-023 1252.E-043-2766.E-0430250.753 Si 368591.E-033000000001.0003      3      3
+300003328.48E+02354686.E-023-2247.E-043-4176.E-0530246.553  O 316250.E-013000000009.8173      3      3
+300003328.19E+02367374.E-023-1345.E-033 2210.E-0330245.183 Si 311252.E-013000000009.3513      3      3
+300003378.64E-03317153.E+003-2679.E+003 5576.E+0030000.953  O 359011.E-033000000001.0003      3      3
