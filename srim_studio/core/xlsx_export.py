@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .rawtables import RawTable
+from .sources import display_ja
 
 SHEET_RAW = "1_合算データ"
 SHEET_DPA = "2_dpa計算"
@@ -604,7 +605,7 @@ def _ref_sheet(ws, data: WorkbookData, st) -> None:
         r += 1
         sec("02", "出典を一覧から特定できなかった値（記録された文字のまま）")
         for what, label in refs.unresolved:
-            bullet(f"{what}: {label}")
+            bullet(f"{what}: {display_ja(label)}")   # 手入力・流用は日本語の形で（references.txt と同じ）
     if refs.rule_sources:
         r += 1
         sec("03", "解析のきまりの根拠（入力された文字のまま）")

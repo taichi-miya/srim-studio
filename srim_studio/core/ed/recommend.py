@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from srim_studio.core.ed.model import EdRecord, Source, _norm_or_none, rank_key
 from srim_studio.core.elements import parse_formula
 from srim_studio.core.grades import GRADE_RANK, RECOMMENDABLE
+from srim_studio.core.sources import trace_suffix
 
 # 合金の微量元素（本人決定 2026-12-11）：その元素の E_d の記録が無く、at% がこれ以下なら、母相（いちばん多い元素）の
 # おすすめの値を流用する。おすすめ度は C まで。主成分には使わない。0 にすると使わない（Config.ed_trace_max_at_pct）
@@ -13,11 +14,11 @@ TRACE_MAX_AT_PCT = 1.0
 TRACE_GRADE_CAP = "C"
 TRACE_TAG = "母相の値を流用"
 TRACE_NOTE = "微量元素は母相の値を流用（本人決定 2026-12-11）"
-TRACE_LABEL_RE = r"（母相 [A-Z][a-z]? の値を流用）$"   # 材料に書く出典の文字列の末尾（references.resolve で外す）
 
 
 def trace_label_suffix(host: str) -> str:
-    return f"（母相 {host} の値を流用）"
+    """材料に書く出典の文字列の末尾（保存の印。旧い版と同じ形。途中の形も sources.split_trace で読む）。"""
+    return trace_suffix(host)
 
 
 def borrow_host_record(el: str, host_rec: EdRecord, at_pct: float, threshold: float) -> EdRecord:

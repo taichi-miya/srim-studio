@@ -11,8 +11,10 @@ from .ed.recommend import recommend, trace_label_suffix
 from .elements import Element, parse_formula
 from .params.model import ParamRecord, load_params
 from .params.recommend import cite_param, recommend_param
+from .sources import stored_form
 from .trimin import TargetAtom
 
+SOURCE_KEYS = ("ed_source", "lattice_source", "surface_source")
 PRESETS_PATH = Path(__file__).parent / "data" / "presets.json"
 DEFAULT_ED = 25.0
 DEFAULT_LATTICE = 3.0
@@ -34,9 +36,10 @@ class Material:
 
     @staticmethod
     def from_dict(d: dict) -> "Material":
-        return Material(d["name"], d["formula"], float(d["density"]),
-                        [TargetAtom(**a) for a in d["atoms"]], d.get("note", ""),
-                        d.get("density_source", ""), d.get("library_id", ""))
+        """出典の文字列は途中の形（"manual" など）を保存の形に直して読む（次の保存で旧い版も読める形になる）。"""
+        atoms = [TargetAtom(**{**a, **{k: stored_form(a[k]) for k in SOURCE_KEYS if k in a}}) for a in d["atoms"]]
+        return Material(d["name"], d["formula"], float(d["density"]), atoms, d.get("note", ""),
+                        stored_form(d.get("density_source", "")), d.get("library_id", ""))
 
 
 def builtin_presets() -> list[Material]:

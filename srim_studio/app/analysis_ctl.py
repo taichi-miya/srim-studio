@@ -327,6 +327,7 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
         pil = {"heightUm": float(pc["height_um"]), "diameterUm": float(pc["diameter_um"]),
                "dpaRatio": float(ratio) if math.isfinite(ratio) else None,
                "dpaRatioText": "無限大" if math.isinf(ratio) else f"{ratio:.1f}",
+               "dpaRatioInfinite": bool(math.isinf(ratio)),
                "uniformHeightUm": float(pc["uniform_height_um"]), "warnings": list(pc["warnings"])}
 
     # 照射の計画と計算の流れ
@@ -804,7 +805,7 @@ class ResultAnalysis(QObject):
             pie += [("Safe-side limit t/10", float(ind["safeNm"]) / 1000, "µm"),
                     ("Minimum indentation depth", float(ind["minNm"]) / 1000, "µm")]
         if pil:
-            ratio = pil["dpaRatio"] if pil["dpaRatio"] is not None else ("∞" if pil["dpaRatioText"] == "無限大" else None)
+            ratio = pil["dpaRatio"] if pil["dpaRatio"] is not None else ("∞" if pil["dpaRatioInfinite"] else None)
             pie += [("Pillar height", pil["heightUm"], "µm"), ("Pillar diameter", pil["diameterUm"], "µm"),
                     ("Pillar dpa ratio (max/min within height)", ratio, ""),
                     ("Pillar uniform height", pil["uniformHeightUm"], "µm")]
@@ -1004,7 +1005,7 @@ class CompareModel(QObject):
         xmax = float(max(sum(la.width_A for la in r.inp.layers) / 1e4 for r in rs))
         specs = [("total_vac", "総空孔数 / イオン", "vac/ion", lambda r, p: r.summary.get("total_vac_per_ion"), 4),
                  ("peak_depth", "損傷ピークの深さ", "µm", lambda r, p: r.summary.get("peak_damage_um"), 3),
-                 ("mean_range", "平均飛程", "µm", lambda r, p: r.summary.get("mean_range_um"), 3),
+                 ("mean_range", "射影飛程", "µm", lambda r, p: r.summary.get("mean_range_um"), 3),
                  ("straggle", "飛程のばらつき（σ）", "µm", lambda r, p: r.summary.get("straggle_um"), 3),
                  ("impl_peak", "注入イオンのピーク", "(atoms/cm³)/(atoms/cm²)",
                   lambda r, p: float(p.ion.max()) if len(p.ion) else None, 3)]
@@ -1070,7 +1071,7 @@ def _export_async(b, job, reason: str, done_text: str) -> str:
 
     def done(path):
         folder = Path(path) if Path(path).is_dir() else Path(path).parent     # ファイルを書いたときは、その親を開く
-        b._notify_ok(f"{done_text}（{Path(path).name}）", "success", "フォルダを開く", str(folder))
+        b._notify_ok(f"{done_text}（{Path(path).name}）", "success", "open_folder", str(folder))
 
     def failed(e):
         b._notify(f"書き出せませんでした（{getattr(e, 'strerror', None) or e}）", "danger")
@@ -1128,5 +1129,5 @@ def register_commands(b) -> None:
       run_compare_export)
     R(Command("result.copyMethods", "論文用の 1 文をコピー", "selection", hint="結果の方法文"), any_result, copy_methods)
     R(Command("result.openFolder", "フォルダを開く", "selection", hint="結果のフォルダ"), any_result, open_folder)
-    R(Command("result.exportReferences", "引用リストを書き出す", "selection", hint="SRIM と使った値の出典（references.txt・.bib）"),
+    R(Command("result.exportReferences", "引用文献を書き出す", "selection", hint="SRIM と使った値の出典（references.txt・.bib）"),
       any_result, lambda: b.exportReferences())

@@ -7,6 +7,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
+from .messages import from_saved, msg as code_msg, to_saved
 
 ON_FAILURE = ("continue", "stop")
 RUN_STATES = ("queued", "running", "done", "failed", "canceled")
@@ -33,6 +34,7 @@ class Sequence:
     groups: list[Group] = field(default_factory=list)
     unplaced: list[str] = field(default_factory=list)
     created_at: str = ""
+    tag: str = ""       # 役割の印（"migrated" = 旧い計算を移したシーケンス）。題の文には頼らない
 
     # ---- 読む ----
 
@@ -153,11 +155,11 @@ class Sequence:
                         bool(g.get("collapsed", False)))
                   for g in d.get("groups", [])]
         return Sequence(str(d["id"]), str(d.get("title", "")), groups, [str(b) for b in d.get("unplaced", [])],
-                        str(d.get("created_at", "")))
+                        str(d.get("created_at", "")), str(d.get("tag", "")))
 
 
-def new_sequence(title: str, now: datetime | None = None) -> Sequence:
-    s = Sequence(_id("s"), title, created_at=(now or datetime.now()).isoformat(timespec="seconds"))
+def new_sequence(title: str, now: datetime | None = None, tag: str = "") -> Sequence:
+    s = Sequence(_id("s"), title, created_at=(now or datetime.now()).isoformat(timespec="seconds"), tag=tag)
     s.add_group("")
     return s
 
@@ -173,10 +175,13 @@ class RunRecord:
     sequence_id: str = ""
     finished_at: str = ""
     state: str = "queued"
-    stopped_reason: str = ""
+    stopped_reason: str | dict = ""   # メモリはコード（messages.msg）か旧データの日本語の文
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        """保存の形：stopped_reason は旧い版も出せる日本語の文、コードは stopped_msg（旧い版は読み飛ばす）。"""
+        d = asdict(self)
+        d["stopped_reason"], d["stopped_msg"] = to_saved(self.stopped_reason)
+        return d
 
     @staticmethod
     def from_dict(d: dict) -> "RunRecord":
@@ -184,7 +189,12 @@ class RunRecord:
         return RunRecord(str(d["id"]), str(d.get("title", "")), str(d.get("started_at", "")),
                          [str(b) for b in d.get("batch_ids", [])], str(d.get("sequence_id", "")),
                          str(d.get("finished_at", "")), st if st in RUN_STATES else "done",
-                         str(d.get("stopped_reason", "")))
+                         _stopped_from(d.get("stopped_reason"), d.get("stopped_msg")))
+
+
+def _stopped_from(legacy, code) -> str | dict:
+    v = from_saved(legacy, code)
+    return v if isinstance(v, dict) else str(v or "")
 
 
 def new_run(title: str, batch_ids: list[str], sequence_id: str = "", now: datetime | None = None) -> RunRecord:
@@ -235,7 +245,7 @@ class SequenceQueue:
         self.items = list(items)
         self.states: dict[str, str] = {b: "pending" for b, _, _ in self.items}
         self.current: str | None = None
-        self.stopped_reason = ""
+        self.stopped_reason: str | dict = ""
 
     @staticmethod
     def from_sequence(seq: Sequence, runnable: set[str] | None = None) -> "SequenceQueue":
@@ -267,7 +277,7 @@ class SequenceQueue:
         if state == "failed":
             pol = next(p for b, _, p in self.items if b == batch_id)
             if pol == "stop":
-                self.stopped_reason = "失敗したため、残りのバッチを止めました"
+                self.stopped_reason = code_msg("seq.stopped_after_failure")
                 self._skip_rest("skipped")
         elif state == "cancelled":
             self._skip_rest("cancelled")

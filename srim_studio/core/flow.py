@@ -68,7 +68,7 @@ def calc_flow(*, plan: Plan, flux: float | None, time_s: float | None, phi: floa
         node("vac", "SRIM の空孔数", "—", vac_mean_per_A, "vac/(Å·ion)", "derived"),
         node("vac_cm", "1 cm あたり", "—", vac_cm, "vac/(cm·ion)", "derived"),
         node("rho", "密度", "ρ", density, "g/cm³", "input"),
-        node("n", "原子密度", "n", n, "atoms/cm³", "derived"),
+        node("n", "原子数密度", "n", n, "atoms/cm³", "derived"),
         node("dpa", "dpa", "—", dpa_mean, f"{region_label} 平均", "answer", 2),
     ]
     edges = [

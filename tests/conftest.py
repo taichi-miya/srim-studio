@@ -8,6 +8,10 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # 初回のチュートリアルのダイアログは、そのダイアログのテストだけが出す（monkeypatch で "1" にする）
 os.environ["SRIM_STUDIO_TUTORIAL_PROMPT"] = "0"
+# 初回の言語選択の窓は出さない（そのテストだけが "1" にする）
+os.environ["SRIM_STUDIO_LANGUAGE_PROMPT"] = "0"
+# 言語の選択は出しておく（隠したときの動きは test_ui_language_hidden.py が環境変数を消して確かめる）
+os.environ["SRIM_STUDIO_LANGUAGE_CHOICE"] = "1"
 # 本物の利用者データ（%LOCALAPPDATA%\SRIMStudio）にはテストで触らない（R35）
 _REAL_LOCALAPPDATA = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
 _REAL_STUDIO_EXISTED = (_REAL_LOCALAPPDATA / "SRIMStudio").exists()
@@ -41,6 +45,14 @@ def trim_processes():
                              capture_output=True, text=True).stdout
         return sum(1 for ln in out.splitlines() if ln.lower().startswith('"trim.exe"'))
     return count
+
+
+@pytest.fixture(autouse=True)
+def _i18n_ja_strict(monkeypatch):
+    """各テストは日本語・辞書に無いキーは例外、で始める。"""
+    from srim_studio import i18n
+    i18n.set_language("ja")
+    monkeypatch.setenv("SRIM_I18N_STRICT", "1")
 
 
 @pytest.fixture(autouse=True)

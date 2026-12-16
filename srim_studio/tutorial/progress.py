@@ -52,6 +52,7 @@ class TutorialStore:
     def __init__(self, path: Path, content_version: str):
         self.path = Path(path)
         self.content_version = content_version
+        self.notice_tone = "info"    # "danger"＝退避した／読めなかった、"info"＝新しくなった
         self.notice = ""             # 読み込みで起きたこと（壊れていた・新しくなった）。画面が一度だけ出す
         self.existed = self.path.exists()
         self.data = self._load()
@@ -69,9 +70,11 @@ class TutorialStore:
             bak = self.path.with_name(self.path.name + ".bak")
             try:
                 os.replace(self.path, bak)
+                self.notice_tone = "danger"
                 self.notice = (f"チュートリアルの記録（{self.path.name}）を読めなかったため {bak.name} に退避し、"
                                "空から始めます。バッジが消えたように見えるときは、その退避したファイルを確かめてください。")
             except OSError:
+                self.notice_tone = "danger"
                 self.notice = "チュートリアルの記録を読めなかったため、空から始めます（退避に失敗しました）。"
             return empty(self.content_version)
         if data.get("content_version") != self.content_version:
@@ -80,6 +83,7 @@ class TutorialStore:
                 data["chapters"][c] = {**empty_chapter(), "badge": data["chapters"][c]["badge"]}
             data["content_version"] = self.content_version
             if moved and not self.notice:
+                self.notice_tone = "info"
                 self.notice = ("チュートリアルの内容が変わったので、途中だった章（" + "・".join(f"第 {c} 章" for c in moved)
                                + "）は最初からになります。もらったバッジはそのままです。")
         return data
@@ -102,6 +106,7 @@ class TutorialStore:
         touched = old or any(isinstance(ch, dict) and ch.get("state") in ("in_progress", "done")
                              for ch in (raw.get("chapters") or {}).values())
         if touched:
+            self.notice_tone = "info"
             self.notice = "チュートリアルが新しくなりました（章ごとのバッジ 4 つ）。前の認定は記録に残してあります。"
         return d
 

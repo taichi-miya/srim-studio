@@ -236,7 +236,7 @@ Item {
                 Row {
                     spacing: Theme.space2
                     Repeater {
-                        model: [{ "k": "current_uA", "t": "ビーム電流 I", "u": "µA" }, { "k": "charge", "t": "電荷状態 q", "u": "" },
+                        model: [{ "k": "current_uA", "t": "ビーム電流 I", "u": "µA" }, { "k": "charge", "t": "価数 q", "u": "" },
                                 { "k": "area_cm2", "t": "照射面積 A", "u": "cm²" }]
                         Column {
                             required property var modelData

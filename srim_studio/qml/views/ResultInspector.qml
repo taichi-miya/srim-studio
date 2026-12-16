@@ -32,7 +32,7 @@ Item {
         UiText {
             width: parent.width; wrapMode: Text.Wrap
             muted: true
-            text: "結果を 1 件開くと、ここに照射量 Φ・深さの範囲・ナノインデンテーションの見込み・照射の計画・参考文献が出ます。"
+            text: "結果を 1 件開くと、ここに照射量 Φ・深さの範囲・ナノインデンテーションの見込み・照射の計画・引用文献が出ます。"
         }
     }
     Component {

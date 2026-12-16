@@ -93,7 +93,7 @@ def test_manual_edit_drops_stale_sources(backend):
     assert backend.ws.materials[mid].layers[0].material.density_source == ""
     assert backend.setAtom(mid, 0, "O", "e_d", 48) == ""
     o = next(a for a in backend.ws.materials[mid].layers[0].material.atoms if a.symbol == "O")
-    assert o.e_d == 48 and o.ed_source == "手入力"
+    assert o.e_d == 48 and o.ed_source == "手入力"   # 保存は手入力の印（旧い版と同じ形。画面は source_display を通す）
     assert backend.setAtom(mid, 0, "O", "e_d", 0) != ""
 
 
@@ -317,7 +317,7 @@ def test_settings_problems(backend, tmp_path):
 
 
 def test_settings_property_shape(backend):
-    assert set(backend.settings) == {"srim_dir", "work_dir", "out_dir", "theme", "ed_policy", "no_draw", "motion", "power_warn"}
+    assert set(backend.settings) == {"srim_dir", "work_dir", "out_dir", "theme", "ed_policy", "no_draw", "motion", "power_warn", "language"}
     assert backend.settings["power_warn"] == {"value": "", "problems": []}          # 出力密度の目安：既定は無し
     assert backend.settings["no_draw"] == {"value": True, "problems": []}
     assert backend.settings["theme"]["problems"] == []
@@ -366,7 +366,7 @@ def test_import_trim_in_and_export_batch(backend, sio2_input, tmp_path):
 
 
 def test_notice_shape(backend):
-    assert set(backend.notice) == {"text", "tone", "action", "anchor"}
+    assert set(backend.notice) == {"text", "tone", "action", "actionLabel", "anchor"}
 
 
 def test_refresh_citations_off_thread(backend, qtbot, monkeypatch):

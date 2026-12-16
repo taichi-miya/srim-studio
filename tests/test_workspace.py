@@ -11,7 +11,7 @@ from srim_studio.core.scheduler import speed_key
 from srim_studio.core.workspace import (
     WS_VERSION, BeamObj, CalcObj, LayerSpec, MaterialObj, Workspace, calc_title, date_group, delete_beam,
     delete_material, display_state, duplicate_calc, duplicate_from_result, energy_text, matches, new_id,
-    references, scan_results, sort_rows, to_jobspec, unique_job_names)
+    references, scan_results, sort_rows, state_code, to_jobspec, unique_job_names)
 
 NOW = datetime(2026, 12, 10, 14, 19)  # 木曜
 
@@ -159,6 +159,17 @@ def test_display_state(ws, atom_mini):
     for st, jp in (("running", "実行中"), ("done", "完了"), ("failed", "失敗"), ("cancelled", "中止")):
         c.state = st
         assert display_state(c, speeds, ws, atom_mini) == jp
+
+
+def test_state_code(ws, atom_mini):
+    c = ws.calcs["c1"]
+    assert state_code(c, {}, ws, atom_mini) == "not_estimated"
+    speeds = {speed_key(_to_inp(c, ws, atom_mini)): {"sec_per_ion": 0.01, "overhead_sec": 1.0}}
+    assert state_code(c, speeds, ws, atom_mini) == "estimated"
+    assert state_code(c, speeds, ws, None) == "not_estimated"
+    for s in ("running", "done", "failed", "cancelled"):
+        c.state = s
+        assert state_code(c, speeds, ws, atom_mini) == s
 
 
 def _to_inp(c, ws, atom):

@@ -130,12 +130,12 @@ Item {
         for (var i = 0; i < degPlan.types.length; i++) {
             var t = degPlan.types[i];
             out.push({ "key": t.key, "label": t.label, "kind": t.kind, "thicknessUm": t.thicknessUm, "density": t.density,
-                       "share": t.share, "ions": t.nIons, "detail": (t.slots > 0 ? t.slots + " スロット・" : "") + "重み " + t.weightText });
+                       "share": t.share, "ions": t.nIons, "details": (t.slots > 0 ? [t.slots + " スロット"] : []).concat(["重み " + t.weightText]) });
         }
         var sh = degPlan.shields || [];
         for (var j = 0; j < sh.length; j++)
             out.push({ "key": "shield" + j, "label": sh[j].label, "kind": "shield", "density": sh[j].density, "share": sh[j].share, "ions": 0,
-                       "detail": (sh[j].slots > 0 ? sh[j].slots + " スロット・" : "") + "試料に届かない" });
+                       "details": (sh[j].slots > 0 ? [sh[j].slots + " スロット"] : []).concat(["試料に届かない"]) });
         return out;
     }
     readonly property var degRun: backend.degraders.run

@@ -290,7 +290,7 @@ def ed_info(r: EdRecord, src: Source | None, grade_reason: str = "", via_src: So
                           f"主成分には使わない。{r.element} そのものの値ではないので、おすすめ度は C まで"),
                 ("流用元", f"母相 {r.borrowed_host} の記録 {r.borrowed_from}"
                           f"（{host}・{KIND_JA.get(r.method, r.method)}）。出典・論文の場所も母相の記録のもので、"
-                          "引用リストには母相の出典が載る")] + rows[1:]
+                          "引用文献には母相の出典が載る")] + rows[1:]
     return _info(r.grade, grade_reason or r.grade_reason_ja, rows, src)
 
 

@@ -20,6 +20,7 @@ from srim_studio.core.eta import advise_conc, batch_eta
 from srim_studio.core.platform import physical_cores
 from srim_studio.core.scheduler import SEED_MAX, TRIAL_IONS, conc_basis, conc_speed, plan_chunks, resolve_conc, speed_key
 from srim_studio.core.workspace import (_now_iso, scan_result_dir, to_jobspec, unique_job_names)
+from srim_studio.core.messages import msg as code_msg, render
 
 from .asyncrun import AsyncRunner
 from .composition import stack_layers
@@ -55,7 +56,7 @@ def _do_estimate(runner, jobs, finished: threading.Event):
 class RunController(QObject):
     changed = Signal()
     estimateDone = Signal(dict)
-    estimateFailed = Signal(str)
+    estimateFailed = Signal(str, str)   # (code: cancelled/failed, 画面用の文)
     runFinished = Signal(dict)
     previewsChanged = Signal()
 
@@ -450,7 +451,7 @@ class RunController(QObject):
         b._refresh()
         if self._cancel_req or any(speed_key(j.inp) not in speeds for j in jobs):
             b._notify("見積もりを中止しました", "info", anchor="estimate")
-            self.estimateFailed.emit("見積もりを中止しました")
+            self.estimateFailed.emit("cancelled", "見積もりを中止しました")
             return
         nd = self._no_draw_notice(runner)
         note = self._auto_note(ids)          # おまかせのバッチに決まった本数（描画の停止の知らせがあっても添える）
@@ -464,7 +465,7 @@ class RunController(QObject):
         self._set_state("idle")
         msg = f"見積もりに失敗しました（{e}）"
         self._b._notify(msg, "danger", anchor="estimate")
-        self.estimateFailed.emit(msg)
+        self.estimateFailed.emit("failed", msg)
 
     # ---- 試し撃ち（メモリだけ。計算の材料・ビームを変えたら古い物は返さない）----
 
@@ -839,7 +840,7 @@ class RunController(QObject):
         for row in self._jobs:
             c = b.ws.calcs.get(row["calcId"])
             if c is not None and c.state == "running":
-                c.state, c.error = "failed", "実行状況を読めなくなりました"
+                c.state, c.error = "failed", code_msg("run.status_unreadable")
                 row["state"] = "failed"
         runner, self._runner = self._runner, None
         if runner is not None:
@@ -863,7 +864,7 @@ class RunController(QObject):
                 continue
             total = j["total_ions"] or 1
             row.update(state=j["state"], doneIons=j["done_ions"], totalIons=j["total_ions"],
-                       progress=min(1.0, j["done_ions"] / total), error=j.get("error") or "",
+                       progress=min(1.0, j["done_ions"] / total), error=render(j.get("error")),
                        outDir=j.get("out_dir") or "", stage=j.get("stage") or "",
                        estIons=float(j.get("est_ions", j["done_ions"])),
                        chunksDone=int(j.get("chunks_done") or 0), chunksTotal=int(j.get("chunks_total") or 0))
@@ -879,7 +880,7 @@ class RunController(QObject):
                     new_results = True
                 b._result_problems += problems
             elif j["state"] == "failed":
-                c.state, c.error = "failed", j.get("error") or "失敗しました"
+                c.state, c.error = "failed", j.get("error") or code_msg("run.failed")
             else:
                 c.state = "cancelled"
         self._eta_sec = st.get("eta_sec")
@@ -915,5 +916,5 @@ class RunController(QObject):
         elif counts["cancelled"]:
             b._notify(f"中止しました（完了 {counts['done']} 件）", "info")
         else:
-            b._notify_ok("完了しました", "success", "結果を見る")
+            b._notify_ok("完了しました", "success", "open_result")
         self.runFinished.emit(counts)

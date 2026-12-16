@@ -57,9 +57,9 @@ Item {
         phase = "done";
         focusLead.restart();
     }
-    function fail(msg) {
-        if (forRun && phase === "running" && msg.indexOf("中止") < 0) { phase = "failed"; failText = msg; return }
-        phase = msg.indexOf("中止") >= 0 ? "cancelled" : "failed";
+    function fail(code, msg) {
+        if (forRun && phase === "running" && code !== "cancelled") { phase = "failed"; failText = msg; return }
+        phase = code === "cancelled" ? "cancelled" : "failed";
         failText = msg;
         focusClose.restart();
     }
@@ -87,7 +87,7 @@ Item {
             else if (s === "running" && root.shown) root.phase = "hidden";        // 実行が始まった（実行の前の見積もり）
         }
         function onEstimateDone(e) { if (root.phase === "running" || root.phase === "cancelling") root.finish(e) }
-        function onEstimateFailed(m) { if (root.phase === "running" || root.phase === "cancelling") root.fail(m) }
+        function onEstimateFailed(code, m) { if (root.phase === "running" || root.phase === "cancelling") root.fail(code, m) }
     }
     Connections {        // チュートリアルの段が変わったら閉じる（次の段の目印を窓で隠さない）
         target: backend.tour

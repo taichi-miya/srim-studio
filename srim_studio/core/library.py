@@ -21,7 +21,8 @@ from .params.model import ParamRecord, phase_key
 from .params.recommend import candidates as param_candidates, cite_param, recommend_param
 
 LIBRARY_PATH = Path(__file__).parent / "data" / "library.json"
-NEEDS_INPUT = "要入力"
+NEEDS_INPUT = "needs_input"      # 状態のコード（表示の文は NEEDS_INPUT_LABEL）
+NEEDS_INPUT_LABEL = "要入力"
 NO_RECORD_ED = "SRIM default 25 eV (no record)"  # 写した材料で E_d が要入力の元素の出典欄（material_from_formula と同じ）
 COMPOSITION_KINDS = ("formula", "density_host", "usage", "nominal", "missing")
 
@@ -43,6 +44,8 @@ class LibraryEntry:
     aliases: tuple = ()
     density: dict = field(default_factory=dict)  # {"phase": 相の鍵, "host": 物質名, "input": True}
     notes: str = ""
+    title: str = ""     # 札の 1 行目（短い名前）。name を「（」で分けず、データに持つ
+    subtitle: str = ""  # 札の 2 行目
 
 
 def load_library(path: Path | None = None) -> tuple[list[Category], list[LibraryEntry]]:
@@ -50,7 +53,8 @@ def load_library(path: Path | None = None) -> tuple[list[Category], list[Library
     cats = [Category(c["id"], c["label_ja"]) for c in d["categories"]]
     entries = [LibraryEntry(e["id"], e["name"], e["category"], e["composition"], e.get("phase_ja", ""),
                             tuple(e.get("tags", ())), tuple(e.get("aliases", ())), e.get("density", {}),
-                            e.get("notes", "")) for e in d["entries"]]
+                            e.get("notes", ""), e.get("title", e["name"]), e.get("subtitle", ""))
+               for e in d["entries"]]
     return cats, entries
 
 
@@ -254,7 +258,7 @@ def resolve_entry(e: LibraryEntry, ctx: LibraryContext, categories: dict[str, st
     if density["status"] != "ok":
         missing.append("密度")
     cats = categories or {}
-    return {"id": e.id, "name": e.name, "category": e.category, "categoryLabel": cats.get(e.category, e.category),
+    return {"id": e.id, "name": e.name, "title": e.title or e.name, "subtitle": e.subtitle, "category": e.category, "categoryLabel": cats.get(e.category, e.category),
             "phase": e.phase_ja, "tags": list(e.tags), "aliases": list(e.aliases), "notes": e.notes,
             "composition": {k: v for k, v in comp.items() if k != "comp"}, "atoms": atoms, "density": density,
             "usage_id": usage.id if usage else "", "missing": missing,
@@ -315,6 +319,6 @@ def to_material(resolved: dict, atomdata: dict[str, Element]):
     d = resolved["density"]
     note = resolved["notes"]
     if resolved["missing"]:
-        note = (note + " " if note else "") + f"{NEEDS_INPUT}: " + "・".join(resolved["missing"])
+        note = (note + " " if note else "") + f"{NEEDS_INPUT_LABEL}: " + "・".join(resolved["missing"])
     return Material(resolved["name"], resolved["composition"]["formula"], d["value"] if d["status"] == "ok" else 1.0,
                     atoms, note, d["source"] if d["status"] == "ok" else "", library_id=resolved["id"])

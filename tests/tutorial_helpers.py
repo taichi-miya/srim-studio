@@ -29,10 +29,12 @@ def settle(ms: int = 30) -> None:
     wait(ms)
 
 
-def until(cond, timeout_ms: int = 5000, step_ms: int = 20, what: str = "") -> None:
+def until(cond, timeout_ms: int = 5000, step_ms: int = 20, what="") -> None:
+    """what は文か、落ちたときに呼ぶ関数（そのときの状態を書く）。"""
     t = 0
     while not cond():
         if t > timeout_ms:
+            what = what() if callable(what) else what
             raise AssertionError("時間内に条件がそろわなかった" + (f"：{what}" if what else ""))
         wait(step_ms)
         t += step_ms
@@ -54,7 +56,8 @@ def checks(b) -> list[bool]:
 def wait_done(b, timeout_ms: int = 5000) -> None:
     """いまの段の ☐ がすべて ✓ になるまで待つ（自動では進まないことも確かめる）。"""
     sid = step_id(b)
-    until(lambda: b.tour.step.get("completed") is True, timeout_ms, what=f"段 {sid} の ☐ {checks(b)}")
+    until(lambda: b.tour.step.get("completed") is True, timeout_ms,
+          what=lambda: f"段 {sid} の ☐ {checks(b)}（知らせ {b.tour.state()['ev']}）")
     assert step_id(b) == sid, "☐ がそろっただけで次の段へ進んだ"
 
 

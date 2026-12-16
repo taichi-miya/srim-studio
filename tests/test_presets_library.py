@@ -2,6 +2,7 @@
 import json
 
 from srim_studio.core.materials import PRESET_LIBRARY_IDS, PRESETS_PATH, Material, builtin_presets, preset_library_values
+from srim_studio.core.sources import split_trace
 from srim_studio.core.workspace import Workspace
 
 
@@ -25,7 +26,7 @@ def test_builtin_presets_agree_with_library():
 def test_trace_oxygen_in_ods_uses_host_value_not_srim_default():
     ma = next(m for m in builtin_presets() if m.name == "MA956")
     o = next(a for a in ma.atoms if a.symbol == "O")
-    assert o.e_d == 40.0 and "母相 Fe" in o.ed_source and "25 eV" not in o.ed_source
+    assert o.e_d == 40.0 and split_trace(o.ed_source)[1] == "Fe" and "25 eV" not in o.ed_source
 
 
 def test_materials_already_in_a_workspace_keep_their_stored_values(tmp_path):

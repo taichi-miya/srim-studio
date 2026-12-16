@@ -94,7 +94,7 @@ Column {
                     width: root.colD
                     value: root.fmt(vr.r.density)
                     unit: "g/cm³"
-                    onEdited: (t) => root.update(vr.index, { "density": t, "source": "手入力", "phase": "", "found": true })
+                    onEdited: (t) => root.update(vr.index, { "density": t, "source": "manual", "phase": "", "found": true })
                 }
                 AppButton {
                     objectName: "material.volume.row." + vr.index + ".remove"
@@ -112,7 +112,7 @@ Column {
                 text: vr.r.error ? vr.r.error
                     : (vr.r.formula || "") === "" ? "化学式を入れると、文献の密度を探します"
                     : !(Number(vr.r.density) > 0) ? vr.r.formula + " の密度は文献に登録されていません。純物質の密度を入れてください（g/cm³。入れた値は次から使います）"
-                    : "密度の出典：" + (vr.r.phase ? vr.r.phase + "・" : "") + (vr.r.source || "出典なし")
+                    : "密度の出典：" + (vr.r.phase ? vr.r.phase + "・" : "") + (backend.sourceDisplay(vr.r.source || "") || "出典なし")
             }
         }
     }

@@ -98,7 +98,19 @@ Item {
         }
     }
 
+    function scrollToField(name) {
+        var it = null;
+        (function walk(n) { if (it) return; if (n.objectName === name) { it = n; return }
+            for (var i = 0; i < n.children.length; i++) walk(n.children[i]) })(content);
+        if (it) flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, it.mapToItem(content, 0, 0).y));
+    }
+    Connections {
+        target: backend
+        function onSettingsScrollRequested(name) { root.scrollToField(name) }
+    }
+
     Flickable {
+        id: flick
         anchors.fill: parent
         contentWidth: width
         contentHeight: content.implicitHeight + Theme.space6 * 2
@@ -121,6 +133,39 @@ Item {
                     anchors.right: parent.right
                     text: "閉じる"
                     onClicked: root.closeRequested()
+                }
+            }
+
+            Column {   // 言語（固定の 2 言語表記。変更は再起動で切り替わる）
+                visible: i18n.choiceOpen   // 英語の訳がそろうまで隠す
+                spacing: Theme.space2
+                MixedText { text: "言語 / Language"; role: "bodyStrong" }
+                Segmented {
+                    objectName: "settings.language"
+                    readonly property var codes: i18n.languageNames.map((l) => l.code)
+                    width: 300
+                    model: i18n.languageNames.map((l) => l.name)
+                    currentIndex: Math.max(0, codes.indexOf(backend.settings.language.value))
+                    onActivated: (i) => { restartMessage.text = ""; backend.setSetting("language", codes[i]) }
+                }
+                Row {
+                    visible: backend.languagePending
+                    spacing: Theme.space3
+                    UiText { anchors.verticalCenter: parent.verticalCenter; text: "再起動すると切り替わります / Restart to apply"; role: "caption"; muted: true }
+                    AppButton {
+                        objectName: "settings.language.restart"
+                        text: "再起動 / Restart"
+                        onClicked: restartMessage.text = backend.restartApp()
+                    }
+                }
+                UiText {
+                    id: restartMessage
+                    objectName: "settings.language.message"
+                    visible: text.length > 0
+                    width: 640
+                    wrapMode: Text.Wrap
+                    role: "caption"
+                    color: Theme.danger
                 }
             }
 

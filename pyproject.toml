@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "srim-studio"
-version = "0.1.5"
+version = "0.1.6"
 description = "Run SRIM-2013 TRIM in parallel on Windows and turn the results into dpa, implanted concentration and PIE estimates"
 readme = "README.md"
 license = "MIT"
@@ -31,3 +31,4 @@ markers = ["srim: 実際に TRIM.exe を起動するテスト"]
 "srim_studio.core.params" = ["data/*.json"]
 "srim_studio" = ["qml/**/*", "data/*"]
 "srim_studio.tutorial" = ["*.json", "examples/**/*"]
+"srim_studio.i18n" = ["locales/**/*.json"]

@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, Qt, Signal, Slot
 
 ROLE_NAMES = ["id", "kind", "title", "subtitle", "trailing", "trailingUnit", "subtrailing", "subtrailingAccent",
-              "group", "state", "selected", "titleIsFormula", "pickable", "thumb", "detail"]
+              "group", "state", "selected", "titleIsFormula", "pickable", "thumb", "detail", "stateCode"]
 _FIRST = int(Qt.ItemDataRole.UserRole) + 1
 ROLES = {_FIRST + i: n.encode() for i, n in enumerate(ROLE_NAMES)}
 _ROLE_OF = {n: _FIRST + i for i, n in enumerate(ROLE_NAMES)}

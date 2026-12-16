@@ -255,7 +255,7 @@ Item {
                     width: root.cw
                     spacing: 2
                     UiText { text: "同じ組成で SRIM を使った論文"; role: "caption"; medium: true }
-                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: "論文に書かれたしきい変位エネルギーと密度を一度に入れます。書かれていない元素はふだんのおすすめのまま（Ctrl+Z で戻せます）。E_d の無い論文は参考に並べるだけです" }
+                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: "論文に書かれた E_d と密度を一度に入れます。書かれていない元素はふだんのおすすめのまま（Ctrl+Z で戻せます）。E_d の無い論文は参考に並べるだけです" }
                     Repeater {
                         model: root.usageRows
                         CandidateRow {
@@ -363,7 +363,7 @@ Item {
                     width: root.cw
                     spacing: 2
                     UiText { text: "同じ組成で SRIM を使った論文"; role: "caption"; medium: true }
-                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: "論文に書かれたしきい変位エネルギーと密度を一度に入れます。書かれていない元素はふだんのおすすめのまま（Ctrl+Z で戻せます）。E_d の無い論文は参考に並べるだけです" }
+                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: "論文に書かれた E_d と密度を一度に入れます。書かれていない元素はふだんのおすすめのまま（Ctrl+Z で戻せます）。E_d の無い論文は参考に並べるだけです" }
                     Repeater {
                         model: root.usageRows
                         CandidateRow {

@@ -26,7 +26,7 @@ Item {
     property bool editingTitle: false
     property string editingGroup: ""
     readonly property var cols: [
-        { "t": "バッチ", "w": 0 }, { "t": "モード", "w": modeW }, { "t": "イオン数", "w": 80, "num": true },
+        { "id": "batch", "t": "バッチ", "w": 0 }, { "t": "モード", "w": modeW }, { "t": "イオン数", "w": 80, "num": true },
         { "t": "並列数", "w": 60, "num": true }, { "t": "所要", "w": 96, "num": true }, { "t": "時刻", "w": timeW, "num": true },
         { "t": "状態", "w": 92 }
     ]
@@ -166,7 +166,7 @@ Item {
                                 model: root.cols
                                 Item {
                                     required property var modelData
-                                    width: modelData.w > 0 ? modelData.w : (modelData.t === "バッチ" ? table.width - root.fixedW : 0)
+                                    width: modelData.w > 0 ? modelData.w : (modelData.id === "batch" ? table.width - root.fixedW : 0)
                                     visible: width > 0
                                     height: 18
                                     UiText {
@@ -234,7 +234,7 @@ Item {
                                         UiText {
                                             id: fl
                                             anchors.centerIn: parent
-                                            text: grp.modelData.onFailure === "stop" ? "止まったら残りを止める" : "止まっても続ける"
+                                            text: grp.modelData.onFailure === "stop" ? "失敗したら残りを止める" : "失敗しても続ける"
                                             role: "caption"; color: grp.modelData.onFailure === "stop" ? Theme.danger : Theme.textMuted
                                         }
                                         HoverHandler { id: fh }
@@ -291,7 +291,7 @@ Item {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: row.modelData.stateLabel; role: "caption"
                                                 color: root.stateColor(row.modelData.state)
-                                                medium: row.modelData.stateLabel === "未見積もり"
+                                                medium: row.modelData.stateCode === "not_estimated"
                                             }
                                         }
                                     }

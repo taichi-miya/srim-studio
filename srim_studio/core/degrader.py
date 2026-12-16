@@ -32,6 +32,7 @@ import numpy as np
 
 from .materials import Material
 from .scheduler import Job
+from .messages import render
 from .srimtxt import fmt_sci
 from .trimin import Layer, TrimInput, ascii_name
 
@@ -753,7 +754,7 @@ def run_plan(runner, plan: DegraderPlan) -> tuple[dict[str, Path], dict[str, Pat
     by_id = {j["id"]: j for j in st.get("jobs", [])}
     bad = [j for j in by_id.values() if j["state"] != "done"]
     if st.get("state") != "done" or bad:
-        why = "; ".join(f"{j['name']}: {j.get('error') or j['state']}" for j in bad) or st.get("error") or st.get("state")
+        why = "; ".join(f"{j['name']}: {render(j.get('error')) or j['state']}" for j in bad) or render(st.get("error")) or st.get("state")
         raise DegraderError(f"ディグレーダーの計算が終わりませんでした（{why}）")
     stack = {t.key: Path(by_id[t.stack.id]["out_dir"]) for t in plan.types}
     trans = {t.key: Path(by_id[t.transmit.id]["out_dir"]) for t in plan.types if t.transmit is not None}

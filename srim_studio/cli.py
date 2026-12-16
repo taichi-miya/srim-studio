@@ -11,6 +11,7 @@ from .core.batch import load_batch, to_job, validate_batch
 from .core.config import config_dir, load_config, resolve_srim_dir, validate_work_dir
 from .core.elements import load_atomdata
 from .core.platform import check_srim_dir
+from .core.messages import render
 from .core.eta import batch_eta, job_seconds
 from .core.scheduler import Runner, SchedulerError, resolve_conc, speed_key
 
@@ -131,9 +132,9 @@ def cmd_run(args) -> int:
             print(f"完了: {j['name']} -> {j['out_dir']}")
         else:
             ok = False
-            print(f"失敗: {j['name']} ({j['state']}): {j['error'] or ''}")
+            print(f"失敗: {j['name']} ({j['state']}): {render(j['error'])}")
     if st["error"]:
-        print(f"エラー: {st['error']}")
+        print(f"エラー: {render(st['error'])}")
         ok = False
     if runner.summary_path:
         print(f"要約: {runner.summary_path}")
@@ -169,3 +170,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"画面を開けません（PySide6 を読み込めません）: {e}")
         return 1
     return app_main.run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

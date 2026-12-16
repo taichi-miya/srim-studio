@@ -31,7 +31,7 @@
   },
   "plateau_rp_cap": {
     "value": 0.5, "unit": "× Rp",
-    "label_ja": "プラトーの上端の頭打ち（投影飛程の何倍）",
+    "label_ja": "プラトーの上端の頭打ち（射影飛程の何倍）",
     "source": "Li et al. 2023, J. Nucl. Mater. 573, 154140（確度 C、要旨のみ）",
     "provisional": false
   },

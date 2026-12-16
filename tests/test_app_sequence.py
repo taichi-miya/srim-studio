@@ -92,7 +92,7 @@ def test_run_all_runs_batches_one_at_a_time_in_order(backend_fake, qtbot):
     finally:
         FakeRunner.start = real
     assert len(starts) == 2 and all(len(s) == 1 for s in starts)     # 1 バッチずつ
-    assert b.notice["text"].endswith("すべて完了しました") and b.notice["action"] == "結果を見る"
+    assert b.notice["text"].endswith("すべて完了しました") and b.notice["action"] == "open_result"
     h = b.seq.history[0]
     assert h["stateText"] == "完了" and [x["id"] for x in h["batches"]] == list(reversed(ids))
     assert all(x["resultId"] for x in h["batches"])

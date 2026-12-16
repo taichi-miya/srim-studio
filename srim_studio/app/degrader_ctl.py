@@ -673,7 +673,7 @@ class DegraderController(QObject):
         b.resultsRefreshed.emit()
         self._end("done")
         if not self.quiet:
-            b._notify_ok("ディグレーダーの計算が終わりました", "success", "結果を見る")
+            b._notify_ok("ディグレーダーの計算が終わりました", "success", "open_result")
         self.runFinished.emit({"state": "done", "calcId": calc_id, "summary": summary})
 
     def _failed(self, calc_id: str, e) -> None:

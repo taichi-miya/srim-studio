@@ -16,6 +16,7 @@ Item {
     property var d: ({})
     property int sel: 0                          // 表で選んだ種類（リングに置く種類・帯の強調）
     property string lastError: ""
+    property string lastErrorKind: ""   // "info"（並べ直しの知らせ）／"error"
     property bool convOpen: false
     property int convN: 18
     property var conv: ({ "error": "", "report": [], "warnings": [] })
@@ -32,10 +33,10 @@ Item {
         if (ok && sel >= entries.length) sel = Math.max(0, entries.length - 1);
         if (convOpen) conv = dg.previewSlots(did, convN);
     }
-    onDidChanged: { sel = 0; convOpen = false; pickFor = ""; lastError = ""; reload() }
+    onDidChanged: { sel = 0; convOpen = false; pickFor = ""; lastError = ""; lastErrorKind = ""; reload() }
     Component.onCompleted: reload()
     Connections { target: root.dg; function onChanged() { Qt.callLater(root.reload) } }
-    function apply(msg) { lastError = msg || ""; return msg }
+    function apply(msg) { lastError = msg || ""; lastErrorKind = msg ? "error" : ""; return msg }
     function fmt(v) { return v === null || v === undefined ? "" : String(Number(Number(v).toPrecision(6))) }
 
     // 確かめた結果（SR Module）の 1 行。≤ などは書体に無いので、数値の欄から組み立てる
@@ -72,7 +73,7 @@ Item {
         var cs = entries.map(function (e) { return e.slots || 0 });
         cs[i] = n;
         var m = apply(dg.setCounts(did, cs));
-        if (m === "") lastError = "種類の順にまとめて並べ直しました（実際の並びはリングで直せます）";
+        if (m === "") { lastError = "種類の順にまとめて並べ直しました（実際の並びはリングで直せます）"; lastErrorKind = "info" }
         return m;
     }
 
@@ -421,7 +422,7 @@ Item {
                     visible: root.lastError !== ""
                     text: root.lastError
                     role: "caption"
-                    color: root.lastError.indexOf("並べ直しました") >= 0 ? Theme.textMuted : Theme.danger
+                    color: root.lastErrorKind === "info" ? Theme.textMuted : Theme.danger
                 }
             }
             Row {

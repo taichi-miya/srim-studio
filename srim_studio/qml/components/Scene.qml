@@ -33,7 +33,7 @@ Item {
     property bool running: false
     property bool undecided: false          // 並列数がまだ決まっていない（おまかせで、実行の前の見積もりで決まる）。分けない束で描き、合算の文で言う
     property var wheel: []                  // ディグレーダーのスロットの種類の並び（open／foil／shield）。空ならホイールなし
-    // ディグレーダーの種類ごとの列：[{ "label", "kind"（open／foil／shield）, "thicknessUm", "density", "share"（0〜1）, "ions", "detail" }]
+    // ディグレーダーの種類ごとの列：[{ "label", "kind"（open／foil／shield）, "thicknessUm", "density", "share"（0〜1）, "ions", "details"（文字列の配列）}]
     property var slotTypes: []
     readonly property bool byType: !compact && stage >= 3 && slotTypes.length > 0
     readonly property bool hasWheel: stage >= 2 && wheel.length > 0 && !byType
@@ -439,7 +439,7 @@ Item {
             spacing: 0
             MixedText { text: modelData.label; role: "caption"; medium: true; maxWidth: parent.width }
             Repeater {
-                model: (modelData.detail || "").split("・").filter(function (s) { return s !== "" })
+                model: modelData.details || []
                 MixedText { required property var modelData; text: modelData; role: "caption"; muted: true; maxWidth: parent ? parent.width : 0 }
             }
         }

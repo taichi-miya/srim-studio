@@ -141,7 +141,7 @@ def test_progress_and_done(backend_fake, two_calcs, qtbot):
     qtbot.waitUntil(lambda: backend_fake.run.state == "idle", timeout=10_000)
     assert all(state_of(backend_fake, c) == "done" for c in two_calcs) and backend_fake.results.count == 2
     assert backend_fake.run.progress == 1.0 and backend_fake.notice["text"] == "完了しました"
-    assert backend_fake.notice["action"] == "結果を見る"
+    assert backend_fake.notice["action"] == "open_result"
     assert all(result_dir_of(backend_fake, c) in result_paths(backend_fake) for c in two_calcs)
     assert backend_fake.ws.calcs[two_calcs[0]].snapshot["n_ions"] == 30000
 
@@ -220,7 +220,7 @@ def test_cancel_before_estimate_begins_is_not_lost(backend_fake, c1, qtbot, monk
     backend_fake.run.cancel()
     with qtbot.waitSignal(backend_fake.run.estimateFailed, timeout=5000) as s:
         pass
-    assert "中止" in s.args[0] and backend_fake.run.state == "idle"
+    assert s.args[0] == "cancelled" and "中止" in s.args[1] and backend_fake.run.state == "idle"
     assert backend_fake.ws.trials == {}
 
 

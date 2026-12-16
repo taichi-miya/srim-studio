@@ -10,6 +10,8 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication
 
 from .backend import Backend
+from .i18n_bridge import I18nBridge
+from .langpick import choose_startup_language
 from .qmlcheck import QML_DIR, load_fonts
 
 ICON_PATH = Path(__file__).resolve().parent.parent / "data" / "srim_studio.ico"
@@ -37,6 +39,9 @@ def build_engine(backend: Backend) -> QQmlApplicationEngine:
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(QML_DIR))
     engine.rootContext().setContextProperty("backend", backend)
+    bridge = I18nBridge(engine)
+    engine._i18n = bridge   # engine が持ち続ける（GC で消さない）
+    engine.rootContext().setContextProperty("i18n", bridge)
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     return engine
 
@@ -48,6 +53,7 @@ def run() -> int:
     app.setApplicationName(APP_NAME)
     app.setWindowIcon(app_icon())
     load_fonts()
+    choose_startup_language()   # 初回だけ言語を選ばせる（Backend は保存された設定を読む）
     backend = Backend()
     app.aboutToQuit.connect(backend.shutdown)
     engine = build_engine(backend)

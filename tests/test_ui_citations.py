@@ -146,7 +146,7 @@ def test_export_references_button_writes_files_with_rule_sources(one_result_phi)
     assert txt.startswith("引用文献") and "[1] J. F. Ziegler" in txt and "SRIM Studio" in txt
     assert "解析のきまりの根拠" in txt and "研究室の決まり" in txt and "Song et al. 2020" in txt
     assert "@article{ziegler2010," in (r.path / "references.bib").read_text(encoding="utf-8")
-    assert "引用リスト" in b.notice["text"]
+    assert "引用文献" in b.notice["text"]
 
 
 def test_export_references_cites_both_pie_limits(one_result_phi):

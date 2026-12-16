@@ -258,7 +258,7 @@ Item {
             trailing: root.isPreset || root.kind === "calc" ? "" : d.trailing
             trailingUnit: root.isPreset || root.kind === "calc" ? "" : d.trailingUnit
             subtrailing: root.isPreset ? "" : (root.kind === "calc" ? d.state : d.subtrailing)
-            subtrailingAccent: !root.isPreset && (root.kind === "calc" ? d.state === "失敗" : d.subtrailingAccent)
+            subtrailingAccent: !root.isPreset && (root.kind === "calc" ? d.stateCode === "failed" : d.subtrailingAccent)
             selected: root.isPreset ? root.presetOn(d) : d.selected
             DragHandler {
                 target: null

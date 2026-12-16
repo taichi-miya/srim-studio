@@ -13,10 +13,10 @@ from pathlib import Path
 
 from srim_studio.core.citeformat import bibtex, doi_url, format_citation
 from srim_studio.core.ed.model import EdRecord, Source
+from srim_studio.core.sources import LEGACY_TRACE_FMT, display_ja, is_manual, split_trace
 from srim_studio.core.trimin import TrimInput
 
 SRIM_SOURCE_ID = "ziegler2010"
-MANUAL_LABELS = {"", "手入力"}
 # ソフトウェアの行の既定（Config.software_credit と同じ）。URL は公開時に確かめる — TODO: confirm at publication
 DEFAULT_SOFTWARE_CREDIT = "SRIM Studio, https://github.com/taichi-miya/srim-studio"
 
@@ -54,9 +54,8 @@ def _surname(authors: str) -> str:
 
 def resolve(label: str, idx: dict[str, str], sources: dict[str, Source]) -> str | None:
     """表に無ければ「第一著者（& 第二著者）年」で探す（1 件に決まるときだけ）。
-    微量元素に母相の値を流用した値（末尾「（母相 Fe の値を流用）」）は、母相の記録の出典に戻す。"""
-    from srim_studio.core.ed.recommend import TRACE_LABEL_RE
-    lab = re.sub(TRACE_LABEL_RE, "", (label or "").strip())
+    微量元素に母相の値を流用した値（末尾「（母相 Fe の値を流用）」、途中の形「 (host Fe value)」）は、母相の記録の出典に戻す。"""
+    lab = split_trace(label)[0]
     if lab in idx:
         return idx[lab]
     m = re.match(r"^(.+?)(?: & .+?)? ((?:19|20)\d\d)\b", lab)
@@ -78,7 +77,7 @@ def _used_labels(inp: TrimInput) -> list[tuple[str, str]]:
             out.append((f"密度: {name}", lay.density_source))
         for a in lay.atoms:
             for what, src in (("E_d", a.ed_source), ("lattice", a.lattice_source), ("surface", a.surface_source)):
-                if src and src.strip() not in MANUAL_LABELS:
+                if not is_manual(src):
                     out.append((f"{what}: {a.symbol}（{name}）", src.strip()))
     return out
 
@@ -93,12 +92,11 @@ def collect(inp: TrimInput, ed_records: list[EdRecord], param_records: list, sou
         "Nucl. Instrum. Methods Phys. Res. B 268 (2010) 1818-1823", "10.1016/j.nimb.2010.02.091")
     by_id[SRIM_SOURCE_ID] = RefEntry(srim, ["SRIM-2013 による計算"])
     unresolved: list[tuple[str, str]] = []
-    from srim_studio.core.ed.recommend import TRACE_LABEL_RE
     for what, label in _used_labels(inp):
         sid = resolve(label, idx, sources)
-        borrowed = re.search(TRACE_LABEL_RE, label.strip())
-        if borrowed:   # 何に使ったかに「母相の値を流用」と書く（引用は母相の記録の出典）
-            what += borrowed.group(0)
+        host = split_trace(label)[1]
+        if host:   # 何に使ったかに「（母相 Fe の値を流用）」と書く（引用は母相の記録の出典。旧い形・新しい形とも同じ書き方）
+            what += LEGACY_TRACE_FMT.format(host=host)
         if sid is None or sid not in sources:
             if (what, label) not in unresolved:
                 unresolved.append((what, label))
@@ -123,7 +121,7 @@ def references_txt(refs: References) -> str:
             lines.append("    使った値: " + "、".join(e.uses))
     if refs.unresolved:
         lines += ["", "出典を一覧から特定できなかった値（記録された出典の文字のまま）:"]
-        lines += [f"- {what}: {label}" for what, label in refs.unresolved]
+        lines += [f"- {what}: {display_ja(label)}" for what, label in refs.unresolved]   # 手入力・流用は日本語の形で
     if refs.rule_sources:
         lines += ["", "解析のきまりの根拠（入力された文字のまま）:"]
         lines += [f"- {s}" for s in refs.rule_sources]

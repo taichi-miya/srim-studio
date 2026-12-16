@@ -159,7 +159,7 @@ Rectangle {
             required property int index
             required property var model
             readonly property bool past: pane.kind === "result"
-                                         || (pane.kind === "calc" && ["完了", "失敗", "中止"].indexOf(model.state) >= 0)
+                                         || (pane.kind === "calc" && ["done", "failed", "cancelled"].indexOf(model.stateCode) >= 0)
             objectName: "row." + model.id
             clip: true
             width: list.width
@@ -169,7 +169,7 @@ Rectangle {
             trailing: pane.kind === "calc" ? "" : model.trailing
             trailingUnit: pane.kind === "calc" ? "" : model.trailingUnit
             subtrailing: pane.kind === "calc" ? model.state : model.subtrailing
-            subtrailingAccent: pane.kind === "calc" ? model.state === "失敗" : model.subtrailingAccent
+            subtrailingAccent: pane.kind === "calc" ? model.stateCode === "failed" : model.subtrailingAccent
             selected: model.selected
             hoverAction: past ? "複製して新しく作る" : ""
             DragHandler {

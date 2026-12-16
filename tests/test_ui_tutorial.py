@@ -454,7 +454,7 @@ def walk_ch4_on_screen(app, b):
     main = b.tour.resolve_anchor("history.main").split("|")
     target = next(n for n in main if any(x.isVisible() for x in find_all(app, n)))
     click_target(app, target)
-    sec = find(app, "result.referencesSection")
+    settled(app)   # 結果が替わって右の欄の中身が動く。重ね表示が「引用文献」を見える所までスクロールし終えてから押す
     click_target(app, lambda: find(app, "result.referencesSection").childItems()[1])
     press_next(app, b)
     wait_step(b, "4-q")
@@ -778,3 +778,20 @@ def test_callout_leaves_the_auto_switch_visible(tapp, qml_env, size):
     scroll, bottom = find(app, "tour.stepScroll"), find(app, "tour.stepBottom")
     assert scroll.height() >= 40 and scroll.y() + scroll.height() <= bottom.y() + 1, (scroll.y(), scroll.height(), bottom.y())
     assert qml_env.messages == []
+
+
+def test_references_opened_before_switching_result_counts(tapp, qml_env):
+    """4-12：「引用文献」を開いたまま、履歴で自分の結果（または例題 A）に戻っても、☐「引用文献を開く」が付く。"""
+    app, b = tapp, tapp.backend
+    begin_chapter(b, "4")
+    b.tour._go(next(i for i, s in enumerate(b.tour._steps) if s["id"] == "4-12"))
+    wait_step(b, "4-12")
+    settled(app)
+    ids = b.tour.result_ids()
+    b.select("result", ids["B.combined"], "single")
+    settled(app)
+    click_target(app, lambda: find(app, "result.referencesSection").childItems()[1])
+    until(lambda: find(app, "result.referencesSection").property("expanded") is True)
+    assert checks(b) == [False, False]
+    b.select("result", ids["main"], "single")
+    wait_done(b)

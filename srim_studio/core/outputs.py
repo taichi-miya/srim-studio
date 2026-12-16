@@ -14,6 +14,7 @@ matplotlib.use("Agg")
 import numpy as np  # noqa: E402
 
 from .scheduler import Chunk, Job  # noqa: E402
+from .sources import display_ja, is_manual, legacy_form  # noqa: E402
 from .srimtxt import parse_table, read_total_ions  # noqa: E402
 from .trimin import TrimInput, ascii_name  # noqa: E402
 
@@ -96,9 +97,6 @@ def input_sources_text(inp: TrimInput) -> str:
     return " ".join(parts)
 
 
-MANUAL_SOURCES = {"", "手入力"}
-
-
 def _join_and(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
@@ -109,7 +107,8 @@ def ed_text(inp: TrimInput) -> str:
     for i, lay in enumerate(inp.layers, 1):
         for a in lay.atoms:
             src = (a.ed_source or "").strip()
-            src = None if src in MANUAL_SOURCES else ascii_name(src, "a user-specified source")
+            # 流用の末尾は旧い形に戻してから英文にする（旧い版と同じ英文。英文の書き方は 3 冊目で直す）
+            src = None if is_manual(src) else ascii_name(legacy_form(src), "a user-specified source")
             it = (a.symbol, ascii_name(lay.name, f"layer{i}"), float(a.e_d), src)
             if not any(x[0] == it[0] and x[2:] == it[2:] for x in items):
                 items.append(it)
@@ -131,6 +130,13 @@ def ed_text(inp: TrimInput) -> str:
         cited = _join_and([f"{src} for {_join_and(labs)}" for src, labs in known.items()])
     text = f"Displacement energies of {values} were taken from {cited}"
     return text + (f"; the values for {_join_and(manual)} were set by the user." if manual else ".")
+
+
+def ed_sources_text(inp: TrimInput) -> str:
+    """ed_sources.txt（人が読む）。出典は日本語の表示の形（旧い形・新しい形とも同じ）。出典なしは manual/unknown。"""
+    lines = [f"{layer.name}\t{a.symbol}\tE_d = {a.e_d} eV\t{display_ja(a.ed_source) or 'manual/unknown'}"
+             for layer in inp.layers for a in layer.atoms]
+    return "\n".join(lines) + "\n"
 
 
 def methods_text(n_ions: int, k: int, version: str, inp: TrimInput | None = None) -> str:
@@ -195,9 +201,7 @@ def finalize_job(job: Job, chunks: list[Chunk], job_dir: Path, versions: dict, n
     except OSError:
         pass
     (job_dir / "methods.txt").write_text(text + "\n", encoding="utf-8")
-    lines = [f"{layer.name}\t{a.symbol}\tE_d = {a.e_d} eV\t{a.ed_source or 'manual/unknown'}"
-             for layer in job.inp.layers for a in layer.atoms]
-    (job_dir / "ed_sources.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (job_dir / "ed_sources.txt").write_text(ed_sources_text(job.inp), encoding="utf-8")
     return summarize(merged)
 
 

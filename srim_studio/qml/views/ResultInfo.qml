@@ -31,7 +31,7 @@ Column {
         }
         PropRow {
             id: r3
-            label: "平均飛程"
+            label: "射影飛程"
             Quantity { y: r3.textY; value: root.fmt(root.sm.mean_range_um, 2); unit: "µm"; strong: true }
         }
         PropRow {
@@ -75,7 +75,7 @@ Column {
             }
             AppButton {
                 objectName: "result.exportReferences"
-                compact: true; text: "引用リストを書き出す"
+                compact: true; text: "引用文献を書き出す"
                 onClicked: backend.runCommand("result.exportReferences")
             }
         }
@@ -85,19 +85,20 @@ Column {
     Section {
         id: refSection
         objectName: "result.referencesSection"
-        title: "参考文献"
+        title: "引用文献"
         note: refList.count > 0 ? refList.count + " 件" : ""
         expanded: false
         readonly property string rid: root.ok ? String(root.info.id || "") : ""
         property var refs: []
         function reload() { refs = rid !== "" ? backend.referencesOf(rid) : [] }
-        onRidChanged: reload()
+        function viewed() { if (backend.tour && rid !== "") backend.tour.report("references_viewed", rid) }
+        onRidChanged: { reload(); if (expanded) viewed() }   // 開いたまま別の結果に移っても、その結果の引用文献を見ている
         Component.onCompleted: reload()
-        onToggled: (open) => { if (open) { reload(); if (backend.tour && rid !== "") backend.tour.report("references_viewed", rid) } }
+        onToggled: (open) => { if (open) { reload(); viewed() } }
         UiText {
             visible: refSection.refs.length === 0
             width: parent.width - 2 * Theme.space4; wrapMode: Text.Wrap
-            text: "引用リストはまだありません。上の「引用リストを書き出す」で作れます。"
+            text: "引用文献はまだありません。上の「引用文献を書き出す」で作れます。"
             role: "caption"; muted: true
         }
         Repeater {

@@ -19,12 +19,16 @@ from .materials import Material, builtin_presets, user_presets
 from .outputs import summarize
 from .scheduler import _valid_speed, speed_key
 from .sequence import RunRecord, Sequence, new_run, new_sequence
+from .messages import from_saved, to_saved
+from .sources import canonical, stored_form
 from .trimin import Beam, Layer, TargetAtom, TrimInput, read_trim_in
 
 WS_VERSION = 1
 KINDS = ("material", "beam", "calc", "result")
 RECENT_MAX = 20
-STATE_ORDER = ["実行中", "見積もり済み", "未見積もり", "失敗", "中止", "完了"]
+STATE_CODES = ("running", "estimated", "not_estimated", "failed", "cancelled", "done")   # 状態で並べる順
+STATE_LABEL_JA = {"running": "実行中", "estimated": "見積もり済み", "not_estimated": "未見積もり", "failed": "失敗",
+                  "cancelled": "中止", "done": "完了", "degrader": "ディグレーダー"}
 
 
 @dataclass
@@ -70,7 +74,7 @@ class CalcObj:
     origin_label: str = ""
     snapshot: dict | None = None
     result_dir: str | None = None
-    error: str | None = None
+    error: str | dict | None = None   # メモリはコード（messages.msg）か文字列（例外の文・旧データ）。保存は _calc_to
     threads: int = 0      # 並列数。0 ならおまかせ（このPCで測った速さから所要が一番短い本数）、1 以上なら手動でちょうどその本数
 
 
@@ -115,14 +119,34 @@ def _beam_from(d: dict) -> BeamObj:
                    d.get("degrader_id") or "", int(q) if isinstance(q, (int, float)) and q >= 1 else None)
 
 
+SOURCE_FIELDS = ("density_source", "ed_source", "lattice_source", "surface_source")
+
+
+def _stored_sources(obj, keys=SOURCE_FIELDS):
+    """dict・list の中の出典の欄を保存の形に直す（この枝の途中の "manual" など。条件の写し・画面の覚えに使う）。"""
+    if isinstance(obj, dict):
+        return {k: stored_form(v) if k in keys else _stored_sources(v, keys) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_stored_sources(v, keys) for v in obj]
+    return obj
+
+
 def _calc_from(d: dict) -> CalcObj:
     snap = d.get("snapshot")
     if snap is not None and not isinstance(snap, dict):
         raise TypeError("snapshot")
     return CalcObj(d["id"], d["material_id"], d["beam_id"], int(d.get("n_ions", 30000)), int(d.get("calc", 1)),
                    [int(x) for x in d.get("disk", [0] * 6)], bool(d.get("split", True)), d.get("state", "draft"),
-                   d.get("created_at", ""), d.get("parent_id"), d.get("origin_label", ""), snap,
-                   d.get("result_dir"), d.get("error"), max(0, int(d.get("threads", 0) or 0)))
+                   d.get("created_at", ""), d.get("parent_id"), d.get("origin_label", ""), _stored_sources(snap),
+                   d.get("result_dir"), from_saved(d.get("error"), d.get("error_msg")),
+                   max(0, int(d.get("threads", 0) or 0)))
+
+
+def _calc_to(c: CalcObj) -> dict:
+    """保存の形：error は旧い版も出せる文（コードなら日本語にした文）、コードは error_msg（旧い版は読み飛ばす）。"""
+    d = asdict(c)
+    d["error"], d["error_msg"] = to_saved(c.error)
+    return d
 
 
 def _degrader_from(d: dict) -> Degrader:
@@ -202,12 +226,14 @@ class Workspace:
         self.runs = {str(k): RunRecord.from_dict(v) for k, v in (data.get("runs") or {}).items()}
         ui = data.get("ui") or {}
         self.ui = dict(ui) if isinstance(ui, dict) else {}
+        if isinstance(self.ui.get("volumePhases"), dict):   # vol% の相の行の出典も保存の形に
+            self.ui["volumePhases"] = _stored_sources(self.ui["volumePhases"], ("source",))
 
     def save(self) -> None:
         data = {"version": WS_VERSION,
                 "materials": {k: asdict(v) for k, v in self.materials.items()},
                 "beams": {k: asdict(v) for k, v in self.beams.items()},
-                "calcs": {k: asdict(v) for k, v in self.calcs.items()},
+                "calcs": {k: _calc_to(v) for k, v in self.calcs.items()},
                 "degraders": {k: v.to_dict() for k, v in self.degraders.items()},
                 "analyses": self.analyses, "trials": self.trials, "recent": self.recent,
                 "hidden_results": self.hidden_results, "result_dirs": self.result_dirs,
@@ -274,7 +300,9 @@ class Workspace:
 
 # ---- シーケンス・実行の履歴（情報設計 v2） ----
 
-MIGRATED_TITLE = "移した計算"
+MIGRATED_TITLE = "移した計算"          # 表示用の題
+MIGRATED_TITLES = ("移した計算",)       # 旧いファイルの題（tag が無い）
+MIGRATED_TAG = "migrated"
 
 
 def sequence_of(ws: Workspace, calc_id: str) -> Sequence | None:
@@ -308,9 +336,9 @@ def migrate_sequences(ws: Workspace, now: datetime | None = None) -> bool:
     orphans = [c for c in sorted(ws.calcs.values(), key=lambda c: c.created_at)
                if c.state in ("draft", "running") and sequence_of(ws, c.id) is None and run_of(ws, c.id) is None]
     if orphans:
-        s = next((x for x in ws.sequences.values() if x.title == MIGRATED_TITLE), None)
+        s = next((x for x in ws.sequences.values() if x.tag == MIGRATED_TAG or x.title in MIGRATED_TITLES), None)
         if s is None:
-            s = new_sequence(MIGRATED_TITLE, now)
+            s = new_sequence(MIGRATED_TITLE, now, MIGRATED_TAG)
             ws.sequences[s.id] = s
         for c in orphans:
             s.place(c.id)
@@ -395,11 +423,22 @@ def _md(dt: datetime) -> str:
     return f"{dt.month}/{dt.day}"
 
 
+def _material_key(mat: Material) -> dict:
+    """比べるための材料の中身。出典の文字列は途中の形（"manual"・" (host Fe value)"）を保存の形に直して比べる。"""
+    d = mat.to_dict()
+    d["density_source"] = canonical(d["density_source"]) if isinstance(d["density_source"], str) else d["density_source"]
+    for a in d["atoms"]:
+        for k in ("ed_source", "lattice_source", "surface_source"):
+            if isinstance(a.get(k), str):
+                a[k] = canonical(a[k])
+    return d
+
+
 def _same_layers(m: MaterialObj, layers: list[dict]) -> bool:
     if len(m.layers) != len(layers):
         return False
     for ly, sl in zip(m.layers, layers):
-        if ly.material.to_dict() != Material.from_dict(sl["material"]).to_dict():
+        if _material_key(ly.material) != _material_key(Material.from_dict(sl["material"])):
             return False
         if abs(ly.width_um * 1e4 - float(sl["width_A"])) > 1e-6 * max(1.0, abs(float(sl["width_A"]))):
             return False
@@ -474,17 +513,21 @@ def duplicate_from_result(ws: Workspace, r: ResultObj, now: datetime,
 
 # ---- 表示 ----
 
-def display_state(calc: CalcObj, speeds: dict[str, dict], ws: Workspace, atomdata: dict | None) -> str:
-    fixed = {"running": "実行中", "done": "完了", "failed": "失敗", "cancelled": "中止"}
-    if calc.state in fixed:
-        return fixed[calc.state]
+def state_code(calc: CalcObj, speeds: dict[str, dict], ws: Workspace, atomdata: dict | None) -> str:
+    """状態のコード（STATE_CODES のどれか）。draft は見積もりの有無で estimated／not_estimated。"""
+    if calc.state in ("running", "done", "failed", "cancelled"):
+        return calc.state
     if atomdata is None:
-        return "未見積もり"
+        return "not_estimated"
     try:
         key = speed_key(to_job(to_jobspec(calc, ws, "x"), atomdata).inp)
     except (KeyError, ValueError, TypeError):
-        return "未見積もり"
-    return "見積もり済み" if _valid_speed(speeds.get(key)) else "未見積もり"
+        return "not_estimated"
+    return "estimated" if _valid_speed(speeds.get(key)) else "not_estimated"
+
+
+def display_state(calc: CalcObj, speeds: dict[str, dict], ws: Workspace, atomdata: dict | None) -> str:
+    return STATE_LABEL_JA[state_code(calc, speeds, ws, atomdata)]
 
 
 def date_group(dt: datetime, now: datetime) -> str:
@@ -550,8 +593,8 @@ def sort_rows(kind: str, rows: list[dict], key: str, now: datetime | None = None
                  else (lambda r: (used(r), r.get("energy_keV", 0.0))))
     elif kind == "calc":
         if key == "state":
-            order = {s: i for i, s in enumerate(STATE_ORDER)}
-            out.sort(key=lambda r: (order.get(r.get("state"), len(order)), ts(r)))
+            order = {s: i for i, s in enumerate(STATE_CODES)}
+            out.sort(key=lambda r: (order.get(r.get("stateCode"), len(order)), ts(r)))
         else:
             out.sort(key=ts)
     else:

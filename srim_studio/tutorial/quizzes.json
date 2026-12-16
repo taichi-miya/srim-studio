@@ -83,8 +83,8 @@
   "explain": "3,000 → 30,000（10 倍）なら、ばらつきは約 0.32 倍。かかる時間はほぼイオン数に比例して増えます。"
  },
  "Q4-1": {
-  "chapter": "4", "minutes": 1.5, "title": "原子密度 n（流れ図の空欄）",
-  "prompt": "SiC（ρ ＝ {density:.2f} g/cm³、Si {mass_si:.3f}・C {mass_c:.3f}）の原子密度 n は？",
+  "chapter": "4", "minutes": 1.5, "title": "原子数密度 n（流れ図の空欄）",
+  "prompt": "SiC（ρ ＝ {density:.2f} g/cm³、Si {mass_si:.3f}・C {mass_c:.3f}）の原子数密度 n は？",
   "parts": [
    {"id": "x", "type": "number", "unit": "atoms/cm³", "answer": "n_atoms", "tol": {"rel": 0.01}, "display": "{n_atoms:sci3}",
     "mistakes": [{"value": "n_formula_unit", "rel": 0.02, "text": "式量 {formula_mass:.2f} で割ると SiC の組の数になり、原子の数の半分です。"},
@@ -154,6 +154,6 @@
     "wrong": {"4": "PC は結果を変えません（同じ入力とシードなら同じ出力）。", "5": "時刻は結果を変えません（同じ入力とシードなら同じ出力）。"}}
   ],
   "hints": ["別の人が同じ計算をやり直すのに要るものを考えます。", "結果を変えないものは書かなくてかまいません。"],
-  "explain": "SRIM の版と論文、計算モード、E_d と密度とその出典を書けば、別の人が同じ計算をやり直せます。アプリは結果ごとに methods.txt と引用リストを書きます。"
+  "explain": "SRIM の版と論文、計算モード、E_d と密度とその出典を書けば、別の人が同じ計算をやり直せます。アプリは結果ごとに methods.txt と引用文献の一覧を書きます。"
  }
 }

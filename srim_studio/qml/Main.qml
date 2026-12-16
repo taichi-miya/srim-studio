@@ -324,7 +324,7 @@ Window {
         // 「元に戻す」つきの一言は、チュートリアルの目印（切り抜き）に重なる間は出さない（押すと練習の操作を消してしまうため）。
         // 失敗などの知らせ（元に戻すなし）はいつも出す
         visible: win.noticeShown && backend.notice.text !== ""
-                 && !(backend.notice.action === "元に戻す" && tourOverlay.covers(x, y, width, height))
+                 && !(backend.notice.action === "undo" && tourOverlay.covers(x, y, width, height))
         z: 50
         x: center.x + Math.round((center.width - width) / 2)
         // 準備の段の下端の帯（主ボタン）があれば、その上に出す（ボタンを覆わない）
@@ -340,15 +340,14 @@ Window {
             anchors.centerIn: parent
             text: backend.notice.text
             tone: backend.notice.tone
-            action: backend.notice.action
+            actionLabel: backend.notice.actionLabel
         }
         MouseArea {
             anchors.fill: parent
             onClicked: {
                 var a = backend.notice.action;
-                if (a === "元に戻す") backend.undo();
-                else if (a === "結果を見る") backend.openLatestResult();
                 win.noticeShown = false;
+                if (a !== "") backend.runNoticeAction();   // 失敗の知らせが出たら onNoticeChanged が出し直す
             }
         }
     }

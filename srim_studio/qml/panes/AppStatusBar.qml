@@ -127,7 +127,7 @@ Item {
             readonly property var seqRun: { var h = backend.seq.history; for (var i = 0; i < h.length; i++) if (h[i].state === "running") return h[i]; return null }
             MixedText {
                 visible: !root.run.checking
-                text: runItem.seqRun !== null ? runItem.seqRun.title + " " + runItem.seqRun.stateText.replace("実行中 ", "")
+                text: runItem.seqRun !== null ? runItem.seqRun.title + " " + runItem.seqRun.progressText
                       : root.degBusy ? "ディグレーダー " + root.deg.jobs.length + " 本"
                       : root.run.runningCount + " 件"
                 role: "caption"; medium: true

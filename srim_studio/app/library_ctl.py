@@ -10,7 +10,7 @@ import json
 from PySide6.QtCore import QObject, Signal, Slot
 
 from srim_studio.core.elements import SYMBOLS
-from srim_studio.core.library import (LibraryContext, load_library, resolve_all, search as lib_search,
+from srim_studio.core.library import (NEEDS_INPUT_LABEL, LibraryContext, load_library, resolve_all, search as lib_search,
                                       to_material)
 from srim_studio.core.materials import Material, delete_user_preset, save_user_preset, user_presets
 from srim_studio.core.workspace import LayerSpec, MaterialObj, _now_iso, new_id
@@ -23,14 +23,14 @@ def _row(r: dict) -> dict:
     """一覧の 1 行（詳しくは entry()）。grade は密度のおすすめ度（論文の値の組なら空）。"""
     d = r["density"]
     formula = r["composition"].get("formula", "")
-    title, _, sub = r["name"].partition("（")      # 札の 1 行目は短い名前、括弧の中は 2 行目
+    title = r["title"]      # 札の 1 行目は短い名前、2 行目は subtitle（どちらも library.json の項目）
     return {"id": "lib:" + r["id"], "entryId": r["id"], "isFormula": title == formula,
-            "title": title.strip(), "subtitle": sub.rstrip("）"),
+            "title": title.strip(), "subtitle": r["subtitle"],
             "grade": d.get("grade", "") if d["status"] == "ok" else "", "name": r["name"], "category": r["category"], "categoryLabel": r["categoryLabel"],
             "formula": r["composition"].get("formula", ""), "phase": r["phase"], "tags": r["tags"],
             "elements": [a["symbol"] for a in r["atoms"]], "status": r["status"], "missing": r["missing"],
             "density": d["value"] if d["status"] == "ok" else None,
-            "densityText": f"{d['value']:g} g/cm³" if d["status"] == "ok" else "要入力"}
+            "densityText": f"{d['value']:g} g/cm³" if d["status"] == "ok" else NEEDS_INPUT_LABEL}
 
 
 class MaterialLibrary(QObject):
@@ -148,9 +148,9 @@ class MaterialLibrary(QObject):
         mid = self._add(mat, r["name"])
         name = b.ws.materials[mid].name
         if r["missing"]:
-            b._notify_ok(f"「{name}」を材料に入れました。要入力: " + "・".join(r["missing"]), "danger", "元に戻す")
+            b._notify_ok(f"「{name}」を材料に入れました。要入力: " + "・".join(r["missing"]), "danger", "undo")
         else:
-            b._notify_ok(f"「{name}」を材料に入れました（値は出典つき。ここで直せます）", "success", "元に戻す")
+            b._notify_ok(f"「{name}」を材料に入れました（値は出典つき。ここで直せます）", "success", "undo")
         return mid
 
     # ---- 自分の材料（利用者プリセット） ----
@@ -175,7 +175,7 @@ class MaterialLibrary(QObject):
         try:
             save_user_preset(mat)
         except OSError as e:
-            return f"自分の材料に保存できませんでした（{e.strerror or e}）"
+            return f"マイ材料に保存できませんでした（{e.strerror or e}）"
         self.mineChanged.emit()
         self._b._notify_ok(f"「{m.name}」をマイ材料に保存しました", "success")
         return ""
@@ -184,10 +184,10 @@ class MaterialLibrary(QObject):
     def createFromMine(self, name: str) -> str:
         m = next((x for x in user_presets() if x.name == name), None)
         if m is None:
-            self._b._notify("自分の材料にその名前がありません", "danger")
+            self._b._notify("マイ材料にその名前がありません", "danger")
             return ""
         mid = self._add(m, m.name)
-        self._b._notify_ok(f"「{self._b.ws.materials[mid].name}」を材料に入れました", "success", "元に戻す")
+        self._b._notify_ok(f"「{self._b.ws.materials[mid].name}」を材料に入れました", "success", "undo")
         return mid
 
     @Slot(str, int, str, result=str)
@@ -204,7 +204,7 @@ class MaterialLibrary(QObject):
         if item_id.startswith("my:"):
             src = next((x for x in user_presets() if x.name == item_id[3:]), None)
             if src is None:
-                msg = "自分の材料にその名前がありません"
+                msg = "マイ材料にその名前がありません"
                 b._notify(msg, "danger")
                 return msg
             new = Material.from_dict(json.loads(json.dumps(src.to_dict())))
@@ -229,15 +229,15 @@ class MaterialLibrary(QObject):
             m.layers[i].material = new
         b._commit(f"層 {i + 1} に {new.name} を入れる", [("material", material_id)], fn)
         if missing:
-            b._notify_ok(f"層 {i + 1} に {new.name} を入れました。要入力: " + "・".join(missing), "danger", "元に戻す")
+            b._notify_ok(f"層 {i + 1} に {new.name} を入れました。要入力: " + "・".join(missing), "danger", "undo")
         else:
-            b._notify_ok(f"層 {i + 1} に {new.name} を入れました（値は出典つき）", "success", "元に戻す")
+            b._notify_ok(f"層 {i + 1} に {new.name} を入れました（値は出典つき）", "success", "undo")
         return ""
 
     @Slot(str, result=str)
     def deleteMine(self, name: str) -> str:
         if not any(x.name == name for x in user_presets()):
-            return "自分の材料にその名前がありません"
+            return "マイ材料にその名前がありません"
         try:
             delete_user_preset(name)
         except OSError as e:

@@ -818,3 +818,42 @@ def test_tutorial_no_longer_mentions_old_export():
     from pathlib import Path
     t = (Path(__file__).parents[1] / "srim_studio" / "tutorial" / "chapters.json").read_text(encoding="utf-8")
     assert "分析を書き出す" not in t and "methods.txt に" not in t
+
+
+def test_notice_open_folder_opens_picked_folder(a, backend_with_result, qtbot, monkeypatch, tmp_path):
+    """書き出しの知らせの「フォルダを開く」：保存の窓で選んだフォルダ（出力先の外でも）を開く。"""
+    b = backend_with_result
+    _pick(monkeypatch, tmp_path / "pick" / "mine.xlsx")
+    with _wait_notice(b, qtbot, "書き出しました"):
+        assert b.runCommand("result.export") == ""
+    assert b.notice["action"] == "open_folder"
+    b.opened.clear()
+    b.runNoticeAction()
+    assert [Path(p) for p in b.opened] == [tmp_path / "pick"]
+
+
+def test_notice_open_folder_missing_folder_says_so(a, backend_with_result):
+    b = backend_with_result
+    b._notify("書き出しました（x.xlsx）", "success", "open_folder", str(Path(b._cfg.out_dir) / "gone"))
+    b.opened.clear()
+    b.runNoticeAction()
+    assert b.opened == [] and b.notice["tone"] == "danger" and "見つかりません" in b.notice["text"]
+
+
+def test_notice_action_dispatches_undo_and_open_result(a, backend_with_result, monkeypatch):
+    b = backend_with_result
+    calls = []
+    monkeypatch.setattr(type(b), "undo", lambda self: calls.append("undo"))
+    monkeypatch.setattr(type(b), "openLatestResult", lambda self: calls.append("open_result"))
+    b._notify("x", "info", "undo")
+    b.runNoticeAction()
+    b._notify("y", "success", "open_result")
+    b.runNoticeAction()
+    b._notify("z", "info")
+    b.runNoticeAction()
+    assert calls == ["undo", "open_result"]
+
+
+def test_main_qml_notice_uses_backend_dispatch():
+    qml = (Path(__file__).parents[1] / "srim_studio" / "qml" / "Main.qml").read_text(encoding="utf-8")
+    assert "backend.runNoticeAction()" in qml

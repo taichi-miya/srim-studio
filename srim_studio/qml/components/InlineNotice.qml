@@ -6,7 +6,7 @@ Row {
     id: root
     property string text: ""
     property string tone: "info"
-    property string action: ""          // 例「元に戻す」
+    property string actionLabel: ""     // ボタンの表示（例「元に戻す」）。コードは backend.notice.action
     spacing: 6
     Icon {
         anchors.verticalCenter: parent.verticalCenter
@@ -20,9 +20,9 @@ Row {
         color: root.tone === "danger" ? Theme.danger : Theme.textMuted
     }
     UiText {
-        visible: root.action.length > 0
+        visible: root.actionLabel.length > 0
         anchors.verticalCenter: parent.verticalCenter
-        text: root.action
+        text: root.actionLabel
         role: "caption"
         medium: true
         color: Theme.accent

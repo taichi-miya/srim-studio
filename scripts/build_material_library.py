@@ -21,12 +21,12 @@ sys.path.insert(0, str(ROOT))
 
 from srim_studio.core.ed.recommend import TRACE_MAX_AT_PCT  # noqa: E402
 from srim_studio.core.elements import load_atomdata  # noqa: E402
-from srim_studio.core.library import (LIBRARY_PATH, NEEDS_INPUT, LibraryContext, load_library,  # noqa: E402
+from srim_studio.core.library import (LIBRARY_PATH, NEEDS_INPUT_LABEL, LibraryContext, load_library,  # noqa: E402
                                       resolve_all, wt_to_at_pct)
 
 DOC = ROOT / "docs" / "material_library.md"
 TIER_JA = {"srim_usage": "SRIM 使用例", "material": "この物質", "family": "同じ族の物質", "element": "元素の値", "trace_host": "母相の値を流用",
-           "none": NEEDS_INPUT}
+           "none": NEEDS_INPUT_LABEL}
 
 
 def default_atomdata() -> Path:
@@ -56,13 +56,13 @@ def _ed_cell(r: dict) -> str:
         if ed["status"] == "ok":
             out.append(f"{a['symbol']} {ed['value']:g}（{ed['grade']}・{TIER_JA[ed['tier']]}）")
         else:
-            out.append(f"{a['symbol']} **{NEEDS_INPUT}**")
+            out.append(f"{a['symbol']} **{NEEDS_INPUT_LABEL}**")
     return "、".join(out) or "—"
 
 
 def _density_cell(d: dict) -> str:
     if d["status"] != "ok":
-        return f"**{NEEDS_INPUT}**（{d['reason']}）"
+        return f"**{NEEDS_INPUT_LABEL}**（{d['reason']}）"
     t = f"{d['temperature_K']:g} K" if d.get("temperature_K") else "温度の記載なし"
     g = f"・{d['grade']}" if d.get("grade") else ""
     return f"{d['value']:g}（{d['source']}{g}・{t}）"
@@ -80,7 +80,7 @@ def doc_text(cats, resolved: list[dict], policy: str) -> str:
          "- 値は開くたびに文献データ（`core/ed/data`・`core/params/data`・`srim_usage.json`）から、ふだんのおすすめと同じ道筋で引く。"
          "E_d は組成の合う SRIM 使用例が先、無ければ E_d の優先（この表は既定の `" + policy + "`）で選ぶ。データを直せばライブラリの値も変わる。",
          "- 密度は、相の指定があればその相の値（おすすめ度 S〜C）、無ければ組成の合う SRIM 使用例の密度、無ければ密度のおすすめ。",
-         f"- 出典のある値が無いものは作らずに「{NEEDS_INPUT}」とする（ATOMDATA の密度や SRIM の既定 E_d 25 eV では埋めない）。",
+         f"- 出典のある値が無いものは作らずに「{NEEDS_INPUT_LABEL}」とする（ATOMDATA の密度や SRIM の既定 E_d 25 eV では埋めない）。",
          "- 「埋まっている」＝組成・密度・全元素の E_d に出典がある。lattice・surface（結合エネルギー）は数えない"
          "（記録が無ければ SRIM の既定値・ATOMDATA を使う）。",
          "- 組成は、化学式・密度の記録の組成・SRIM 使用例の組成・wt% で与える組成（nominal）の 4 通りだけ。"
@@ -119,10 +119,10 @@ def doc_text(cats, resolved: list[dict], policy: str) -> str:
               "| 状態 | 名前 | 組成 | 密度 g/cm³（出典・おすすめ度・温度） | E_d eV（おすすめ度・出どころ） |",
               "|---|---|---|---|---|"]
         for r in rows:
-            mark = "✓" if r["status"] == "complete" else NEEDS_INPUT
+            mark = "✓" if r["status"] == "complete" else NEEDS_INPUT_LABEL
             comp = r["composition"]
             ctext = (f"{comp['formula']}（{comp['source']}）" if comp["status"] == "ok"
-                     else f"**{NEEDS_INPUT}**（{comp.get('note') or '組成が文献データに無い'}）")
+                     else f"**{NEEDS_INPUT_LABEL}**（{comp.get('note') or '組成が文献データに無い'}）")
             L.append(f"| {mark} | {r['name']} | {ctext} | {_density_cell(r['density'])} | {_ed_cell(r)} |")
         L.append("")
     L += ["## 次に調べるもの（要入力）", "", "| 名前 | 要入力 | メモ |", "|---|---|---|"]

@@ -1,0 +1,8 @@
+{
+  "common.language": "Language",
+  "common.language_prompt": "Choose your language",
+  "common.language_later": "You can change this later in Settings",
+  "common.ok": "OK",
+  "common.test_value": "Value {value:.3g}",
+  "common.test_batches": {"one": "{n} batch", "other": "{n} batches"}
+}

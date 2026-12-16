@@ -285,6 +285,14 @@ def test_methods_box_and_sections(tmp_path):
     assert _find(ws, d.methods_en).fill.start_color.rgb.endswith("F1F3F5")
 
 
+def test_unresolved_trace_source_shown_in_japanese(tmp_path):   # 保存の形（新旧）に依らず、前と同じ日本語で書く
+    for label in ("X 2000 Table 1 (host Fe value)", "X 2000 Table 1（母相 Fe の値を流用）"):
+        d = _data(tmp_path, refs=_refs([("E_d: N", label)]))
+        ws = openpyxl.load_workbook(write_workbook(tmp_path / "a.xlsx", d))[SHEET_REF]
+        texts = " | ".join(c.value for row in ws.iter_rows() for c in row if isinstance(c.value, str))
+        assert "E_d: N: X 2000 Table 1（母相 Fe の値を流用）" in texts and "host Fe" not in texts
+
+
 def test_text_only_references(tmp_path):      # ディグレーダーの結果：references.txt の本文を行ごとに
     d = _data(tmp_path, refs=None, refs_text="[1] A\n    使った値: x\n")
     ws = openpyxl.load_workbook(write_workbook(tmp_path / "a.xlsx", d))[SHEET_REF]

@@ -93,7 +93,7 @@ class TourController(QObject):
         b._seq.changed.connect(self._busy_changed)
         b.srimChanged.connect(self.changed)
         b._run.runFinished.connect(self._on_run_finished)
-        b._run.estimateFailed.connect(lambda msg: self._active and self.report("estimate_error", str(msg)))
+        b._run.estimateFailed.connect(lambda _code, msg: self._active and self.report("estimate_error", str(msg)))
         b._seq.changed.connect(self._on_seq_changed)
 
     # ---- 値 ----
@@ -284,7 +284,7 @@ class TourController(QObject):
     def showStoreNotice(self) -> None:
         """記録を読んだときの知らせ（壊れていて退避した・新しくなった）を一度だけ出す。"""
         if self._store.notice:
-            self._b._notify(self._store.notice, "danger" if "退避" in self._store.notice else "info")
+            self._b._notify(self._store.notice, self._store.notice_tone)
             self._store.notice = ""
 
     def _on_run_finished(self, info) -> None:
@@ -632,7 +632,7 @@ class TourController(QObject):
         b._undo.clear()
         b.undoStateChanged.emit()
         if b._notice.get("action"):
-            b._notice = {"text": "", "tone": "info", "action": "", "anchor": ""}
+            b._notice = {"text": "", "tone": "info", "action": "", "actionLabel": "", "anchor": ""}
             b.noticeChanged.emit()
         b._save()
         b._refresh()

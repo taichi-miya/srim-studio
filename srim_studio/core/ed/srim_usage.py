@@ -47,6 +47,7 @@ class SrimUsage:
     ed_other_eV: dict = field(default_factory=dict)  # 標的に無い元素の E_d（イオンなど）。おすすめには使わない
     srim_mode_text: str = ""  # 調査ファイルの書き方（quick_KP など）
     status: dict = field(default_factory=dict)  # 値が空の理由 {"density": "記載なし", "ed": "未確認", ...}
+    composition_kind: str = ""  # 組成の素性のコード: "nominal"（公称組成）/ ""。読み込み時に status["composition"] から決める
 
 
 def normalize_at_pct(comp: dict) -> dict[str, float]:
@@ -57,6 +58,11 @@ def normalize_at_pct(comp: dict) -> dict[str, float]:
     return {k: float(v) * 100.0 / total for k, v in comp.items()}
 
 
+def _composition_kind(status: dict) -> str:
+    """status["composition"] の決まった言葉をコードにする（判定は文言でなくこのコードで行う）。"""
+    return "nominal" if str(status.get("composition", "")).startswith("公称組成") else ""
+
+
 def load_srim_usage(data_dir: Path | None = None) -> list[SrimUsage]:
     p = Path(data_dir or DATA_DIR) / USAGE_FILE
     if not p.exists():
@@ -65,7 +71,8 @@ def load_srim_usage(data_dir: Path | None = None) -> list[SrimUsage]:
     out = []
     for r in json.loads(p.read_text(encoding="utf-8")):
         u = SrimUsage(**{k: v for k, v in r.items() if k in names})
-        out.append(replace(u, composition_at_pct=normalize_at_pct(u.composition_at_pct)))
+        out.append(replace(u, composition_at_pct=normalize_at_pct(u.composition_at_pct),
+                           composition_kind=_composition_kind(u.status)))
     return out
 
 
@@ -105,8 +112,16 @@ def energy_text(u: SrimUsage) -> str:
     return f"{u.ion} {u.energy_MeV:g} MeV"
 
 
+PAPER_VALUES_PREFIX = "論文にある値: "
+
+
 def paper_values_text(u: SrimUsage, composition: dict | None = None) -> str:
-    """論文に書かれていて、おすすめ・適用に使う値の説明（UI の理由に出す）。"""
+    """論文に書かれていて、おすすめ・適用に使う値の説明（頭に「論文にある値: 」を付けた版）。"""
+    return PAPER_VALUES_PREFIX + paper_values_body(u, composition)
+
+
+def paper_values_body(u: SrimUsage, composition: dict | None = None) -> str:
+    """paper_values_text の頭を付けない版（UI の理由に出す）。"""
     els = [e for e in (composition or u.composition_at_pct) if e in u.ed_eV]
     ed = "・".join(els)
     parts = [f"E_d（{ed}）"] if els else []
@@ -116,8 +131,8 @@ def paper_values_text(u: SrimUsage, composition: dict | None = None) -> str:
     if u.surface_eV:
         parts.append("surface（" + "・".join(u.surface_eV) + "）")
     rest = [e for e in (composition or u.composition_at_pct) if e not in u.ed_eV]
-    text = "論文にある値: " + "・".join(parts)
-    if u.composition_at_pct and u.status.get("composition", "").startswith("公称組成"):
+    text = "・".join(parts)
+    if u.composition_at_pct and u.composition_kind == "nominal":
         text += "（組成は公称組成で、論文に記載なし）"
     if rest:
         text += "。" + "・".join(rest) + " の E_d は論文に無いので、ふだんの選び方"

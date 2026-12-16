@@ -13,12 +13,13 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 from srim_studio.core.batch import to_job
 from srim_studio.core.eta import job_seconds
 from srim_studio.core.sequence import SequenceQueue, new_run, new_sequence, run_state, schedule
-from srim_studio.core.workspace import (_parse_dt, date_group, duplicate_calc, energy_text, migrate_sequences,
+from srim_studio.core.messages import render
+from srim_studio.core.workspace import (STATE_LABEL_JA, _parse_dt, date_group, duplicate_calc, energy_text, migrate_sequences,
                                         sequence_of)
 
 from .composition import stack_layers
 
-BATCH_STATE = {"draft": "未実行", "running": "実行中", "done": "完了", "failed": "止まった", "cancelled": "中止",
+BATCH_STATE = {"draft": "未実行", "running": "実行中", "done": "完了", "failed": "失敗", "cancelled": "中止",
                "skipped": "飛ばした", "pending": "待ち"}
 MODE_SHORT = {1: "K-P quick", 2: "Full cascade", 3: "表面スパッタ"}
 
@@ -67,7 +68,7 @@ class SequenceController(QObject):
         backend._run.runFinished.connect(self._on_batch_finished)
         backend._degraders.runFinished.connect(self._on_degrader_finished)
         backend._run.estimateDone.connect(self._on_estimated)
-        backend._run.estimateFailed.connect(lambda _m: self._on_estimate_failed())
+        backend._run.estimateFailed.connect(lambda _c, _m: self._on_estimate_failed())
         self._run_state = ""
         backend._run.changed.connect(self._on_run_changed)
 
@@ -90,6 +91,7 @@ class SequenceController(QObject):
             if not ws.sequences:
                 s = new_sequence("新しいシーケンス")
                 ws.sequences[s.id] = s
+                ui["seq_counter"] = ui.get("seq_counter", 0) + 1
             tabs = [max(ws.sequences.values(), key=lambda s: s.created_at).id]
         ui["setupTabs"] = tabs
         if ui.get("currentSeq") not in tabs:
@@ -160,7 +162,11 @@ class SequenceController(QObject):
     @Slot(result=str)
     def newSequence(self) -> str:
         ws = self._b.ws
-        n = sum(1 for s in ws.sequences.values() if s.title.startswith("新しいシーケンス")) + 1
+        ui = self._ui()
+        if "seq_counter" not in ui:      # 旧いファイル：既存の題から旧来の数え方で初期化
+            ui["seq_counter"] = sum(1 for s in ws.sequences.values() if s.title.startswith("新しいシーケンス"))
+        ui["seq_counter"] += 1
+        n = ui["seq_counter"]
         s = new_sequence("新しいシーケンス" if n == 1 else f"新しいシーケンス {n}")
         ws.sequences[s.id] = s
         self._ui().setdefault("setupTabs", []).append(s.id)
@@ -356,7 +362,8 @@ class SequenceController(QObject):
     def _row(self, c, sec, span) -> dict:
         b, ws = self._b, self._b.ws
         m, bm = ws.materials.get(c.material_id), ws.beams.get(c.beam_id)
-        label = b._state_label(c)
+        code = b._state_code(c)
+        label = STATE_LABEL_JA[code]
         if self._queue is not None and c.id in self._queue.states and self._queue.states[c.id] == "pending":
             label = "待ち"
         rdir = os.path.normcase(str(Path(c.result_dir).absolute())) if c.result_dir else ""
@@ -364,7 +371,7 @@ class SequenceController(QObject):
         return {"id": c.id, "title": b._calc_title(c), "mode": MODE_SHORT.get(c.calc, f"モード {c.calc}"),
                 "calc": c.calc, "nIons": c.n_ions, "threads": ci["conc"], "threadsSet": c.threads,
                 "concAuto": not c.threads, "concUndecided": ci["basis"] == "unmeasured",
-                "split": c.split, "state": c.state, "stateLabel": label,
+                "split": c.split, "state": c.state, "stateLabel": label, "stateCode": code,
                 "minutes": None if sec is None else max(1, round(sec / 60)), "durText": _dur(sec),
                 "start": "" if span is None else _hm(span[0]), "end": "" if span is None else _hm(span[1]),
                 "t0": None if span is None else span[0].timestamp(), "t1": None if span is None else span[1].timestamp(),
@@ -445,12 +452,14 @@ class SequenceController(QObject):
             state = "queued" if r.id in self._waiting else ("running" if live else r.state)
             n, done = len(calcs), sum(s == "done" for s in states)
             failed = sum(s == "failed" for s in states)
+            progress = ""
             if state == "running":
                 text = f"実行中 {min(n, done + 1)} / {n}"
+                progress = f"{min(n, done + 1)} / {n}"
             elif state == "queued":
                 text = "待ち"
             elif failed:
-                text = f"{failed} 件が止まりました"
+                text = f"{failed} 件が失敗しました"
             elif state == "canceled":
                 text = "中止"
             else:
@@ -466,7 +475,7 @@ class SequenceController(QObject):
                 prog = done_ions / ions if ions else 0.0
             out.append({"id": r.id, "title": r.title, "group": date_group(dt, now),
                         "time": _hm(dt) if dt.date() == now.date() else f"{dt.month}/{dt.day}",
-                        "count": n, "state": state, "stateText": text, "danger": failed > 0,
+                        "count": n, "state": state, "stateText": text, "progressText": progress, "danger": failed > 0,
                         "progress": prog, "remainingMin": b._run.remainingMin if live else -1,
                         "batches": batches, "sequenceId": r.sequence_id})
         return out
@@ -725,10 +734,10 @@ class SequenceController(QObject):
             r.finished_at = datetime.now().isoformat(timespec="seconds")
             b._save()
             if r.state == "done":
-                b._notify_ok(f"「{r.title}」の {done} バッチがすべて完了しました", "success", "結果を見る")
+                b._notify_ok(f"「{r.title}」の {done} バッチがすべて完了しました", "success", "open_result")
             elif r.state == "failed":
-                b._notify(f"「{r.title}」：{failed} 件が止まりました（完了 {done} 件）" +
-                          (f"。{r.stopped_reason}" if r.stopped_reason else ""), "danger")
+                b._notify(f"「{r.title}」：{failed} 件が失敗しました（完了 {done} 件）" +
+                          (f"。{render(r.stopped_reason)}" if r.stopped_reason else ""), "danger")
             else:
                 b._notify(f"「{r.title}」を中止しました（完了 {done} 件）", "info")
         self.changed.emit()

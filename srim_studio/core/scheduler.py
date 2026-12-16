@@ -27,6 +27,7 @@ from .merge import EVENTS_ONLY_FILES, IncrementalMerge, MergeError, merge_job
 from .platform import physical_cores
 from .preview import Preview, PreviewError, build_preview, preview_input
 from .trimin import Beam, Layer, TargetAtom, TrimInput
+from .messages import msg as code_msg
 from .worker import OUTPUT_NAMES, JobObject, TrimRun, ensure_runtime, hidden_desktop, prepare_worker
 
 SEED_MAX = 99999
@@ -1085,7 +1086,7 @@ class Runner:
                     if not self._nd:
                         raise
                     with self._lock:
-                        self.no_draw_notice = f"同時本数の見積もりが途中で失敗したので、そこまでの結果で決めました（{e}）"
+                        self.no_draw_notice = f"並列数の見積もりが途中で失敗したので、そこまでの結果で決めました（{e}）"
                     break
                 tp = None if wall is None else ladder_throughput(c, n, wall, sp["overhead_sec"])
                 if tp is None:
@@ -1165,7 +1166,7 @@ class Runner:
         if any(codes):
             bad = next(c for c in codes if c)
             i = next(i for i, c in enumerate(codes) if c)
-            raise SchedulerError(errs[i] or f"同時本数の見積もりで TRIM が異常終了しました（終了コード {bad}）")
+            raise SchedulerError(errs[i] or f"並列数の見積もりで TRIM が異常終了しました（終了コード {bad}）")
         return max(e for _, e in spans) - min(s for s, _ in spans)
 
     # ---- 実行 ----
@@ -1416,7 +1417,7 @@ class Runner:
                     if cancelled:
                         rec.state = "cancelled"
                     else:
-                        rec.state, rec.error = "failed", rec.error or err or "終わっていないチャンクが残りました"
+                        rec.state, rec.error = "failed", rec.error or err or code_msg("run.chunks_left")
                 for c in rec.chunks:
                     if c.state in ("pending", "running"):
                         c.state = "cancelled"

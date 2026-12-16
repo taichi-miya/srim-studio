@@ -210,7 +210,7 @@ def test_notice_show_result_opens_the_finished_run(app_window, qtbot):
     b = app.backend
     ids = make_calcs(b, ["SiO2"], [1000])
     b.seq.runBatches(ids)
-    qtbot.waitUntil(lambda: b.ws.calcs[ids[0]].state == "done" and b.notice["action"] == "結果を見る", timeout=20_000)
+    qtbot.waitUntil(lambda: b.ws.calcs[ids[0]].state == "done" and b.notice["action"] == "open_result", timeout=20_000)
     process(100)
     note = find(app, "notice")
     assert note.isVisible()
@@ -300,3 +300,20 @@ def test_tour_example_after_chapter3_run(open_app, tmp_path, monkeypatch, qtbot)
         b.tour.suspend()
     finally:
         b.run.shutdown(timeout=3)
+
+
+def test_notice_open_folder_click_opens_folder(app_window, tmp_path):
+    """書き出しの知らせを画面で押すと、付けたフォルダを開く（前は何も起きなかった）。"""
+    app = app_window
+    b = app.backend
+    folder = tmp_path / "picked"
+    folder.mkdir()
+    b._notify("書き出しました（x.xlsx）", "success", "open_folder", str(folder))
+    process(100)
+    note = find(app, "notice")
+    assert note.isVisible()
+    b.opened.clear()
+    click(app, note)
+    process(100)
+    from pathlib import Path
+    assert [Path(p) for p in b.opened] == [folder]

@@ -7,14 +7,16 @@ import json
 import math
 import os
 import re
+import sys
 import unicodedata
 from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import Property, QObject, Qt, Signal, Slot
+from PySide6.QtCore import Property, QCoreApplication, QObject, QProcess, Qt, Signal, Slot
 from PySide6.QtGui import QGuiApplication
 
+from srim_studio import i18n
 from srim_studio.core.analysis import atomic_density
 from srim_studio.core.cautions import FC_MODE_JA, ed_spread_ja
 from srim_studio.core.batch import _formula_from_stoich, save_batch, spec_from_trim_in, validate_batch
@@ -32,18 +34,20 @@ from srim_studio.core.grades import GRADE_CRITERIA_JA, GRADE_JA, RECOMMENDABLE, 
 from srim_studio.core.candinfo import (ed_info, ed_tags, param_info, param_tags, srim_default_binding_info, srim_default_param_info,
                                        usage_ref_info, usage_ref_tags)
 from srim_studio.core.citeformat import doi_url, format_citation
-from srim_studio.core.ed.srim_usage import (energy_text as usage_energy_text, first_eligible, load_srim_usage, match_usage, paper_values_text,
-                                            tier_eligible, usage_ed_records)
+from srim_studio.core.ed.srim_usage import (energy_text as usage_energy_text, first_eligible, load_srim_usage, match_usage,
+                                            paper_values_body, paper_values_text, tier_eligible, usage_ed_records)
 from srim_studio.core.params.recommend import METHOD_JA, candidates as param_candidates, cite_param, recommend_param
 from srim_studio.core import nodraw
+from srim_studio.core.messages import render
 from srim_studio.core.platform import check_srim_dir, logical_cores, physical_cores
 from srim_studio.core.scheduler import Runner, _valid_speed
+from srim_studio.core.sources import MANUAL_SOURCE, canonical, is_manual, same_source
 from srim_studio.core.srimimport import SrimImportError, find_candidates, import_srim, import_target
-from srim_studio.core.workspace import (KINDS, BeamObj, CalcObj, LayerSpec, MaterialObj, Workspace, _now_iso,
+from srim_studio.core.workspace import (KINDS, STATE_LABEL_JA, BeamObj, CalcObj, LayerSpec, MaterialObj, Workspace, _now_iso,
                                         _parse_dt, calc_title,
-                                        date_fields, delete_beam, delete_material, display_state, duplicate_calc,
+                                        date_fields, delete_beam, delete_material, duplicate_calc,
                                         duplicate_from_result, energy_text, matches, new_id, scan_results,
-                                        sort_rows, to_jobspec, unique_job_names)
+                                        sort_rows, state_code, to_jobspec, unique_job_names)
 
 from .analysis_ctl import CALC_LABELS, CompareModel, ProfileCache, ResultAnalysis, register_commands as register_analysis_commands
 from .asyncrun import AsyncRunner
@@ -56,9 +60,11 @@ from .qmlcheck import QML_DIR
 from .degrader_ctl import DegraderController
 from .runctl import RunController
 from .seqctl import SequenceController
+from .sourcetext import MANUAL_JA, source_display
 from .undo import SnapshotCommand, UndoStack
 
 DEFAULT_NAME = "新しい材料"
+NOTICE_ACTIONS = {"undo": "元に戻す", "open_result": "結果を見る", "open_folder": "フォルダを開く"}   # 通知のボタン：コード→表示
 KIND_LABELS = {"material": "材料", "beam": "ビーム", "calc": "計算", "result": "結果"}
 PEEK_FIELDS = ("density", "e_d", "lattice", "surface", "mass")   # 押すとインスペクターに文献の候補が出る欄
 FIELD_LABELS = {"density": "密度", "width": "厚さ", "formula": "組成", "e_d": "E_d", "lattice": "lattice",
@@ -70,7 +76,7 @@ FLOW_IONS_DEFAULT = 30000      # ビームの画面のイオン数の既定（Ca
 FLOW_IONS_MAX = 99_999_999     # 同じく上限（画面の int（32 bit）に収まる。保存した値がこれを超えていたら既定に戻す）
 MAX_SUB_ELEMENTS = 4
 NO_ATOMDATA = "SRIM の場所を設定すると、化学式から元素を展開できます"
-MANUAL = "手入力"
+MANUAL = MANUAL_SOURCE   # 手入力の出典の印（保存の形。画面は sourcetext.source_display を通す）
 UNIT_DISPLAY = {"g/cm3": "g/cm³"}
 ORIENTATION_JA = {"resolved": "方位別", "averaged": "方位平均", "minimum": "最小値", "unknown": "方位 不明"}
 
@@ -89,7 +95,12 @@ def _cite_line(citation: str, src) -> str:
             d = ""
     return f"{citation}　引用 {n}{d}"
 SORTS = {"material": "recent", "beam": "energy", "calc": "new", "result": "new"}
-SETTING_KEYS = ("srim_dir", "work_dir", "out_dir", "theme", "ed_policy", "no_draw", "motion", "power_warn")
+def _spawn_restart(args: list[str]) -> bool:
+    """同じ Python で画面を起こし直す（テストでは差し替える）。"""
+    return QProcess.startDetached(sys.executable, args)
+
+
+SETTING_KEYS = ("srim_dir", "work_dir", "out_dir", "theme", "ed_policy", "no_draw", "motion", "power_warn", "language")
 MOTIONS = ("full", "reduce")
 STEP_KIND = ("material", "beam", "calc", "calc")
 THEMES = ("system", "light", "dark")
@@ -241,6 +252,8 @@ class Backend(QObject):
     shellChanged = Signal()                 # モード・段・タブ・インスペクターの開閉・部品棚の表示
     motionChanged = Signal()
     settingsRequested = Signal()
+    settingsScrollRequested = Signal(str)    # 設定が開いたあと、この欄（objectName）へ寄せる
+    languagePendingChanged = Signal()
     libraryChanged = Signal()               # マイ材料を保存した（部品棚の一覧を読み直す）
     flowIonsChanged = Signal()              # ビームの画面のイオン数（次へ：計算 で作る計算に入れる）
 
@@ -293,7 +306,7 @@ class Backend(QObject):
         self._pick: dict | None = None      # 「この層に入れる材料を選ぶ」モード {"mid", "layer"}
         self._layer_errors: dict[tuple[str, int], str] = {}
         self._inspector: dict = {}
-        self._notice = {"text": boot_notice, "tone": "danger" if boot_notice else "info", "action": "", "anchor": ""}
+        self._notice = {"text": boot_notice, "tone": "danger" if boot_notice else "info", "action": "", "actionLabel": "", "anchor": ""}
         self._speeds_cache: tuple[float, dict] | None = None
         self._save_failed = False
         self._import = {"state": "idle", "text": "", "done": 0, "total": 0, "candidates": [],
@@ -684,6 +697,7 @@ class Backend(QObject):
         out["motion"] = {"value": c.motion, "problems": []}
         pw = getattr(c, "power_warn_W_cm2", None)
         out["power_warn"] = {"value": "" if pw is None else f"{pw:g}", "problems": []}
+        out["language"] = {"value": c.language or i18n.current(), "problems": []}
         return out
 
     settings = Property("QVariant", lambda s: s._settings(), notify=settingsChanged)
@@ -709,8 +723,30 @@ class Backend(QObject):
     # ---- 通知・保存 ----
 
     def _notify(self, text: str, tone: str = "info", action: str = "", anchor: str = "") -> None:
-        self._notice = {"text": text, "tone": tone, "action": action, "anchor": anchor}
+        if action and action not in NOTICE_ACTIONS:
+            raise ValueError(f"unknown notice action: {action!r}")
+        self._notice = {"text": text, "tone": tone, "action": action,
+                        "actionLabel": NOTICE_ACTIONS.get(action, ""), "anchor": anchor}
         self.noticeChanged.emit()
+
+    @Slot()
+    def runNoticeAction(self) -> None:
+        """知らせのボタンを押したとき。フォルダはアプリ自身が知らせに付けた場所（保存の窓で選んだ所）なので、出力先の外でも開く。"""
+        n = self._notice or {}
+        a = n.get("action", "")
+        if a == "undo":
+            self.undo()
+        elif a == "open_result":
+            self.openLatestResult()
+        elif a == "open_folder":
+            folder = n.get("anchor", "")
+            if not folder or not os.path.isdir(folder):
+                self._notify("フォルダが見つかりません（移動か削除されたかもしれません）", "danger")
+                return
+            try:
+                _open_path(folder)
+            except OSError as e:
+                self._notify(f"フォルダを開けませんでした（{e.strerror or e}）", "danger")
 
     def _notify_ok(self, text: str, tone: str = "info", action: str = "", anchor: str = "") -> None:
         """成功の知らせ。直前の保存が失敗していたら、その危険の知らせを残す。"""
@@ -726,6 +762,11 @@ class Backend(QObject):
             self._notify(f"保存できませんでした（{e.strerror or e.__class__.__name__}）。"
                          "ディスクの空きと書き込み権限を確かめてください。", "danger")
             return False
+
+    def _cmd_language(self) -> str:
+        self.settingsRequested.emit()
+        self.settingsScrollRequested.emit("settings.language")
+        return ""
 
     def _save_config(self) -> None:
         try:
@@ -870,13 +911,16 @@ class Backend(QObject):
 
     # ---- 一覧の行 ----
 
-    def _state_label(self, c: CalcObj) -> str:
+    def _state_code(self, c: CalcObj) -> str:
         if c.state == "draft" and hasattr(self, "_degraders") and self._degraders.is_degrader_calc(c):
-            return "ディグレーダー"         # 試し撃ちはしない（種類ごとのジョブをまとめて走らせる）
+            return "degrader"         # 試し撃ちはしない（種類ごとのジョブをまとめて走らせる）
         try:
-            return display_state(c, self._speeds(), self.ws, self._atomdata)
+            return state_code(c, self._speeds(), self.ws, self._atomdata)
         except Exception:  # noqa: BLE001  壊れた参照があっても一覧は出す
-            return "未見積もり"
+            return "not_estimated"
+
+    def _state_label(self, c: CalcObj) -> str:
+        return STATE_LABEL_JA[self._state_code(c)]
 
     @staticmethod
     def _elements(m: Material) -> list[str]:
@@ -918,13 +962,14 @@ class Backend(QObject):
                     continue
                 m, b = ws.materials.get(c.material_id), ws.beams.get(c.beam_id)
                 title = calc_title(m, b) if m and b else "（材料かビームが見つかりません）"
-                state = self._state_label(c)
+                code = self._state_code(c)
+                state = STATE_LABEL_JA[code]
                 dt = c.created_at
                 mode = MODE_LABELS.get(c.calc, f"計算モード {c.calc}")
                 fields = [title, state, *(date_fields(datetime.fromisoformat(dt)) if dt else [])]
                 rows.append({"id": c.id, "kind": kind, "title": title, "name": title, "created_at": dt,
-                             "state": state, "material": m.name if m else "", "subtitle": f"{c.n_ions:,} イオン  ·  {mode}",
-                             "trailing": state, "subtrailing": c.error or "", "subtrailingAccent": c.state == "failed",
+                             "state": state, "stateCode": code, "material": m.name if m else "", "subtitle": f"{c.n_ions:,} イオン  ·  {mode}",
+                             "trailing": state, "subtrailing": render(c.error), "subtrailingAccent": c.state == "failed",
                              "thumb": {"layers": stack_layers(m) if m else [], "lanes": (cc := self._conc_shown(c))[0]},
                              "detail": ("未配置　" if seq is not None and c.id in seq.unplaced else "")
                                        + f"{c.n_ions:,} 個　{cc[1]}",
@@ -1141,9 +1186,9 @@ class Backend(QObject):
             elif not has:
                 label = "値なし"
             else:
-                label = MANUAL if a.ed_source == MANUAL else "選んだ値"
+                label = MANUAL_JA if a.ed_source and is_manual(a.ed_source) else "選んだ値"
             atoms.append({"symbol": a.symbol, "stoich": a.stoich, "e_d": a.e_d, "lattice": a.lattice,
-                          "surface": a.surface, "source": a.ed_source or "", "tierLabel": label,
+                          "surface": a.surface, "source": source_display(a.ed_source), "tierLabel": label,
                           "latticeSource": a.lattice_source or "", "surfaceSource": a.surface_source or "",
                           "latticeDefault": self._binding_default_info(a, "lattice"),
                           "surfaceDefault": self._binding_default_info(a, "surface"),
@@ -1154,7 +1199,7 @@ class Backend(QObject):
         comp = {a.symbol: a.stoich for a in m.atoms}
         mant, exp = sci_parts(atomic_density(m.density, m.atoms)) if m.atoms else ("—", "")
         return {"formula": m.formula, "name": m.name, "density": m.density, "widthUm": ly.width_um,
-                "densitySource": m.density_source, "classLabel": classify(comp).label_ja if comp else "",
+                "densitySource": source_display(m.density_source), "classLabel": classify(comp).label_ja if comp else "",
                 "nAtoms": {"m": mant, "e": exp}, "error": self._layer_errors.get((mid, i), ""), "atoms": atoms}
 
     def _srim_default_binding(self, symbol: str, attr: str):
@@ -1278,6 +1323,7 @@ class Backend(QObject):
             o = getattr(self.ws, coll).get(c.material_id if coll == "materials" else c.beam_id)
             return (o.name if coll == "materials" else f"{energy_text(o.energy_keV)} {o.ion}") if o else ""
         locks = [self._lock_reason(c) for c in cs]
+        codes = {c.id: self._state_code(c) for c in cs}   # 行ごとに 1 回だけ判定
         info = {"kind": "calc", "ids": ids, "title": f(self._calc_title),
                 "material": f(lambda c: name_of(c, "materials")), "beam": f(lambda c: name_of(c, "beams")),
                 "materialId": f(lambda c: c.material_id), "beamId": f(lambda c: c.beam_id),
@@ -1287,7 +1333,7 @@ class Backend(QObject):
                 "concAuto": f(lambda c: not c.threads),
                 "disk": f(lambda c: list(c.disk)),
                 "disk_names": ["Ranges", "Backscatt", "Transmit", "Sputtered", "Collisions", "EXYZ"],
-                "stateLabel": f(self._state_label), "editable": not any(locks),
+                "stateLabel": f(lambda c: STATE_LABEL_JA[codes[c.id]]), "stateCode": f(lambda c: codes[c.id]), "editable": not any(locks),
                 "lockReason": next((x for x in locks if x), "")}
         c0 = cs[-1]
         parent = self.ws.calcs.get(c0.parent_id) if c0.parent_id else None
@@ -1296,10 +1342,12 @@ class Backend(QObject):
 
         def row(c: CalcObj) -> dict:
             made = _parse_dt(c.created_at)
+            code = self._state_code(c)
             rdir = os.path.normcase(str(Path(c.result_dir).absolute())) if c.result_dir else ""
             return {"id": c.id, "title": self._calc_title(c), "n_ions": c.n_ions, "calc": c.calc,
                     "mode": MODE_LABELS.get(c.calc, f"計算モード {c.calc}"), "split": c.split, "state": c.state,
-                    "stateLabel": self._state_label(c), "estimated": self._state_label(c) == "見積もり済み", "past": made is not None and made.date() < today,
+                    "stateLabel": STATE_LABEL_JA[code], "stateCode": code,
+                    "estimated": code == "estimated", "past": made is not None and made.date() < today,
                     "resultId": rdir if rdir in self._results else "",
                     "degrader": self._degraders.is_degrader_calc(c),
                     "wheel": self._wheel_of(self.ws.beams[c.beam_id]) if c.beam_id in self.ws.beams else []}
@@ -1311,10 +1359,10 @@ class Backend(QObject):
         seen, ed = set(), []
         for ly in r.inp.layers:
             for a in ly.atoms:
-                key = (a.symbol, a.e_d, a.ed_source or "")
+                key = (a.symbol, a.e_d, canonical(a.ed_source))
                 if key not in seen:
                     seen.add(key)
-                    ed.append({"symbol": a.symbol, "e_d": a.e_d, "source": a.ed_source or ""})
+                    ed.append({"symbol": a.symbol, "e_d": a.e_d, "source": source_display(a.ed_source)})
         return {"kind": "result", "id": r.id, "title": r.title, "created": r.created_at, "n_ions": r.n_ions,
                 "summary": dict(r.summary), "folder": str(r.path), "methods": r.methods, "ed": ed,
                 "details": self._result_details(r),
@@ -1556,7 +1604,7 @@ class Backend(QObject):
         self._rebuild_rows()
         self._set_selection("calc", new_ids)
         label = ws.calcs[new_ids[0]].origin_label
-        self._notify_ok(f"{label}から複製しました" if label else "複製しました", "info", "元に戻す")
+        self._notify_ok(f"{label}から複製しました" if label else "複製しました", "info", "undo")
         self.objectCreated.emit("calc", new_ids[0])      # 複製した計算のイオン数の欄へフォーカス
         return new_ids
 
@@ -1593,7 +1641,7 @@ class Backend(QObject):
             removed = [i for i in before if not self._exists(kind, i)]
             if removed:
                 self._notify_ok("一覧から外しました（フォルダは残ります）" if kind == "result"
-                                else f"{len(removed)} 件を削除しました", "info", "元に戻す")
+                                else f"{len(removed)} 件を削除しました", "info", "undo")
         if reasons:
             self._notify(reasons[0], "danger")
             return reasons[0]
@@ -1954,12 +2002,12 @@ class Backend(QObject):
         out, applied = [], False
         for r in hits:
             src = self._sources.get(r.source_id)
-            is_applied = (not applied and atom.e_d == r.value_eV and atom.ed_source == _source_label(r, self._sources))
+            is_applied = (not applied and atom.e_d == r.value_eV and same_source(atom.ed_source, _source_label(r, self._sources)))
             applied = applied or is_applied
             out.append({"id": r.id, "value": r.value_eV, "uncertainty": r.uncertainty_eV,
                         "host": r.host_formula or r.element, "hostKind": r.host_kind, "method": r.method,
                         "methodDetail": r.method_detail, "orientation": r.orientation,
-                        "citation": _source_label(replace(r, host_kind="element"), self._sources),
+                        "citation": source_display(_source_label(replace(r, host_kind="element"), self._sources)),
                         "year": (src.year or None) if src else None, "citations": src.citations if src else None,
                         "citationsDate": src.citations_date if src else None, "locator": r.locator, "note": r.note,
                         "recommended": r.id == rec_id, "applied": is_applied, "unit": "eV",
@@ -1968,7 +2016,7 @@ class Backend(QObject):
                                   "元素の値" if r.host_kind == "element" else f"{r.host_formula or r.element} での値"),
                         "methodLabel": METHOD_JA.get(r.method, r.method),
                         "detail": f"{METHOD_JA.get(r.method, r.method)}　{ORIENTATION_JA.get(r.orientation, '')}".strip(),
-                        "citationLine": _cite_line(_source_label(replace(r, host_kind="element"), self._sources), src),
+                        "citationLine": _cite_line(source_display(_source_label(replace(r, host_kind="element"), self._sources)), src),
                         "citationFull": format_citation(src) if src else "", "tags": ed_tags(r, src),
                         "info": ed_info(r, src, via_src=self._sources.get(r.via_source_id))})
         return out
@@ -2205,14 +2253,14 @@ class Backend(QObject):
             label = _source_label(recs[0], self._sources) if recs else ""
             by = {a.symbol: a for a in mat.atoms}
             applied = bool(recs) and all(r.element in by and by[r.element].e_d == r.value_eV
-                                         and by[r.element].ed_source == label for r in recs) and (
-                u.density is None or (mat.density == u.density and mat.density_source == label))
+                                         and same_source(by[r.element].ed_source, label) for r in recs) and (
+                u.density is None or (mat.density == u.density and same_source(mat.density_source, label)))
             values = [{"symbol": r.element, "e_d": r.value_eV} for r in recs]
             info = ed_info(recs[0], src, "同じ組成で SRIM 計算した論文の入力値") if recs else {}
             if info:
                 ed_text = "、".join(f"{v['symbol']} {v['e_d']:g} eV" for v in values)
                 info["rows"] = ([{"label": "E_d", "text": ed_text},
-                                 {"label": "論文にある値", "text": paper_values_text(u, comp).removeprefix("論文にある値: ")}]
+                                 {"label": "論文にある値", "text": paper_values_body(u, comp)}]
                                 + [{"label": k, "text": v} for k, v in rows])
             out.append({"id": u.id, "recommended": u is rec_u, "applied": applied, "referenceOnly": False,
                         "values": values,
@@ -2307,10 +2355,10 @@ class Backend(QObject):
             refs = write_references(Path(r.path), r.inp, self._rule_sources(r.id), self._cfg.software_credit,
                                     db=self._references_db())
         except OSError as e:
-            return f"引用リストを書き出せませんでした（{e.strerror or e}）"
+            return f"引用文献を書き出せませんでした（{e.strerror or e}）"
         n = len(refs.entries)
         miss = f"。出典を特定できなかった値が {len(refs.unresolved)} 件あります（文字のまま書きました）" if refs.unresolved else ""
-        self._notify(f"引用リスト（{n} 件）を書き出しました：references.txt・references.bib{miss}", "success")
+        self._notify(f"引用文献（{n} 件）を書き出しました：references.txt・references.bib{miss}", "success")
         return ""
 
     # ---- 導線（材料 → ビーム → 計算 → 結果）・押した欄・層に材料を入れる・元素と比 ----
@@ -2385,7 +2433,7 @@ class Backend(QObject):
             return []
         out = self.createCalcs(ms, bs)
         if out:
-            self._notify_ok(f"計算を {len(out)} 件作りました", "info", "元に戻す")
+            self._notify_ok(f"計算を {len(out)} 件作りました", "info", "undo")
         return out
 
     def _end_pick(self) -> None:
@@ -2434,7 +2482,7 @@ class Backend(QObject):
         self._commit(f"層 {i + 1} に {src.name} を入れる", [("material", material_id)], fn)
         if self._kind == "material" and self._sel["material"] == [material_id]:
             self.setFocusField(["material", material_id, i], "layer")
-        self._notify_ok(f"層 {i + 1} に {src.name} を入れました", "info", "元に戻す")
+        self._notify_ok(f"層 {i + 1} に {src.name} を入れました", "info", "undo")
         return ""
 
     @Slot(result="QVariantList")
@@ -2529,6 +2577,11 @@ class Backend(QObject):
                 raise FormulaError(f"SRIM の原子データに無い元素です: {', '.join(unknown)}")
         return comp
 
+    @Slot(str, result=str)
+    def sourceDisplay(self, source: str) -> str:
+        """保存された出典の文字列の画面の形（"manual" →「手入力」など）。"""
+        return source_display(source)
+
     @Slot(str, result="QVariant")
     def phaseDensity(self, formula: str) -> dict:
         """vol% の相（元素か化合物の化学式）の密度。{value, source, phase, found, error}。"""
@@ -2602,7 +2655,7 @@ class Backend(QObject):
         rows = []
         for f, r in zip(fs, rs):
             d = self._pure_density(f)
-            if d["source"] in ("", MANUAL):
+            if is_manual(d["source"]):
                 mine[f] = r
             same = d["found"] and d["value"] == r            # 文献（または前に入れた）値のまま
             rows.append({"formula": f, "value": r, "source": d["source"] if same else MANUAL, "phase": d["phase"] if same else ""})
@@ -2613,7 +2666,7 @@ class Backend(QObject):
         if not reason:
             self.ws.ui.setdefault("volumePhases", {})[f"{material_id}:{int(layer)}"] = rows   # 次に開いたとき同じ相で見せる
             self._save()
-            self._notify_ok(f"vol% から原子比にしました。密度も混合則で {rho:.4g} g/cm³ にしました", "info", "元に戻す")
+            self._notify_ok(f"vol% から原子比にしました。密度も混合則で {rho:.4g} g/cm³ にしました", "info", "undo")
         return reason
 
     # ---- 設定・フォルダ・ファイル ----
@@ -2653,6 +2706,14 @@ class Backend(QObject):
             return ["この設定は変えられません"]
         if key == "out_dir" and self._practice is not None:
             return ["練習中は出力先を変えられません。練習を終えてから変えてください"]
+        if key == "language":        # 画面の言語は再起動まで変えない（保存だけ）
+            if v not in i18n.LANGUAGES:
+                return ["この言語は選べません"]
+            self._cfg.language = v
+            self._save_config()
+            self.languagePendingChanged.emit()
+            self.settingsChanged.emit()
+            return []
         problems = self._setting_problems(key, v)
         if problems:
             return problems
@@ -2692,6 +2753,24 @@ class Backend(QObject):
             self._sync_selection()
         self.settingsChanged.emit()
         return []
+
+    languagePending = Property(bool, lambda s: bool(s._cfg.language) and s._cfg.language != i18n.current(),
+                               notify=languagePendingChanged)
+
+    @Slot(result=str)
+    def restartApp(self) -> str:
+        """言語の切り替えのための再起動。計算中・練習中は断る。返り値は断る理由（成功は空）。"""
+        if (reason := self.busy_reason()):
+            return reason
+        if self.practice_active():
+            return "練習を終えてから再起動してください"
+        if not self._save():
+            return "いまの作業を保存できませんでした"
+        # -P：作業フォルダを sys.path の先頭に入れない（同名の srim_studio を読み込ませない）
+        if not _spawn_restart(["-P", "-m", "srim_studio.cli", *sys.argv[1:]]):
+            return "再起動できませんでした。いったん閉じてから、もう一度開いてください"
+        QCoreApplication.quit()
+        return ""
 
     # ---- SRIM を取り込む（R31） ----
 
@@ -2808,7 +2887,7 @@ class Backend(QObject):
         self._search["calc"] = ""
         self._rebuild_rows()
         self._set_selection("calc", [cid])
-        self._notify_ok("TRIM.IN を読み込みました（材料・ビーム・計算を 1 つずつ作りました）", "success", "元に戻す")
+        self._notify_ok("TRIM.IN を読み込みました（材料・ビーム・計算を 1 つずつ作りました）", "success", "undo")
         return ""
 
     @Slot(str, "QVariantList", result=str)
@@ -3038,6 +3117,7 @@ class Backend(QObject):
           lambda: self.toggleInspector() or "")
         R(Command("view.settings", "設定を開く", "settings", ("Ctrl", ",")), lambda s: True,
           lambda: self.settingsRequested.emit() or "")
+        R(Command("settings.language", "Language / 言語", "settings"), lambda s: i18n.choice_open(), self._cmd_language)
         R(Command("view.nextPalette", "配色を次へ", "view", hint="遊び：22 の配色を順に"), lambda s: True,
           lambda: self.nextPalette() or "")
         for p in PALETTES:

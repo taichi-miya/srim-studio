@@ -6,6 +6,7 @@ import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from ..i18n import LANGUAGES
 from .appdata import APP_DIR_NAME, app_dir
 from .platform import WorkDirError, default_work_dir, is_ansi_path, physical_cores
 
@@ -70,20 +71,26 @@ class Config:
     # 引用リストのソフトウェアの行（R37）。URL は公開時に確かめる（TODO: confirm at publication）
     software_credit: str = "SRIM Studio, https://github.com/taichi-miya/srim-studio"
     export_format: str = "excel_png"   # 分析の「書き出す」で最後に選んだ形式（core/export_set.FORMATS の id）
+    language: str = ""   # 表示言語（"ja" | "en"）。空は未選択（設定ファイルが無い初回か、未選択のまま保存したもの）
 
 
 def load_config() -> Config:
     try:
         data = json.loads(config_path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return Config()   # ファイルが無い＝初回（language は空）
     except (OSError, ValueError):
         data = None
     if not isinstance(data, dict):
-        return Config()
+        return Config(language="ja")   # ファイルはあるが壊れている＝既存の利用者
     kinds = {"srim_dir": str, "work_dir": str, "out_dir": str, "workers": int, "ed_policy": str, "theme": str, "palette": str,
-             "left_collapsed": bool, "left_pane_width": int, "right_pane_width": int, "no_draw": bool, "motion": str, "srim_usage_tol_at_pct": (int, float), "software_credit": str, "export_format": str,
+             "left_collapsed": bool, "left_pane_width": int, "right_pane_width": int, "no_draw": bool, "motion": str, "srim_usage_tol_at_pct": (int, float), "software_credit": str, "export_format": str, "language": str,
              "ed_trace_max_at_pct": (int, float), "power_warn_W_cm2": (int, float)}
     kw = {k: v for k, v in data.items()
           if k in kinds and isinstance(v, kinds[k]) and (kinds[k] is bool or not isinstance(v, bool))}
+    if kw.get("language") not in (*LANGUAGES, ""):
+        kw["language"] = "ja"   # 既存の設定に language が無い・不正なら ja（初回の選択画面を出さない）
+    # "" は未選択のまま（選択を隠していた版や、窓を出せなかった回に保存したもの。次に選択を出す版で初回の窓を出す）
     if kw.get("motion") == "system":
         kw["motion"] = "full"
     if kw.get("motion") not in (None, "reduce", "full"):
