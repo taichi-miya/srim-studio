@@ -108,6 +108,7 @@ def _build_backend(tmp_path, monkeypatch, atom_mini, srim_dir: str):
     monkeypatch.setattr(bmod, "_dialog_folder", no_dialog)
     monkeypatch.setattr(bmod, "_dialog_file", no_dialog)
     monkeypatch.setattr(bmod, "_dialog_save", no_dialog)
+    monkeypatch.setattr(bmod, "_dialog_confirm", no_dialog)
     monkeypatch.setattr(bmod, "find_candidates", lambda: [])   # 本物の Documents などを見ない
     ws = Workspace(tmp_path / "ws" / "workspace.json")
     ws.seed()

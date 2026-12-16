@@ -132,9 +132,28 @@ def _dialog_file(title: str, name_filter: str) -> str:
     return QFileDialog.getOpenFileName(None, title, "", name_filter)[0]
 
 
-def _dialog_save(title: str, name_filter: str) -> str:
-    from PySide6.QtWidgets import QFileDialog
-    return QFileDialog.getSaveFileName(None, title, "", name_filter)[0]
+def _dialog_save(title: str, name_filter: str, start: str = "") -> str:
+    """Windows の保存の窓。start は最初のフォルダと名前（<フォルダ>/<名前>）。キャンセルなら空文字。
+    拡張子を打たなかったときはフィルターの最初の拡張子を付ける（窓が上書きを確かめる名前と、書く名前をそろえる）。"""
+    import re as _re
+    from PySide6.QtWidgets import QApplication, QFileDialog
+    dlg = QFileDialog(QApplication.activeWindow(), title, start, name_filter)
+    dlg.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+    m = _re.search(r"\*\.(\w+)", name_filter)
+    if m:
+        dlg.setDefaultSuffix(m.group(1))
+    if start:
+        dlg.selectFile(start)
+    return dlg.selectedFiles()[0] if dlg.exec() and dlg.selectedFiles() else ""
+
+
+def _dialog_confirm(title: str, text: str) -> bool:
+    """はい／いいえの確認の窓。"""
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    r = QMessageBox.question(QApplication.activeWindow(), title, text,
+                             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                             QMessageBox.StandardButton.No)
+    return r == QMessageBox.StandardButton.Yes
 
 
 def _grade_fields(r) -> dict:
@@ -2249,6 +2268,33 @@ class Backend(QObject):
         rules = with_overrides(load_rules(), st["rules"])
         return [f"{r.label_ja}: {r.source}" for r in rules.values() if r.source and not r.provisional]
 
+    def _ask_save(self, title: str, name_filter: str, start: str = "") -> str:
+        return _dialog_save(title, name_filter, start)
+
+    def _ask_confirm(self, title: str, text: str) -> bool:
+        return _dialog_confirm(title, text)
+
+    def _references_db(self) -> tuple:
+        precs, psrc = self._param_db()
+        ed = self._records + [x for u in self._usages for x in usage_ed_records(u)]
+        return ed, precs, {**psrc, **self._sources}
+
+    def _references_for(self, r) -> tuple:
+        """(References, None)。ディグレーダーの結果は (None, 計算時の references.txt の本文)：
+        結果からは箔の入力を作り直せないので、箔＋試料で作った計算時の一覧をそのまま使う。"""
+        from srim_studio.core.references import collect
+        try:
+            recipe = json.loads((Path(r.path) / "recipe.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            recipe = {}
+        if isinstance(recipe, dict) and recipe.get("degrader"):
+            try:
+                return None, (Path(r.path) / "references.txt").read_text(encoding="utf-8")
+            except OSError:
+                pass
+        ed, precs, src = self._references_db()
+        return collect(r.inp, ed, precs, src, self._rule_sources(r.id), self._cfg.software_credit), None
+
     @Slot(result=str)
     def exportReferences(self) -> str:
         """選んだ結果のフォルダに references.txt と references.bib を書き直す（解析のきまりの根拠も入れる）。"""
@@ -2257,11 +2303,9 @@ class Backend(QObject):
         if not ids:
             return "結果を選んでください"
         r = self._results[ids[-1]]
-        precs, psrc = self._param_db()
-        ed = self._records + [x for u in self._usages for x in usage_ed_records(u)]
         try:
             refs = write_references(Path(r.path), r.inp, self._rule_sources(r.id), self._cfg.software_credit,
-                                    db=(ed, precs, {**psrc, **self._sources}))
+                                    db=self._references_db())
         except OSError as e:
             return f"引用リストを書き出せませんでした（{e.strerror or e}）"
         n = len(refs.entries)

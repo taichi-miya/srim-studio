@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "srim-studio"
-version = "0.1.2"
+version = "0.1.3"
 description = "Run SRIM-2013 TRIM in parallel on Windows and turn the results into dpa, implanted concentration and PIE estimates"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE", "srim_studio/**/OFL.txt"]
 authors = [{ name = "Taichi Miyagishi" }]
 requires-python = ">=3.11"
-dependencies = ["PySide6>=6.8", "numpy", "matplotlib"]
+dependencies = ["PySide6>=6.8", "numpy", "matplotlib", "openpyxl>=3.1"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-qt"]

@@ -358,17 +358,19 @@ def test_pillar_section_collapsed_has_summary_and_warning_color(one_result_phi):
     assert w.property("text").endswith("検討してください") and w.property("text") == app.backend.analysis.pillar["warnings"][0]
 
 
-def test_export_analysis_async_button(one_result_phi, qtbot):
+def test_export_button_opens_save_dialog(one_result_phi, qtbot, monkeypatch, tmp_path):
+    from srim_studio.app import backend as bmod
     app = one_result_phi
-    b = app.backend
-    rdir = next(iter(b._results.values())).path
-    click(app, find(app, "analysis.export"))
-    qtbot.waitUntil(lambda: bool(list(rdir.glob("analysis_*/dpa_profile.csv"))), timeout=15_000)
+    monkeypatch.setattr(bmod, "_dialog_save", lambda title, f, start="": str(tmp_path / "r.xlsx"))
+    b = find(app, "analysis.export")
+    assert b.property("text") == "書き出す"
+    click(app, b)
+    qtbot.waitUntil(lambda: (tmp_path / "r.xlsx").is_file() and (tmp_path / "r_paper.png").is_file(), timeout=20_000)
 
 
-def test_export_disabled_without_phi(one_result):
+def test_export_enabled_without_phi(one_result):
     app = one_result
-    assert not find(app, "analysis.export").property("enabled")
+    assert find(app, "analysis.export").property("enabled")
 
 
 def test_methods_sentence_as_is(one_result):
@@ -613,3 +615,19 @@ def test_region_names_fit_and_depth_on_second_line(one_result_phi):
     assert name.isVisible()                                      # 省かれずに全部出る
     d = find(app, "region.indent.depth")
     assert d.mapToItem(row, QPointF(0, 0)).y() > name.mapToItem(row, QPointF(0, 0)).y()
+
+
+def test_export_format_dropdown(one_result, qtbot, monkeypatch, tmp_path):
+    from srim_studio.app import backend as bmod
+    app = one_result
+    dd = find(app, "analysis.exportFormat")
+    assert list(dd.property("model"))[:3] == ["Excel ＋ 画像（PNG）", "Excel", "CSV（生データ）"]
+    assert dd.property("currentIndex") == 0
+    click(app, dd)                                                # 一覧を開いて TIF の行を押す（QML → setExportFormat）
+    process()
+    click(app, find(app, "analysis.exportFormat.opt.TIF"))
+    process()
+    assert dd.property("currentIndex") == 5 and app.backend.analysis.exportFormat == "tif"
+    monkeypatch.setattr(bmod, "_dialog_save", lambda title, f, start="": str(tmp_path / "t"))
+    click(app, find(app, "analysis.export"))
+    qtbot.waitUntil(lambda: (tmp_path / "t_slide.tif").is_file(), timeout=20_000)

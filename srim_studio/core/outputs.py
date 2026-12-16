@@ -11,7 +11,6 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from .scheduler import Chunk, Job  # noqa: E402
@@ -155,24 +154,13 @@ def _write_png(path: Path, p: dict) -> None:
 
 
 def _draw_png(path: Path, p: dict) -> None:
-    fig, ax = plt.subplots(figsize=(6, 4), dpi=150)
-    ax.plot(p["depth_um"], p["vac_per_A_ion"], color="black", linestyle="-", label="Vacancies")
-    ax.set_xlabel("Depth [µm]")
-    ax.set_ylabel("Vacancies [Å$^{-1}$ ion$^{-1}$]")
-    ax2 = ax.twinx()
-    ax2.plot(p["depth_um"], p["ion_dist"], color="black", linestyle="--", label="Ion distribution")
-    ax2.set_ylabel("Ion distribution [(atoms/cm$^3$)/(atoms/cm$^2$)]")
-    for a in (ax, ax2):
-        a.grid(False)
-        a.tick_params(direction="out", colors="black")
-        for s in a.spines.values():
-            s.set_color("black")
-    h1, l1 = ax.get_legend_handles_labels()
-    h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, frameon=False, loc="upper right")
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
+    """profile.png：空孔数とイオン分布（研究の流儀・論文用の大きさ）。深さはビンの中心で描く。"""
+    from .figures import FigureData, draw_profile, save
+    hi = np.asarray(p["depth_um"], dtype=float)
+    centre = (np.concatenate(([0.0], hi[:-1])) + hi) / 2
+    data = FigureData(centre, np.asarray(p["vac_per_A_ion"], dtype=float), np.asarray(p["ion_dist"], dtype=float),
+                      None, None, "")
+    save(draw_profile(data, "paper"), path, "paper")
 
 
 def finalize_job(job: Job, chunks: list[Chunk], job_dir: Path, versions: dict, no_draw: dict | None = None,

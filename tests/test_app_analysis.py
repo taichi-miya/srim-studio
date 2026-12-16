@@ -335,24 +335,21 @@ def test_state_persists(backend_with_result, tmp_path, atom_mini, monkeypatch, q
     json.dumps(ws2.analyses)
 
 
-def test_export_analysis(a):
+def test_export_fourth_sheet_matches_analysis(a, tmp_path):
+    """今までの analysis.json・regions.csv の中身（範囲ごとの平均・PIE・きまり）は Excel の 4 枚目に入る。"""
+    import openpyxl
+    from srim_studio.core.xlsx_export import SHEET_PIE
     a.setPhi("1e16")
-    d = Path(a.exportAnalysis())
-    assert {p.name for p in d.iterdir()} == {"dpa_profile.csv", "regions.csv", "analysis.json", "analysis.png", "methods.txt"}
-    assert d.name.startswith("analysis_")
-    assert open(d / "dpa_profile.csv", encoding="utf-8-sig").readline().strip() == \
-        "depth_lo_um,depth_hi_um,dpa,implanted_atoms_cm3,implanted_at_pct"
-    assert open(d / "regions.csv", encoding="utf-8-sig").readline().strip() == \
-        "name,kind,from_um,to_um,mean_dpa,mean_at_pct,representative"
-    js = json.loads((d / "analysis.json").read_text(encoding="utf-8"))
-    assert js["calc_method"] == "K-P quick" and js["phi"] == 1e16
-    assert any(r["key"] == "indent_plastic_factor" and "provisional" in r for r in js["rules"])
-    assert (d / "analysis.png").read_bytes()[:4] == b"\x89PNG"
-    ind = js["indentation"]                                   # 押し込み深さの上限 2 本（PIE）も analysis.json に
-    assert ind["strictK"] == 8.4 and [x["id"] for x in ind["limits"]] == ["primary", "strict"]
-    m = (d / "methods.txt").read_text(encoding="utf-8")
-    assert "h ≤ t/5" in m and "Kiener et al. 2012; Kareer et al. 2018" in m and "h ≤ t/8.4" in m and "Geng et al. (2024)" in m
-    assert Path(a.exportAnalysis()) != d                      # 同じ分に 2 回書いても上書きしない
+    a.setExportFormat(1)
+    a.exportTo(str(tmp_path / "x.xlsx"))
+    ws = openpyxl.load_workbook(tmp_path / "x.xlsx")[SHEET_PIE]
+    texts = _sheet_texts(ws)
+    rs = a._regions_sheet()
+    assert len(rs["regions"]) == len(a.regions) and any(r["representative"] for r in rs["regions"])
+    assert "Calculation mode" in texts and "K-P quick" in texts
+    assert 1e16 in [c.value for row in ws.iter_rows() for c in row]          # Φ
+    assert any(lbl.startswith("Indentation limit t/8.4") for lbl, *_ in rs["pie"])
+    assert any(src and "（仮）" not in src for _l, _v, _u, src, _p in rs["rules"])
 
 
 @pytest.fixture
@@ -395,13 +392,13 @@ def test_pie_limits_follow_manual_indent_band(example_a):
     a.setRegionBounds("indent", 0.0, 1.5, commit=True)
     ind = a.indent
     assert ind["hMaxNm"] == pytest.approx(300, abs=0.5) and ind["strictNm"] == pytest.approx(1500 / 8.4, abs=0.5)
-    m = (Path(a.exportAnalysis()) / "methods.txt").read_text(encoding="utf-8")
+    m = a._methods_extra()                 # 3 枚目の論文用の文の箱に足す段落
     assert "L = 1.50 µm" in m and "h ≤ L/5 = 0.30 µm" in m and "h ≤ L/8.4 = 0.18 µm" in m
 
 
-def test_export_analysis_needs_phi(a):
-    out = a.exportAnalysis()
-    assert out == "照射量を入れてください" and not Path(out).exists()
+def test_export_needs_one_result(backend_two_results, tmp_path):
+    out = backend_two_results.analysis.exportTo(str(tmp_path / "pick" / "x.xlsx"))
+    assert out == "結果を 1 件だけ選んでください" and not (tmp_path / "pick").exists()
 
 
 def test_compare_two(backend_two_results):
@@ -420,7 +417,8 @@ def test_compare_two(backend_two_results):
 
 def test_compare_export(backend_two_results):
     d = Path(backend_two_results.compare.exportCompare())
-    assert {p.name for p in d.iterdir()} == {"compare.png", "compare.csv"} and d.name.startswith("compare_")
+    assert {p.name for p in d.iterdir()} == {"compare.png", "compare.csv", "caption.txt"} and d.name.startswith("compare_")
+    assert (d / "caption.txt").read_text(encoding="utf-8").startswith("compare.png: ")
 
 
 def test_commands_registered(backend_two_results):
@@ -429,7 +427,7 @@ def test_commands_registered(backend_two_results):
     assert "選んだ 2 件を重ねて比べる" in texts
     b.select("result", b.results.ids()[0], "single")
     shown = {i["id"] for g in b.commands("") for i in g["items"]}
-    assert {"result.exportAnalysis", "result.copyMethods", "result.openFolder"} <= shown
+    assert {"result.export", "result.copyMethods", "result.openFolder"} <= shown
     assert "result.compare" not in shown               # 1 件では比べられない
 
 
@@ -455,14 +453,14 @@ def test_values_are_plain_python(a):
                allow_nan=False)
 
 
-def test_command_export_analysis_runs_off_thread(a, backend_with_result, qtbot):
+def test_command_export_runs_off_thread(a, backend_with_result, qtbot, monkeypatch, tmp_path):
     b = backend_with_result
-    assert b.runCommand("result.exportAnalysis") == NO_PHI_TEXT      # Φ が無ければ理由を返す
     a.setPhi("1e16")
+    _pick(monkeypatch, tmp_path / "o" / "r.xlsx")
     with qtbot.waitSignal(b.noticeChanged, timeout=15_000, check_params_cb=lambda *x: "書き出しました" in b.notice["text"]):
-        assert b.runCommand("result.exportAnalysis") == ""
+        assert b.runCommand("result.export") == ""
     assert b.notice["tone"] == "success" and b.notice["anchor"]
-    assert (Path(b.notice["anchor"]) / "analysis.png").is_file()
+    assert (Path(b.notice["anchor"]) / "r_paper.png").is_file()
 
 
 
@@ -544,8 +542,9 @@ def test_png_with_japanese_title_has_no_missing_glyphs(backend, tmp_path, sio2_i
     backend.analysis.setPhi("1e16")
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
-        d = Path(backend.analysis.exportAnalysis())
-    assert (d / "analysis.png").is_file()
+        backend.analysis.setExportFormat(3)
+        d = Path(backend.analysis.exportTo(str(tmp_path / "q" / "quartz")))
+    assert (d / "quartz_paper.png").is_file()
     assert not [x for x in w if "missing from font" in str(x.message)]
 
 
@@ -587,8 +586,8 @@ def test_export_failure_returns_reason(a, monkeypatch):
 
     def boom(*args):
         raise RuntimeError("x")
-    monkeypatch.setattr(analysis_ctl, "write_analysis", boom)
-    assert a.exportAnalysis().startswith("書き出せませんでした")
+    monkeypatch.setattr(analysis_ctl.export_set, "write", boom)
+    assert a.exportTo("C:/nowhere/x.xlsx").startswith("書き出せませんでした")
 
 
 def test_compare_error_text_when_build_fails(backend_two_results, monkeypatch):
@@ -616,3 +615,206 @@ def test_changing_rule_value_warns_when_typed_source_is_dropped(a):
     b._notice = {}
     assert a.setRule("pillar_aspect", "3", "") == ""                   # 既定の出典は「入れた出典」ではない
     assert "出典" not in (b.notice or {}).get("text", "")
+
+
+# ---- 書き出す（形式のプルダウン＋保存の窓）--------------------------------------
+def _wait_notice(b, qtbot, word):
+    return qtbot.waitSignal(b.noticeChanged, timeout=20_000,
+                            check_params_cb=lambda *x: word in b.notice["text"])
+
+
+def _pick(monkeypatch, path, seen=None):
+    from srim_studio.app import backend as bmod
+
+    def fake(title, name_filter, start=""):
+        if seen is not None:
+            seen.append((title, name_filter, start))
+        return str(path)
+    monkeypatch.setattr(bmod, "_dialog_save", fake)
+
+
+def _sheet_texts(ws):
+    return " | ".join(str(c.value) for row in ws.iter_rows() for c in row if c.value is not None)
+
+
+def test_export_default_writes_excel_and_png(a, backend_with_result, qtbot, monkeypatch, tmp_path):
+    b = backend_with_result
+    seen = []
+    _pick(monkeypatch, tmp_path / "pick" / "mine.xlsx", seen)
+    with _wait_notice(b, qtbot, "書き出しました"):
+        assert b.runCommand("result.export") == ""          # Φ が無くても書ける
+    assert {p.name for p in (tmp_path / "pick").iterdir()} == {"mine.xlsx", "mine_paper.png", "mine_slide.png",
+                                                               "mine_caption.txt"}
+    assert Path(b.notice["anchor"]) == tmp_path / "pick"
+    from srim_studio.core.xlsx_export import safe_name
+    r = next(iter(b._results.values()))
+    title, filt, start = seen[0]
+    assert "*.xlsx" in filt and Path(start) == r.path / safe_name(r.title)
+
+
+def test_export_cancel_does_nothing(a, backend_with_result, monkeypatch, tmp_path):
+    b = backend_with_result
+    _pick(monkeypatch, "")
+    before = dict(b.notice) if b.notice else None
+    assert b.runCommand("result.export") == ""
+    assert (dict(b.notice) if b.notice else None) == before
+
+
+def test_export_format_saved_and_restored(a, backend_with_result):
+    from srim_studio.core.export_set import FORMATS
+    ids = [f for f, _ in FORMATS]
+    assert a.exportFormat == "excel_png" and a.exportFormatLabels == [t for _, t in FORMATS]
+    a.setExportFormat(ids.index("tif"))
+    assert a.exportFormat == "tif" and a.exportFormatIndex == ids.index("tif")
+    assert backend_with_result._cfg.export_format == "tif"
+
+
+def test_unknown_saved_format_falls_back(a, backend_with_result):
+    backend_with_result._cfg.export_format = "bmp"
+    assert a.exportFormat == "excel_png" and a.exportFormatIndex == 0
+
+
+def test_export_each_format(a, tmp_path):
+    from srim_studio.core.export_set import FORMATS
+    a.setPhi("1e16")
+    for i, (fmt, _t) in enumerate(FORMATS):
+        a.setExportFormat(i)
+        d = tmp_path / fmt
+        assert Path(a.exportTo(str(d / "r"))) == d
+        names = {p.name for p in d.iterdir()}
+        if fmt in ("excel_png", "excel"):
+            assert "r.xlsx" in names
+        if fmt == "csv":
+            assert names == {"r_VACANCY.csv", "r_RANGE.csv"}
+        if fmt in ("png", "jpeg", "tif"):
+            ext = {"png": "png", "jpeg": "jpg", "tif": "tif"}[fmt]
+            assert names == {f"r_paper.{ext}", f"r_slide.{ext}", "r_caption.txt"}
+
+
+def test_export_workbook_has_regions_pie_and_methods(a, tmp_path):
+    import openpyxl
+    from srim_studio.core.xlsx_export import SHEET_PIE, SHEET_REF
+    a.setPhi("1e16")
+    a.setExportFormat(1)       # Excel
+    a.exportTo(str(tmp_path / "w.xlsx"))
+    wb = openpyxl.load_workbook(tmp_path / "w.xlsx")
+    pie = _sheet_texts(wb[SHEET_PIE])
+    assert all(r["name"] in pie for r in a.regions) and "t/8.4" in pie
+    ref = _sheet_texts(wb[SHEET_REF])
+    assert "h ≤ t/5" in ref and "Kiener et al. 2012; Kareer et al. 2018" in ref and "Geng et al. (2024)" in ref
+
+
+def test_export_without_phi_writes_vacancy_figures(a, tmp_path):
+    a.setExportFormat(3)       # PNG
+    a.exportTo(str(tmp_path / "pick" / "v"))
+    assert {p.name for p in (tmp_path / "pick").iterdir()} == {"v_paper.png", "v_slide.png", "v_caption.txt"}
+    assert "per incident ion" in (tmp_path / "pick" / "v_caption.txt").read_text(encoding="utf-8")
+
+
+def test_export_permission_error(a, backend_with_result, qtbot, monkeypatch, tmp_path):
+    from srim_studio.core import export_set
+
+    def deny(*_a, **_k):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(export_set, "write", deny)
+    b = backend_with_result
+    _pick(monkeypatch, tmp_path / "x.xlsx")
+    with _wait_notice(b, qtbot, "書き出せませんでした"):
+        b.runCommand("result.export")
+    assert b.notice["tone"] == "danger"
+    assert a.exportTo(str(tmp_path / "y.xlsx")).startswith("書き出せませんでした")
+
+
+def test_excel_format_without_openpyxl(a, monkeypatch, tmp_path):
+    import sys
+    monkeypatch.setitem(sys.modules, "openpyxl", None)
+    a.setExportFormat(1)
+    assert "pipx inject srim-studio openpyxl" in a.exportTo(str(tmp_path / "e.xlsx"))
+    a.setExportFormat(3)
+    assert Path(a.exportTo(str(tmp_path / "p"))) == tmp_path and (tmp_path / "p_paper.png").is_file()
+
+
+def test_old_export_commands_removed(backend_with_result):
+    b = backend_with_result
+    b.select("result", b.results.ids()[0], "single")
+    shown = {i["id"]: i["text"] for g in b.commands("") for i in g["items"]}
+    assert shown.get("result.export") == "書き出す…"
+    assert not {"result.exportAnalysis", "result.exportExcel", "result.exportFigures"} & set(shown)
+
+
+def test_workbook_initial_inputs_follow_plan(a):
+    a.setPlanMode("time")
+    a.setPlan("time_s", "3600")
+    a.setPlan("current_uA", "0.5")
+    a.setPlan("charge", "2")
+    d = a._workbook_data()
+    i = d.inputs
+    assert (i.mode, i.time_s, i.phi, i.current_uA, i.charge, i.duty) == ("Time", 3600.0, None, 0.5, 2, 1.0)
+    assert i.weighting == "length" and i.range_from_um < i.range_to_um
+    assert len(d.bin_layer) == len(d.tables[0].data) and d.tables[0].name == "VACANCY.txt"
+    assert d.refs is not None and d.refs_text is None and ("SRIM", "SRIM-2013") in d.meta
+    a.setPhi("1e16")
+    a.setPlanMode("phi")
+    assert a._workbook_data().inputs.phi == 1e16 and a._workbook_data().inputs.mode == "Fluence"
+
+
+def test_workbook_indent_range_uses_hemisphere(a):
+    a.setPlanMode("dpa")
+    a.setPlanRegion("indent")
+    i = a._workbook_data().inputs
+    assert i.weighting == "hemisphere" and i.range_from_um == 0.0
+
+
+# ---- 最後の点検の直し（書き出すボタン）------------------------------------------
+def _confirm(monkeypatch, answer, seen):
+    from srim_studio.app import backend as bmod
+
+    def fake(title, text):
+        seen.append(text)
+        return answer
+    monkeypatch.setattr(bmod, "_dialog_confirm", fake)
+
+
+def test_export_asks_before_overwriting_companion_files(a, backend_with_result, qtbot, monkeypatch, tmp_path):
+    b = backend_with_result
+    pick = tmp_path / "pick"
+    pick.mkdir()
+    (pick / "mine_paper.png").write_bytes(b"old")
+    _pick(monkeypatch, pick / "mine.xlsx")
+    seen = []
+    _confirm(monkeypatch, False, seen)
+    assert b.runCommand("result.export") == ""
+    assert seen and "mine_paper.png" in seen[0] and not (pick / "mine.xlsx").exists()     # やめたら何も書かない
+    assert (pick / "mine_paper.png").read_bytes() == b"old"
+    _confirm(monkeypatch, True, seen)
+    with _wait_notice(b, qtbot, "書き出しました"):
+        b.runCommand("result.export")
+    assert (pick / "mine.xlsx").is_file() and (pick / "mine_paper.png").read_bytes() != b"old"
+
+
+def test_export_no_confirm_when_nothing_exists(a, backend_with_result, qtbot, monkeypatch, tmp_path):
+    b = backend_with_result
+    _pick(monkeypatch, tmp_path / "new" / "x.xlsx")          # 確認の窓は出ない（conftest で出たら失敗にしてある）
+    with _wait_notice(b, qtbot, "書き出しました"):
+        b.runCommand("result.export")
+    assert (tmp_path / "new" / "x.xlsx").is_file()
+
+
+def test_sheet4_names_the_fluence_used_for_means_and_old_values(a):
+    a.setPhi("1e16")
+    a.setPlanMode("time")
+    a.setPlan("time_s", "100")
+    a.setPlan("current_uA", "0.1")
+    rs = a._regions_sheet()
+    plan = {lbl: v for lbl, v, _u in rs["plan"]}
+    assert rs["regions_phi"] == pytest.approx(plan["Fluence Φ (plan)"])     # 時間から決めた Φ で平均している（アプリと同じ）
+    assert rs["regions_phi"] != 1e16
+    pie = {lbl: v for lbl, v, _u in rs["pie"]}
+    assert "Safe-side limit t/10" in pie and "Minimum indentation depth" in pie and "Pillar uniform height" in pie
+    assert "Pillar dpa ratio (max/min within height)" in pie
+
+
+def test_tutorial_no_longer_mentions_old_export():
+    from pathlib import Path
+    t = (Path(__file__).parents[1] / "srim_studio" / "tutorial" / "chapters.json").read_text(encoding="utf-8")
+    assert "分析を書き出す" not in t and "methods.txt に" not in t

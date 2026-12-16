@@ -57,7 +57,7 @@ pipx upgrade srim-studio
 pip install --upgrade git+https://github.com/taichi-miya/srim-studio
 ```
 
-版の番号が同じで更新されないときは、`pipx reinstall srim-studio`（pip なら `--force-reinstall --no-deps` を足す）で入れ直します。設定・作業・結果は消えません。
+版の番号が同じで更新されないときは、`pipx reinstall srim-studio`（pip なら `--force-reinstall` を足す）で入れ直します。設定・作業・結果は消えません。0.1.3 から Excel の書き出しに openpyxl を使うので、pip で `--no-deps` を付けて更新した人は付けずに入れ直してください。
 
 ## 起動と初回設定
 
@@ -148,7 +148,7 @@ SRIM の場所が決まっていないと、初めて開いたときに設定の
 
 左上で「分析」に切り替え、左の履歴でバッチを押すと結果がタブで開きます。`Ctrl` か `Shift` を押しながら押すと、比べる結果に足して重ね描きします。既存の SRIM の出力フォルダ（`VACANCY.txt` と `RANGE.txt` のあるもの）も「フォルダから結果を読み込む」で読めます（履歴の「取り込んだ結果」に並びます）。
 
-照射量 Φ [ions/cm²] を入れると、dpa と注入イオン濃度の図、深さの範囲ごとの平均、PIE の見込み、照射の計画が出ます（中身は下の「分析と照射実験の設計」）。中央の上の「分析を書き出す」で、CSV・図・きまりを書き出します（下の「結果フォルダの中身」）。右の欄の「複製して新しく作る」（`Ctrl+D`）で、同じ条件の新しいバッチを準備に作れます。
+照射量 Φ [ions/cm²] を入れると、dpa と注入イオン濃度の図、深さの範囲ごとの平均、PIE の見込み、照射の計画が出ます（中身は下の「分析と照射実験の設計」）。中央の上の「書き出す」で、横のプルダウンで選んだ形式で書き出します。押すと保存の窓が開き、場所と名前を決められます（形式は下の表）。Φ が空でも書き出せます。右の欄の「複製して新しく作る」（`Ctrl+D`）で、同じ条件の新しいバッチを準備に作れます。
 
 ### キー
 
@@ -203,7 +203,15 @@ TRIM.IN の 4 行目の番号（TRIM の見出しでは「1=No;2=Full;3=Sputt;4-
 | `methods.txt` | 論文の方法の節に貼る英文（計算が終わったときに書く） |
 | `references.txt`・`references.bib` | SRIM と、使った値（E_d・密度・結合エネルギー）の出典の一覧（BibTeX つき）。分析の「引用リストを書き出す」で、範囲の決め方の根拠も入れて書き直せます |
 | `ed_sources.txt` | 使った E_d と出典の一覧 |
-| `analysis_YYYYMMDD_HHMM/` | 「分析を書き出す」で作るフォルダ。`dpa_profile.csv`（深さごとの dpa と濃度）・`regions.csv`（範囲ごとの平均）・`analysis.json`（Φ・きまり・PIE・照射の計画の全部）・`analysis.png`・`methods.txt`（損傷層の端と押し込み深さの上限 2 本の英文と出典） |
+
+#### 「書き出す」の形式（保存の窓で決めた名前を `<名前>` とする）
+
+| 形式 | 書くファイル |
+|---|---|
+| Excel ＋ 画像（PNG）（既定） | `<名前>.xlsx` と、下の PNG の 2 枚 |
+| Excel | `<名前>.xlsx`：①合算データ（SRIM の表を丸めずに）②dpa 計算（青い欄が入力。式が生きていて、目標 dpa から照射時間を逆算できる）③引用文献（論文用の英文と文献の一覧）④範囲と PIE（範囲ごとの平均・押し込み深さの上限・ピラー・照射の計画・きまり） |
+| CSV（生データ） | merged の表ごとに `<名前>_VACANCY.csv`・`<名前>_RANGE.csv` など（1 行目は列の名前、2 行目は単位、値は丸めない） |
+| PNG・JPEG・TIF | 論文用（3.5 in・9 pt）`<名前>_paper.*` とスライド用（6.4×4.8 in・20 pt）`<名前>_slide.*`、300 dpi・黒一色・題なし。図の説明は `<名前>_caption.txt`。Φ があれば dpa と注入イオン、無ければ空孔数とイオン分布 |
 
 - 出力先の直下には、そのバッチの要約 `summary_YYYYMMDD_HHMM.csv` もできます。2 件以上を比べた図と表（「図と表を書き出す」）は、出力先の直下の `compare_YYYYMMDD_HHMM/` に書きます。
 - ディグレーダー付きの結果は `combined/`（合成。分析の対象）・`type_*/`（種類ごと）・`degrader.json`・`degrader_summary.csv` に分かれます。
@@ -338,7 +346,7 @@ $env:SRIM_STUDIO_SRIM_DIR = "<SRIM のフォルダ>"
 
 ## English summary
 
-**SRIM Studio** (`srim-studio`) is an unofficial front end for SRIM-2013; it is not affiliated with or endorsed by SRIM or J. F. Ziegler, and SRIM itself is not bundled. It is a Windows desktop tool (Python 3.11+, PySide6/Qt Quick, Japanese UI) that runs SRIM-2013's TRIM.exe as several independent runs with different random seeds, merges the outputs into SRIM-formatted files (ion-number-weighted depth profiles, pooled range moments, concatenated event files), and analyses dpa and implanted-ion concentration depth profiles for ion-irradiation experiments, including post-irradiation-testing estimates (nanoindentation depth limits t/5 and t/8.4, micropillars) and beam-time planning. It writes a ready-to-paste methods sentence (`methods.txt`) and a reference list (`references.txt`/`.bib`) with the sources of the displacement energies and other input values. A bundled material library, energy-degrader wheels and a hands-on tutorial with badges are included.
+**SRIM Studio** (`srim-studio`) is an unofficial front end for SRIM-2013; it is not affiliated with or endorsed by SRIM or J. F. Ziegler, and SRIM itself is not bundled. It is a Windows desktop tool (Python 3.11+, PySide6/Qt Quick, Japanese UI) that runs SRIM-2013's TRIM.exe as several independent runs with different random seeds, merges the outputs into SRIM-formatted files (ion-number-weighted depth profiles, pooled range moments, concatenated event files), and analyses dpa and implanted-ion concentration depth profiles for ion-irradiation experiments, including post-irradiation-testing estimates (nanoindentation depth limits t/5 and t/8.4, micropillars) and beam-time planning. It writes a ready-to-paste methods sentence (`methods.txt`) and a reference list (`references.txt`/`.bib`) with the sources of the displacement energies and other input values. The Analysis view has one Export button with a format menu (Excel + PNG by default; Excel, CSV raw data, PNG, JPEG or TIF) and a save dialog: the workbook holds the merged SRIM tables, a live dpa calculator whose formulas recompute when you change the beam current, fluence, time or averaging range, the reference list, and the region/PIE summary; the figures come in publication and slide sizes (black only, 300 dpi, no titles). Exporting works before a fluence is set. A bundled material library, energy-degrader wheels and a hands-on tutorial with badges are included.
 
 The UI has two modes: Setup (1 material → 2 beam → 3 calculation → 4 sequence) and Analysis, with the run history on the left. The parallel count per batch is either automatic (the count with the shortest predicted time on this PC, from throughput measured during the estimate step) or manual (exactly that count).
 

@@ -106,7 +106,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.an.title
                         role: "heading"
-                        maxWidth: content.width - 360
+                        maxWidth: content.width - exportRow.width - 220
                     }
                     Tag {
                         objectName: "analysis.calcLabel"
@@ -114,14 +114,30 @@ Item {
                         text: root.hd.calcLabel !== undefined ? root.hd.calcLabel : ""
                     }
                 }
-                AppButton {
-                    objectName: "analysis.export"
+                // 「書き出す」＋形式のプルダウン。押すと保存の窓で場所と名前を決める（Φ が無くても書ける）
+                Row {
+                    id: exportRow
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    kind: "primary"
-                    text: "分析を書き出す"
-                    enabled: root.hasPhi
-                    onClicked: backend.runCommand("result.exportAnalysis")
+                    spacing: Theme.space2
+                    AppButton {
+                        objectName: "analysis.export"
+                        anchors.verticalCenter: parent.verticalCenter
+                        kind: "primary"
+                        text: "書き出す"
+                        enabled: root.an.valid
+                        onClicked: backend.runCommand("result.export")
+                    }
+                    Dropdown {
+                        objectName: "analysis.exportFormat"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 176
+                        enabled: root.an.valid
+                        model: root.an.exportFormatLabels
+                        currentIndex: root.an.exportFormatIndex
+                        Accessible.name: "書き出す形式"
+                        onActivated: (i) => root.an.setExportFormat(i)
+                    }
                 }
             }
 

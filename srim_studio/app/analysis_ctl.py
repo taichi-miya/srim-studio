@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import copy
 import csv
-import json
 import math
 from dataclasses import asdict, replace
 from datetime import datetime
@@ -15,15 +14,18 @@ from pathlib import Path
 import numpy as np
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from srim_studio.core import outputs
+from srim_studio.core import export_set, figures, outputs
 from srim_studio.core.analysis import (KIND_JA, Profile, Region, auto_regions, default_regions, dpa, dpa_per_fluence,
-                                       implanted, indentation, load_rules, make_profile, new_custom_region, nice_ticks,
+                                       implanted, indentation, layer_index, load_rules, make_profile,
+                                       new_custom_region, nice_ticks,
                                        pie_methods_text, pillar, region_stats, serialize_overrides, short_cite,
                                        validate_rule, with_overrides)
 from srim_studio.core.degrader import result_duty
 from srim_studio.core.experiment import Plan, plan_errors, plan_outputs, parse_quantity
-from srim_studio.core.cautions import dpa_caution_en, dpa_caution_ja
+from srim_studio.core.cautions import dpa_caution_ja
 from srim_studio.core.flow import HIGHLIGHT, calc_flow, sci_parts
+from srim_studio.core.rawtables import read_raw_tables
+from srim_studio.core.xlsx_export import LayerRow, PlanInputs, WorkbookData, safe_name
 
 from .commands import Command
 
@@ -95,6 +97,14 @@ def unique_dir(parent: Path, stem: str) -> Path:
             return d
         except FileExistsError:
             n += 1
+
+
+def _app_version() -> str:
+    try:
+        from importlib.metadata import version
+        return version("srim-studio")
+    except Exception:  # noqa: BLE001
+        return "unknown"
 
 
 def _stamp() -> str:
@@ -370,93 +380,20 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
 
 
 # ---- 書き出し（Qt を触らない。別スレッドでも動く）----------------------------
-def _png_style(ax):
-    ax.grid(False)
-    ax.tick_params(direction="out", colors="black")
-    for s in ax.spines.values():
-        s.set_color("black")
-    ax.xaxis.label.set_color("black")
-    ax.yaxis.label.set_color("black")
+def _finite(v):
+    """数なら float、nan・無限大・None なら None（Excel の 4 枚目に nan を書かない）。"""
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
-def _save_fig(fig, path: Path) -> None:
-    """tight_layout と保存（数式の解析）は outputs.PLOT_LOCK の中で（Runner のスレッドと重ならないように）。"""
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
-    FigureCanvasAgg(fig)
-    with outputs.PLOT_LOCK:
-        fig.tight_layout()
-        fig.savefig(path)
-
-
-PNG_FONTS = ["DejaVu Sans", "Yu Gothic", "Meiryo", "MS Gothic"]   # 題に日本語の材料名が入っても豆腐にしない
-
-
-def _phi_math(phi: float) -> str:
-    m, e = f"{phi:.2e}".split("e")
-    return rf"$%s\times10^{{%d}}$ ions/cm$^2$" % (m, int(e))
-
-
-def write_analysis(parent: Path, snap: dict) -> Path:
-    from matplotlib.figure import Figure
-    d = unique_dir(parent, f"analysis_{_stamp()}")
-    p, phi = snap["p"], snap["phi"]
-    with open(d / "dpa_profile.csv", "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["depth_lo_um", "depth_hi_um", "dpa", "implanted_atoms_cm3", "implanted_at_pct"])
-        for i in range(len(p.lo_um)):
-            w.writerow([_num(p.lo_um[i]), _num(p.hi_um[i]), _num(snap["d"][i]), _num(snap["c"][i]),
-                        _num(snap["at"][i])])
-    reg_rows = []
-    with open(d / "regions.csv", "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["name", "kind", "from_um", "to_um", "mean_dpa", "mean_at_pct", "representative"])
-        for x in snap["regions"]:
-            w.writerow([x["name"], x["kind"], _num(x["from_um"]), _num(x["to_um"]), _num(x["mean_dpa"]),
-                        _num(x["mean_at_pct"]), "yes" if x["representative"] else "no"])
-            reg_rows.append(x)
-    (d / "analysis.json").write_text(json.dumps(json_safe(snap["json"]), ensure_ascii=False, indent=1),
-                                     encoding="utf-8")
-    if snap.get("methods"):   # 押し込み深さの上限 2 本の英文と出典（結果の methods.txt は計算のときのもので、ここでは触らない）
-        (d / "methods.txt").write_text(snap["methods"] + "\n", encoding="utf-8")
-    centre = (p.lo_um + p.hi_um) / 2
-    fig = Figure(figsize=(6, 6.5), dpi=150)
-    top, bot = fig.subplots(2, 1, sharex=True)
-    top.plot(centre, snap["d"], color="black", linestyle="-")
-    top.set_ylabel("Damage [dpa]")
-    bot.plot(centre, snap["at"], color="black", linestyle="-")
-    bot.set_ylabel("Implanted ion [at.%]")
-    bot.set_xlabel("Depth [µm]")
-    rep = next((x for x in snap["regions"] if x["representative"]), None)
-    for ax in (top, bot):
-        _png_style(ax)
-        if rep is not None:
-            for e in (rep["from_um"], rep["to_um"]):
-                ax.axvline(e, color="black", linestyle=":", linewidth=0.8)
-        ax.set_ylim(bottom=0)
-    top.set_title(f"{snap['title']}\ndpa: {snap['calc_label']},  \u03a6 = {_phi_math(phi)}", fontsize=10,
-                  color="black", fontfamily=PNG_FONTS)
-    _save_fig(fig, d / "analysis.png")
-    return d
+def _phi_text(phi: float) -> str:
+    return f"{phi:.2e} ions/cm2"
 
 
 def write_compare(parent: Path, snap: dict) -> Path:
-    from matplotlib.figure import Figure
     d = unique_dir(parent, f"compare_{_stamp()}")
-    fig = Figure(figsize=(6.5, 4.5), dpi=150)
-    ax = fig.subplots()
-    styles = ["-", "--", "-.", ":"]
-    for i, s in enumerate(snap["series"]):
-        ax.plot(s["x"], s["y"], color="black", linestyle=styles[i % 4], linewidth=1.6 if s["accent"] else 1.0)
-        k = int(np.argmax(s["y"]))
-        ax.annotate(s["label"], (s["x"][k], s["y"][k]), textcoords="offset points", xytext=(5, 4 + 9 * i),
-                    fontsize=8, color="black", fontfamily=PNG_FONTS)
-    ax.set_xlabel("Depth [µm]")
-    ax.set_ylabel(snap["ylabel"])
-    ax.set_xlim(0, snap["xMax"])
-    ax.set_ylim(0, snap["yMax"])
-    _png_style(ax)
-    ax.set_title(snap["png_title"], fontsize=10, color="black", fontfamily=PNG_FONTS)
-    _save_fig(fig, d / "compare.png")
+    fig = figures.draw_compare(snap["series"], snap["ylabel"], snap["xMax"], snap["yMax"], "paper")
+    figures.save(fig, d / "compare.png", "paper")
+    figures.add_caption(d, "compare.png", snap["png_title"])
     with open(d / "compare.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["quantity", "unit", *[s["label"] for s in snap["series"]]])
@@ -833,58 +770,177 @@ class ResultAnalysis(QObject):
         return self._edit("照射の計画の決め方を変更", mutate)
 
     # ---- 書き出し ----
-    def _export_job(self):
-        """(書き出す関数, 理由)。関数は素のデータだけを持つので、別スレッドで走らせてよい。"""
-        if not self._valid:
-            return None, "結果を 1 件だけ選んでください"
-        raw = self._v["_raw"]
-        if not raw["phi"]:
-            return None, NO_PHI
-        r = self._b._results[self._rid]
-        rules, rep = raw["rules"], raw["rep"]
-        regs = []
+    # ---- 書き出す（形式のプルダウン＋保存の窓。Φ が無くても書ける）----
+    def _plan_region(self, raw) -> Region | None:
+        """照射計画の範囲（build_view と同じ：目標 dpa のときは選んだ範囲、ほかは代表）。"""
+        pl = raw["plan"]
+        reg = next((x for x in raw["regions"] if x.id == pl.get("region")), None) if pl["mode"] == "dpa" else None
+        return reg or raw["rep"]
+
+    def _regions_sheet(self) -> dict:
+        """Excel の 4 枚目：範囲ごとの平均・PIE・照射の計画・解析のきまり（アプリが計算した値）。"""
+        raw, v = self._v["_raw"], self._v
+        rep = raw["rep"]
+        regions = []
         for x in raw["regions"]:
-            s = raw["stats"][x.id]
-            regs.append({"id": x.id, "name": x.name, "kind": x.kind, "from_um": float(x.from_um),
-                         "to_um": float(x.to_um), "manual": x.manual, "mean_dpa": s["dpa"], "mean_at_pct": s["at_pct"],
-                         "representative": rep is not None and x.id == rep.id})
-        v = self._v
-        js = {"result": r.title, "calc_method": v["header"]["calcLabel"],
-              **({"dpa_caution": dpa_caution_en(r.inp.calc)} if dpa_caution_en(r.inp.calc) else {}), "phi": raw["phi"],
-              "phi_text": self._state["phi_text"], "at_pct_basis": "母材の原子に対する at.%",
-              "representative": rep.name if rep else None,
-              "representative_dpa": raw["stats"][rep.id]["dpa"] if rep else None,
-              "peak_dpa": float(raw["d"].max()), "peak_depth_um": v["header"]["peakDepthUm"],
-              "damage_end_um": v["header"]["damageEndUm"], "truncated": v["header"]["truncated"],
-              "plateau_note": v["header"]["plateauNote"],
-              "regions": regs,
-              "rules": [{"key": k, "label": q.label_ja, "value": q.value, "unit": q.unit, "source": q.source,
-                         "provisional": q.provisional} for k, q in rules.items()],
-              "indentation": v["indent"], "pillar": v["pillar"],
-              "plan": dict(raw["plan"]),
-              "plan_outputs": {"phi": raw["plan_out"]["phi"], "flux": raw["plan_out"]["flux"],
-                               "time_s": raw["plan_out"]["time_s"], "dpa_rate": raw["plan_out"]["dpa_rate"],
-                               "power_W_cm2": raw["plan_out"]["power_W_cm2"], "power_ok": raw["plan_out"]["power_ok"]}}
+            s = raw["stats"].get(x.id)
+            regions.append({"name": x.name, "kind": KIND_JA.get(x.kind, x.kind), "from_um": float(x.from_um),
+                            "to_um": float(x.to_um), "mean_dpa": _finite(s["dpa"]) if s else None,
+                            "mean_at_pct": _finite(s["at_pct"]) if s else None,
+                            "representative": rep is not None and x.id == rep.id})
+        pie = []
         t = v["header"]["damageEndUm"]
+        if t is not None:
+            pie.append(("Damage layer end t", float(t), "µm"))
+        ind, pil = v["indent"] or {}, v["pillar"] or {}
+        if v["header"].get("truncated"):
+            pie.append(("Note", "the target is thinner than the ion range (profile truncated)", ""))
+        if v["header"].get("plateauNote"):
+            pie.append(("Plateau note", v["header"]["plateauNote"], ""))
+        ind, pil = v["indent"] or {}, v["pillar"] or {}
+        if ind:
+            pie.append(("Plastic zone (indent band end)", float(ind["plasticUm"]), "µm"))
+            pie += [(f"Indentation limit {lim['expr']}", float(lim["um"]), "µm") for lim in ind["limits"]]
+            pie += [("Safe-side limit t/10", float(ind["safeNm"]) / 1000, "µm"),
+                    ("Minimum indentation depth", float(ind["minNm"]) / 1000, "µm")]
+        if pil:
+            ratio = pil["dpaRatio"] if pil["dpaRatio"] is not None else ("∞" if pil["dpaRatioText"] == "無限大" else None)
+            pie += [("Pillar height", pil["heightUm"], "µm"), ("Pillar diameter", pil["diameterUm"], "µm"),
+                    ("Pillar dpa ratio (max/min within height)", ratio, ""),
+                    ("Pillar uniform height", pil["uniformHeightUm"], "µm")]
+            pie += [("Pillar warning", w, "") for w in pil.get("warnings", [])]
+        out = raw["plan_out"]
+        plan = [("Calculation mode", v["header"]["calcLabel"], ""),
+                ("Fluence Φ (plan)", _finite(out["phi"] if out["phi"] is not None else raw["phi"]), "ions/cm²"),
+                ("Flux φ (beam on)", _finite(out["flux"]), "ions/(cm²·s)"),
+                ("Irradiation time", _finite(out["time_s"]), "s"),
+                ("dpa rate", _finite(out["dpa_rate"]), "dpa/s"),
+                ("Beam power density", _finite(out["power_W_cm2"]), "W/cm²")]
+        rules = [(q.label_ja, q.value, q.unit, q.source, q.provisional) for q in raw["rules"].values()]
+        return {"regions": regions, "regions_phi": _finite(raw["phi"]), "pie": pie, "plan": plan, "rules": rules}
+
+    def _methods_extra(self) -> str:
+        """3 枚目の論文用の文の箱に足す段落：損傷層の端と押し込み深さの上限 2 本の英文と出典。"""
+        raw, v = self._v["_raw"], self._v
+        t = v["header"]["damageEndUm"]
+        if t is None:
+            return ""
         ind_r = next((x for x in raw["regions"] if x.kind == "indent"), None)
         limit = float(ind_r.to_um) if ind_r is not None and ind_r.manual else None
-        methods = pie_methods_text(t, rules, limit) if t is not None else ""
-        if dpa_caution_en(r.inp.calc):
-            methods = "\n\n".join(x for x in (methods, dpa_caution_en(r.inp.calc)) if x)
-        snap = {"p": raw["p"], "phi": raw["phi"], "d": raw["d"], "c": raw["c"], "at": raw["at"], "regions": regs,
-                "json": js, "title": r.title, "calc_label": v["header"]["calcLabel"], "methods": methods}
-        parent = Path(r.path)
-        return (lambda: write_analysis(parent, snap)), ""
+        return pie_methods_text(t, raw["rules"], limit)
 
-    @Slot(result=str)
-    def exportAnalysis(self) -> str:
-        job, reason = self._export_job()
+    def _workbook_data(self) -> WorkbookData | None:
+        if not self._valid:
+            return None
+        r = self._b._results[self._rid]
+        raw, v = self._v["_raw"], self._v
+        p, pl = raw["p"], raw["plan"]
+        merged = Path(r.path) / "merged"
+        layers = r.inp.layers
+        elements = [a.symbol for la in layers for a in la.atoms]     # SRIM は層ごとに別の列（同じ元素でもまとめない）
+        reg = self._plan_region(raw)
+        if reg is not None:
+            a, b_ = float(reg.from_um), float(reg.to_um)
+            hemi = reg.kind == "indent" and raw["rules"]["plastic_mean_method"].value == "hemisphere"
+        else:
+            a, b_, hemi = 0.0, float(p.hi_um[-1]), False
+        mode = {"phi": "Fluence", "time": "Time", "dpa": "Target dpa"}.get(pl["mode"], "Target dpa")
+        inputs = PlanInputs(mode, pl["current_uA"], pl["charge"], pl["area_cm2"],
+                            pl["time_s"] if mode == "Time" else None,
+                            self._state["phi"] if mode == "Fluence" else None,
+                            float(result_duty(r.path)), a, b_, "hemisphere" if hemi else "length", pl["target_dpa"])
+        rows = [LayerRow(la.name, la.width_A / 1e4, la.density,
+                         sum(x.stoich * x.mass for x in la.atoms) / sum(x.stoich for x in la.atoms),
+                         " : ".join(f"{x.symbol} {x.stoich:g}" for x in la.atoms)) for la in layers]
+        meta = [("Ion", f"{r.inp.beam.symbol} {r.inp.beam.energy_keV:g} keV"),
+                ("Target", " / ".join(f"{la.name} {la.width_A / 1e4:.3f} µm" for la in layers)),
+                ("Ions", f"{r.inp.n_ions}"), ("Damage", v["header"]["calcLabel"]),
+                ("SRIM", "SRIM-2013"), ("SRIM Studio", _app_version())]
+        refs, refs_text = self._b._references_for(r)
+        return WorkbookData(r.title, meta, read_raw_tables(merged if merged.is_dir() else Path(r.path), elements),
+                            rows, (layer_index(p.lo_um, p.hi_um, layers) + 1).tolist(), inputs,
+                            dpa_caution_ja(r.inp.calc), r.methods or "", refs, refs_text, _app_version(),
+                            regions_sheet=self._regions_sheet(), methods_extra=self._methods_extra())
+
+    def _figure_data(self):
+        if not self._valid:
+            return None
+        r = self._b._results[self._rid]
+        raw = self._v["_raw"]
+        p, phi = raw["p"], raw["phi"]
+        what = f"{r.title}; {self._v['header']['calcLabel']}"
+        return figures.FigureData((p.lo_um + p.hi_um) / 2, p.vac, p.ion, raw["d"] if phi else None,
+                                  raw["at"] if phi else None,
+                                  f"{what}; fluence = {_phi_text(phi)}" if phi else f"{what}; per incident ion")
+
+    def _get_export_format(self) -> str:
+        f = getattr(self._b._cfg, "export_format", export_set.DEFAULT)
+        return f if f in dict(export_set.FORMATS) else export_set.DEFAULT
+
+    exportFormat = Property(str, _get_export_format, notify=changed)
+    exportFormatLabels = Property("QVariantList", lambda s: [t for _, t in export_set.FORMATS], constant=True)
+    exportFormatIndex = Property(int, lambda s: [f for f, _ in export_set.FORMATS].index(s._get_export_format()),
+                                 notify=changed)
+
+    @Slot(int)
+    def setExportFormat(self, i: int) -> None:
+        ids = [f for f, _ in export_set.FORMATS]
+        if 0 <= i < len(ids) and ids[i] != self._get_export_format():
+            self._b._cfg.export_format = ids[i]
+            self._b._save_config()
+            self.changed.emit()
+
+    def _export_parts(self):
+        """書き出す中身（形式・WorkbookData・FigureData・表）を、保存の窓を開く前に固める
+        （窓が開いている間に選択や Φ が変わっても、窓の名前と中身が別の結果にならない）。"""
+        if not self._valid:
+            return None
+        fmt = self._get_export_format()
+        book = self._workbook_data() if fmt in ("excel_png", "excel") else None
+        fig = self._figure_data() if fmt not in ("csv", "excel") else None
+        tables = book.tables if book is not None else []
+        if fmt == "csv":
+            r = self._b._results[self._rid]
+            merged = Path(r.path) / "merged"
+            tables = read_raw_tables(merged if merged.is_dir() else Path(r.path),
+                                     [a.symbol for la in r.inp.layers for a in la.atoms])
+        return fmt, book, fig, tables
+
+    @staticmethod
+    def _job(parts, path: str):
+        fmt, book, fig, tables = parts
+        stem = export_set.stem_of(path)
+
+        def run():
+            out = export_set.write(fmt, stem, book, fig, tables)
+            return out[0] if out else stem.parent
+        return run
+
+    @staticmethod
+    def overwrites(parts, path: str) -> list[Path]:
+        """窓が確かめた名前のほかに、上書きになる既存のファイル。"""
+        fmt, _book, fig, tables = parts
+        planned = export_set.planned_files(fmt, export_set.stem_of(path), [t.name for t in tables], fig is not None)
+        return [p for p in planned if p.exists() and p != Path(path)]
+
+    def _export_job_to(self, path: str):
+        """(書き出す関数, 理由)。関数は素のデータだけを持つので、別スレッドで走らせてよい。返すのは最初のファイル。"""
+        parts = self._export_parts()
+        if parts is None:
+            return None, "結果を 1 件だけ選んでください"
+        return self._job(parts, path), ""
+
+    @Slot(str, result=str)
+    def exportTo(self, path: str) -> str:
+        """その場で書く（テスト・スクリプト用。上書きの確認はしない）。書いたフォルダか、日本語の理由を返す。"""
+        job, reason = self._export_job_to(path)
         if job is None:
             return reason
         try:
-            return str(job())
+            job()
         except Exception as e:  # noqa: BLE001  QML へは日本語の理由で返す
-            return f"書き出せませんでした（{getattr(e, 'strerror', None) or e.__class__.__name__}）"
+            return f"書き出せませんでした（{getattr(e, 'strerror', None) or e}）"
+        return str(export_set.stem_of(path).parent)
 
 
 # ---- 2 件以上の比較 ------------------------------------------------------
@@ -1013,7 +1069,8 @@ def _export_async(b, job, reason: str, done_text: str) -> str:
         return reason
 
     def done(path):
-        b._notify_ok(f"{done_text}（{Path(path).name}）", "success", "フォルダを開く", str(path))
+        folder = Path(path) if Path(path).is_dir() else Path(path).parent     # ファイルを書いたときは、その親を開く
+        b._notify_ok(f"{done_text}（{Path(path).name}）", "success", "フォルダを開く", str(folder))
 
     def failed(e):
         b._notify(f"書き出せませんでした（{getattr(e, 'strerror', None) or e}）", "danger")
@@ -1029,8 +1086,20 @@ def register_commands(b) -> None:
     any_result = lambda s: s._kind == "result" and bool(s._sel_ids())  # noqa: E731
 
     def run_export() -> str:
-        job, reason = b._analysis._export_job()
-        return _export_async(b, job, reason, "分析を書き出しました")
+        a = b._analysis
+        if not a.valid:
+            return "結果を 1 件だけ選んでください"
+        r = b._results[a._rid]
+        parts = a._export_parts()                  # 窓を開く前に中身を固める
+        path = b._ask_save("書き出す", export_set.dialog_filter(parts[0]), str(Path(r.path) / safe_name(r.title)))
+        if not path:
+            return ""          # キャンセル
+        more = a.overwrites(parts, path)           # 窓が聞いたのは選んだ名前だけ。一緒に書くファイルの上書きはここで聞く
+        if more:
+            names = more[0].name + (f" ほか {len(more) - 1} 件" if len(more) > 1 else "")
+            if not b._ask_confirm("上書きの確認", f"{names}を上書きします。よろしいですか？"):
+                return ""
+        return _export_async(b, a._job(parts, path), "", "書き出しました")
 
     def show_compare() -> str:
         b.currentKind = "result"          # 結果を 2 件以上選んでいれば、中央が重ね描きになる（何も書き出さない）
@@ -1051,7 +1120,8 @@ def register_commands(b) -> None:
     def open_folder() -> str:
         return b.openFolder(str(b._results[b._sel_ids()[-1]].path))
 
-    R(Command("result.exportAnalysis", "分析を書き出す", "selection", hint="結果の dpa と濃度の CSV・図・きまり"), one, run_export)
+    R(Command("result.export", "書き出す…", "selection", hint="Excel・CSV・PNG・JPEG・TIF（形式は分析画面のプルダウン）"),
+      one, run_export)
     R(Command("result.compare", "選んだ結果を重ねて比べる", "selection", hint="結果の重ね描きを見る"), picked, show_compare,
       label=lambda s: f"選んだ {sum(1 for i in s._sel['result'] if s._exists('result', i))} 件を重ねて比べる")
     R(Command("result.exportCompare", "比べた図と表を書き出す", "selection", hint="結果の比較の PNG・CSV"), many,

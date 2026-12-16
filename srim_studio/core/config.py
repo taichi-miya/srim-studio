@@ -69,6 +69,7 @@ class Config:
     power_warn_W_cm2: float | None = None
     # 引用リストのソフトウェアの行（R37）。URL は公開時に確かめる（TODO: confirm at publication）
     software_credit: str = "SRIM Studio, https://github.com/taichi-miya/srim-studio"
+    export_format: str = "excel_png"   # 分析の「書き出す」で最後に選んだ形式（core/export_set.FORMATS の id）
 
 
 def load_config() -> Config:
@@ -79,7 +80,7 @@ def load_config() -> Config:
     if not isinstance(data, dict):
         return Config()
     kinds = {"srim_dir": str, "work_dir": str, "out_dir": str, "workers": int, "ed_policy": str, "theme": str, "palette": str,
-             "left_collapsed": bool, "left_pane_width": int, "right_pane_width": int, "no_draw": bool, "motion": str, "srim_usage_tol_at_pct": (int, float), "software_credit": str,
+             "left_collapsed": bool, "left_pane_width": int, "right_pane_width": int, "no_draw": bool, "motion": str, "srim_usage_tol_at_pct": (int, float), "software_credit": str, "export_format": str,
              "ed_trace_max_at_pct": (int, float), "power_warn_W_cm2": (int, float)}
     kw = {k: v for k, v in data.items()
           if k in kinds and isinstance(v, kinds[k]) and (kinds[k] is bool or not isinstance(v, bool))}

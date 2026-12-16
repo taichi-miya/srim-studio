@@ -120,12 +120,17 @@ class Profile:
     n: np.ndarray      # [atoms/cm³]
 
 
+def layer_index(lo_um, hi_um, layers: list[Layer]) -> np.ndarray:
+    """ビンごとの層の番号（0 始まり）。ビンの中心が層の境界のどちら側にあるかで決める。"""
+    centre = (np.asarray(lo_um, dtype=float) + np.asarray(hi_um, dtype=float)) / 2
+    edges = np.cumsum([la.width_A for la in layers]) / 1e4
+    return np.minimum(np.searchsorted(edges, centre, side="right"), len(layers) - 1)
+
+
 def make_profile(depth_um, vac_per_A_ion, ion_dist, layers: list[Layer]) -> Profile:
     hi = np.asarray(depth_um, dtype=float)
     lo = np.concatenate(([0.0], hi[:-1]))
-    centre = (lo + hi) / 2
-    edges = np.cumsum([la.width_A for la in layers]) / 1e4
-    idx = np.minimum(np.searchsorted(edges, centre, side="right"), len(layers) - 1)
+    idx = layer_index(lo, hi, layers)
     dens = np.array([atomic_density(la.density, la.atoms) for la in layers])
     return Profile(lo, hi, np.asarray(vac_per_A_ion, dtype=float), np.asarray(ion_dist, dtype=float), dens[idx])
 
