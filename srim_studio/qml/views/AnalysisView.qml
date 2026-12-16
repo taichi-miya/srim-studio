@@ -106,9 +106,11 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.an.title
                         role: "heading"
-                        maxWidth: content.width - exportRow.width - 220
+                        // 題は、計算モードの札と書き出しの列を除いた幅まで（間はそれぞれ space3・space4）
+                        maxWidth: Math.max(120, content.width - exportRow.width - calcTag.width - Theme.space3 - Theme.space4)
                     }
                     Tag {
+                        id: calcTag
                         objectName: "analysis.calcLabel"
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.hd.calcLabel !== undefined ? root.hd.calcLabel : ""
