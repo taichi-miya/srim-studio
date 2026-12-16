@@ -18,6 +18,8 @@ SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回し�
 - 論文の方法の節に貼る英文（`methods.txt`）と、使った値の出典の一覧（`references.txt`・`references.bib`）を、結果フォルダに書き出します。
 - はじめての人向けに、本物の画面で 1 本の計算を通すチュートリアル（認定バッジつき）があります。
 
+> **SRIM の使い方を日本語で学ぶなら**：Web 教科書「[はじめての照射損傷](https://taichi-miya.github.io/radiation-damage-basics/)」の第Ⅱ部「[SRIM/TRIM 日本語マニュアル](https://taichi-miya.github.io/radiation-damage-basics/srim/00-install/)」に、インストール・入力の決め方・計算モードの選び方・dpa の計算方法をまとめています。
+
 ![見積もりの窓](docs/images/estimate.png)
 
 ## 必要なもの
