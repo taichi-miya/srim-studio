@@ -1046,7 +1046,7 @@ class Runner:
                     times.update({(k, n): t2[(k, n)] for n in TRIAL_IONS})
                 elif k in f2:
                     failures[k] = f2[k]
-        # 描画を止めると本数に比例して伸びるので、物理コア数まで安く試す（R30）。PowerShell を呼ぶのでロックの外で
+        # 描画を止めると本数に比例して伸びるので、物理コア数まで安く試す（R30）
         lad = nodraw.ladder(physical_cores()) if self._nd else None
         with self._lock:
             for k in todo:

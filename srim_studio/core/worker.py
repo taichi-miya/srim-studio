@@ -56,7 +56,7 @@ def verify_microsoft_signature(exe: Path) -> bool:
           '"$($s.Status)|$($s.SignerCertificate.Subject)"')
     out = subprocess.run([powershell_exe(), "-NoProfile", "-Command", ps], capture_output=True, text=True,
                          env=powershell_env(SRIM_STUDIO_EXE=str(exe)), creationflags=NO_WINDOW,
-                         timeout=60).stdout.strip()
+                         timeout=180).stdout.strip()
     status, _, subject = out.partition("|")
     return status == "Valid" and "O=Microsoft Corporation" in subject
 

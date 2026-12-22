@@ -78,3 +78,30 @@ def test_check_srim_dir_missing_setup(tmp_path):
 def test_cores():
     assert logical_cores() >= 1
     assert 1 <= physical_cores() <= logical_cores()
+
+
+def _core_records(*sizes):
+    """GetLogicalProcessorInformationEx の戻り（1 コア 1 件。先頭に種類 0 と自分の長さ）。"""
+    import struct
+    return b"".join(struct.pack("<II", 0, s) + b"\0" * (s - 8) for s in sizes)
+
+
+def test_count_core_records():
+    assert plat.count_core_records(_core_records(48, 48, 48)) == 3
+    assert plat.count_core_records(_core_records(48, 64)) == 2     # 長さは件ごとに違ってよい
+    assert plat.count_core_records(b"") == 0
+    assert plat.count_core_records(_core_records(48) + b"\0" * 8) == 1   # 長さ 0 で止まる（無限に回らない）
+
+
+@pytest.mark.parametrize("api, logical, want", [(10, 10, 10), (8, 16, 8), (16, 4, 4), (None, 8, 4), (0, 8, 4)])
+def test_physical_cores_from_api(monkeypatch, api, logical, want):
+    """物理コア数は PowerShell に聞かない（遅い PC では 30 秒を超え、論理の半分に落ちていた。ARM の仮想環境、2026-12-22）。
+    Mac の仮想環境（1 コア 1 スレッド）では論理と同じ数になる。"""
+    monkeypatch.setattr(plat, "_core_records", lambda: None if api is None else _core_records(*[48] * api))
+    monkeypatch.setattr(plat, "logical_cores", lambda: logical)
+    monkeypatch.setattr("subprocess.run", lambda *a, **k: pytest.fail("PowerShell を呼んだ"))
+    plat.physical_cores.cache_clear()
+    try:
+        assert plat.physical_cores() == want
+    finally:
+        plat.physical_cores.cache_clear()

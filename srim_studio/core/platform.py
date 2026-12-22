@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
@@ -93,17 +92,38 @@ def logical_cores() -> int:
     return os.cpu_count() or 1
 
 
+def count_core_records(buf: bytes) -> int:
+    """GetLogicalProcessorInformationEx（RelationProcessorCore）の戻りの件数＝物理コア数。1 件の長さは先頭 +4。"""
+    n = pos = 0
+    while pos + 8 <= len(buf):
+        size = int.from_bytes(buf[pos + 4:pos + 8], "little")
+        if size == 0:
+            break
+        n, pos = n + 1, pos + size
+    return n
+
+
+def _core_records() -> bytes | None:
+    """この PC の物理コアの一覧（生のバイト列）。取れなければ None。"""
+    import ctypes
+    from ctypes import wintypes
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        fn = k32.GetLogicalProcessorInformationEx
+        fn.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD)]
+        fn.restype = wintypes.BOOL
+        need = wintypes.DWORD(0)
+        fn(0, None, ctypes.byref(need))          # 0 = RelationProcessorCore。まず長さを聞く
+        buf = ctypes.create_string_buffer(need.value)
+        if not need.value or not fn(0, buf, ctypes.byref(need)):
+            return None
+        return buf.raw[:need.value]
+    except (OSError, AttributeError):
+        return None
+
+
 @lru_cache(maxsize=1)
 def physical_cores() -> int:
-    try:
-        out = subprocess.run(
-            [powershell_exe(), "-NoProfile", "-Command",
-             "(Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfCores -Sum).Sum"],
-            capture_output=True, text=True, timeout=30, env=powershell_env(),
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
-        n = int(out)
-        if n >= 1:
-            return min(n, logical_cores())
-    except (OSError, ValueError, subprocess.SubprocessError):
-        pass
-    return max(1, logical_cores() // 2)
+    """物理コア数。取れなければ論理の半分（SMT とみなす）。PowerShell には聞かない（ARM の仮想環境で 23〜41 秒かかった）。"""
+    n = count_core_records(_core_records() or b"")
+    return min(n, logical_cores()) if n >= 1 else max(1, logical_cores() // 2)

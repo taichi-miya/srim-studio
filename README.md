@@ -24,7 +24,7 @@ SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回し�
 
 ## 必要なもの
 
-- Windows 10 / 11（それ以外の OS では動きません）
+- Windows 10 / 11（それ以外の OS では動きません。Mac では、仮想環境に Windows 11 を入れて使います：[Mac で使う](docs/mac.md)）
 - Python 3.11 以上
 - Git for Windows（GitHub から直接入れるため）
 - SRIM-2013（<http://www.srim.org/> から入手）。配布物を **`SRIM-Setup` フォルダごと** 展開しておきます。
