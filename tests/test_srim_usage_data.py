@@ -9,7 +9,7 @@ import pytest
 from srim_studio.core.citeformat import format_citation
 from srim_studio.core.ed import load_db, recommend
 from srim_studio.core.ed.model import DATA_DIR
-from srim_studio.core.ed.srim_usage import (first_eligible, load_srim_usage, match_usage,
+from srim_studio.core.ed.srim_usage import (first_eligible, load_srim_usage, match_usage, status_text,
                                             tier_eligible, usage_ed_records)
 
 RAW = json.loads((DATA_DIR / "srim_usage.json").read_text(encoding="utf-8"))
@@ -43,7 +43,7 @@ def test_missing_values_stay_empty_with_status(db):
     usages = db[2]
     for u in usages:
         if u.density is None:
-            assert u.status.get("density") in ("記載なし", "未確認")
+            assert status_text(u, "density", "") in ("記載なし", "未確認")
         if not u.ed_eV:
             assert u.status.get("ed") or u.ed_other_eV or not u.composition_at_pct
         if not u.composition_at_pct:
@@ -51,8 +51,8 @@ def test_missing_values_stay_empty_with_status(db):
         assert u.lattice_eV == {} and u.surface_eV == {}           # どの論文にも書かれていない
         assert u.status.get("lattice") and u.status.get("surface")
     yutani = next(u for u in usages if u.source_id == "yutani2007")
-    assert yutani.energy_MeV is None and yutani.status["energy"] == "記載なし"
-    assert yutani.status["ed"] == "未確認" and yutani.composition_text == "Table1"
+    assert yutani.energy_MeV is None and status_text(yutani, "energy") == "記載なし"
+    assert status_text(yutani, "ed") == "未確認" and yutani.composition_text == "Table1"
 
 
 def test_casalegno_2018(db):
@@ -63,7 +63,7 @@ def test_casalegno_2018(db):
     sic = _by(usages, "usage.casalegno2018.cvd-sic.si5100kev")
     # 論文は化合物ごとに 1 値（SiC 35・CA 20）で、どの元素に使ったかは書いていない → 元素に割り当てず、おすすめの段に入れない
     assert sic.ed_eV == {} and sic.ed_all_eV == 35.0 and not tier_eligible(sic)
-    assert sic.status["ed"].startswith("化合物で 1 値（論文の書き方）")
+    assert status_text(sic, "ed").startswith("化合物で 1 値（論文の書き方）")
     assert sic.density == 3.21 and sic.srim_mode == "K-P" and sic.srim_version == "SRIM2013"
     assert sic.energy_MeV == 5.1 and sic.ion == "Si" and sic.locator == "Sec2"
     ca = _by(usages, "usage.casalegno2018.cao-al2o3-glass-ceramic-ca.si5100kev")
@@ -82,8 +82,8 @@ def test_sic_composition_match_and_recommendation(db):
     assert out["Si"].tier == out["C"].tier == "srim_usage"
     assert out["Si"].usage_id == "usage.miyagishi2025.sic-layer.si5100kev"      # 新しい順、同年はファイル順
     assert (out["Si"].record.value_eV, out["C"].record.value_eV) == (35.0, 21.0)
-    assert out["Si"].reason_ja.startswith("同じ組成で SRIM 計算した論文の値（")
-    assert "論文にある値: E_d（Si・C）・密度 3.21 g/cm³" in out["Si"].reason_ja
+    assert out["Si"].reason.startswith("同じ組成で SRIM 計算した論文の値（")
+    assert "論文にある値: E_d（Si・C）・密度 3.21 g/cm³" in out["Si"].reason
 
 
 def test_w_alloy_composition_match(db):
@@ -95,7 +95,7 @@ def test_w_alloy_composition_match(db):
     out = {r.element: r for r in recommend({"W": 99.7, "Cr": 0.3}, recs, srcs, "auto", usages)}
     assert out["W"].tier == out["Cr"].tier == "srim_usage"
     assert (out["W"].record.value_eV, out["Cr"].record.value_eV) == (90.0, 40.0)
-    assert "密度は記載なし" in out["W"].reason_ja
+    assert "密度は記載なし" in out["W"].reason
 
 
 def test_wt_percent_converted_to_at_percent(db):
@@ -114,8 +114,8 @@ def test_only_stated_values_recommended_others_fall_back(db):
     assert {e for e, r in out.items() if r.tier == "srim_usage"} == {"Fe", "Cr", "W"}
     for el in ("V", "C", "Ta"):
         assert out[el].tier != "srim_usage"
-        assert "この元素の E_d を書いていない" in out[el].reason_ja
-    assert "V・C・Ta の E_d は論文に無いので、ふだんの選び方" in out["Fe"].reason_ja
+        assert "この元素の E_d を書いていない" in out[el].reason
+    assert "V・C・Ta の E_d は論文に無いので、ふだんの選び方" in out["Fe"].reason
 
 
 def test_reference_only_usage_does_not_shadow_a_later_paper(db):
@@ -142,19 +142,19 @@ def test_single_value_not_copied_to_unnamed_elements(db):
     for u in (x for x in usages if x.source_id == "wang2021"):
         assert u.ed_eV == {"W": 90.0} and u.ed_all_eV is None
         if len(u.composition_at_pct) > 1:
-            assert "記載なし" in u.status["ed"]
+            assert "記載なし" in status_text(u, "ed")
     for u in (x for x in usages if x.source_id == "abe2026"):
-        assert u.ed_eV == {"Fe": 40.0} and "Cr・Al に同じ値を使ったかは記載なし" in u.status["ed"]
+        assert u.ed_eV == {"Fe": 40.0} and "Cr・Al に同じ値を使ったかは記載なし" in status_text(u, "ed")
     out = {r.element: r for r in recommend({"W": 95, "Ta": 5}, recs, srcs, "element_only", usages)}
     assert out["W"].tier == "srim_usage" and out["Ta"].tier != "srim_usage"
-    assert "この元素の E_d を書いていない" in out["Ta"].reason_ja
+    assert "この元素の E_d を書いていない" in out["Ta"].reason
 
 
 def test_unattributed_ed_leaves_the_tier(db):
     usages = db[2]
     fecral = _by(usages, "usage.yu2021.fecral.fe6400kev")
     assert fecral.ed_eV == {} and fecral.ed_other_eV == {"Fe": 40.0} and not tier_eligible(fecral)
-    assert fecral.status["ed"].startswith("帰属不明")
+    assert status_text(fecral, "ed").startswith("帰属不明")
 
 
 def test_mullite_nominal_composition_is_marked(db):
@@ -162,19 +162,19 @@ def test_mullite_nominal_composition_is_marked(db):
     m = _by(usages, "usage.miyagishi2025.mullite-layer.si5100kev")
     assert m.status["composition"].startswith("公称組成（論文に記載なし）") and tier_eligible(m)
     out = {r.element: r for r in recommend({"Al": 6, "Si": 2, "O": 13}, recs, srcs, "element_only", usages)}
-    assert out["Al"].tier == "srim_usage" and "組成は公称組成で、論文に記載なし" in out["Al"].reason_ja
+    assert out["Al"].tier == "srim_usage" and "組成は公称組成で、論文に記載なし" in out["Al"].reason
 
 
 def test_compound_single_value_is_not_assigned_to_elements(db):
     """化合物で 1 値の書き方（Casalegno 2018・Oono 2011 ZrH2 ほか）は ed_all_eV にだけ残し、おすすめにしない。"""
     recs, srcs, usages = db
     zrh2 = _by(usages, "usage.oono2011.zrh2-zr-hydride.fe6400kev")
-    assert zrh2.ed_eV == {} and zrh2.ed_all_eV == 40.0 and zrh2.status["ed"].startswith("化合物で 1 値")
+    assert zrh2.ed_eV == {} and zrh2.ed_all_eV == 40.0 and status_text(zrh2, "ed").startswith("化合物で 1 値")
     out = recommend({"Zr": 1, "H": 2}, recs, srcs, "element_only", usages)
     assert all(r.tier != "srim_usage" for r in out)
     for u in usages:      # 1 値の論文で元素に割り当てたのは、単元素の標的か、論文がその元素を名指ししたものだけ
         if u.ed_all_eV is not None:
-            assert u.ed_eV == {} and "化合物で 1 値（論文の書き方）" in u.status["ed"]
+            assert u.ed_eV == {} and "化合物で 1 値（論文の書き方）" in status_text(u, "ed")
     assert {u.source_id for u in usages if u.ed_all_eV is not None} == {
         "casalegno2018", "oono2011", "oono2015", "oono2013", "himei2013",
         # §8 追加抽出（本人取得の PDF）: SiC・鋼・Zr 水素化物などに 1 値だけを書いた論文
@@ -197,5 +197,5 @@ def test_section9_rows_keep_only_paper_stated_values(db):
     assert fib.id not in {u.id for u in match_usage({"Si": 1, "C": 1}, usages, srcs)}
     # H2+ で陽子 1 個のエネルギーを書いていないものは空のまま
     h = _by(usages, "usage.fukuda1998.austenitic-steels-304ss-xm-19")
-    assert h.ion == "H" and h.energy_MeV is None and h.status["energy"] == "記載なし" and h.srim_version == "TRIM-85"
+    assert h.ion == "H" and h.energy_MeV is None and status_text(h, "energy") == "記載なし" and h.srim_version == "TRIM-85"
     assert srcs["ohtsuka1999"].journal == "Proc. Ion Implantation Technology (IIT-98) 2 (1999) 779-782"

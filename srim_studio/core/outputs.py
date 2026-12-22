@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import csv
+import re
 import threading
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -13,8 +14,12 @@ import matplotlib
 matplotlib.use("Agg")
 import numpy as np  # noqa: E402
 
+from srim_studio import i18n  # noqa: E402
+
 from .scheduler import Chunk, Job  # noqa: E402
-from .sources import display_ja, is_manual, legacy_form  # noqa: E402
+from .locator_alias import CAUTION_LOCATORS, modern_label  # noqa: E402
+from .sources import (MIXING_RE, PUNCT_EN, TARGET_NAMES_EN, display, is_bundled, is_manual,  # noqa: E402
+                      replace_all, split_trace)
 from .srimtxt import parse_table, read_total_ions  # noqa: E402
 from .trimin import TrimInput, ascii_name  # noqa: E402
 
@@ -81,16 +86,47 @@ def _version(versions: dict) -> str:
         return "unknown"
 
 
+# ---- methods.txt の出典（画面の言語に関係なく英語。辞書は使わない。標的の呼び名と記号の表は sources.py）----
+METHODS_AUTHORS_EN: dict[str, str] = {
+    "芝 清之": "Shiba",   # i18n: keep methods.txt だけで英語にする同梱の書誌の著者
+}
+SET_BY_USER = "set by the user"
+_KANA_KANJI = re.compile(r"[\u3041-\u3096\u30a1-\u30fa\u30fc-\u30ff\u3005\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]")
+
+
+def methods_source(source: str | None) -> str | None:
+    """methods.txt に書く出典（英語）。手入力・出典なしは None。同梱のデータの出典と決まり文句（流用・混合則）だけを英語にし、
+    同梱の出典の注意書き（原典未確認など）は括弧に入れる。利用者が打った出典は 1 文字も変えない。"""
+    if is_manual(source):
+        return None
+    cur = modern_label(source)
+    body, host = split_trace(cur)
+    caution = next((c for c in CAUTION_LOCATORS if c in body), None)
+    m = MIXING_RE.match(body)
+    if m:
+        body = f"mixing rule (vol% {replace_all(m.group('what'), PUNCT_EN)}, from the phase densities, no porosity)"
+    elif (caution or not body.isascii()) and is_bundled(body):      # 注意書きの無い ASCII の出典は直す所が無い（データを読まない）
+        body = replace_all(body, METHODS_AUTHORS_EN, TARGET_NAMES_EN, PUNCT_EN)
+        if caution:
+            body = body.replace(caution, CAUTION_LOCATORS[caution])
+    elif not host:
+        return cur
+    return f"{body} (host {host} value)" if host else body
+
+
 def input_sources_text(inp: TrimInput) -> str:
-    """出典のある入力値（質量・密度・結合エネルギー）の一文。無ければ空。"""
+    """出典のある入力値（質量・密度・結合エネルギー）の一文。無ければ空。名前を変えていないライブラリの材料は英語の名前で書く。"""
+    from .library import english_name
+    def cited(source: str) -> str:
+        return methods_source(source) or SET_BY_USER
     parts = []
     if inp.beam.mass_source:
-        parts.append(f"Ion mass: {inp.beam.mass:g} u ({inp.beam.mass_source}).")
-    dens = [f"{lay.name} {lay.density:g} g/cm3 ({lay.density_source})" for lay in inp.layers if lay.density_source]
+        parts.append(f"Ion mass: {inp.beam.mass:g} u ({cited(inp.beam.mass_source)}).")
+    dens = [f"{english_name(lay.name)} {lay.density:g} g/cm3 ({cited(lay.density_source)})" for lay in inp.layers if lay.density_source]
     if dens:
         parts.append("Target densities: " + "; ".join(dens) + ".")
     for label, attr in (("Lattice binding energies", "lattice"), ("Surface binding energies", "surface")):
-        vals = [f"{lay.name} {a.symbol} {getattr(a, attr):g} eV ({getattr(a, attr + '_source')})"
+        vals = [f"{english_name(lay.name)} {a.symbol} {getattr(a, attr):g} eV ({cited(getattr(a, attr + '_source'))})"
                 for lay in inp.layers for a in lay.atoms if getattr(a, attr + "_source")]
         if vals:
             parts.append(f"{label}: " + "; ".join(vals) + ".")
@@ -103,13 +139,14 @@ def _join_and(items: list[str]) -> str:
 
 def ed_text(inp: TrimInput) -> str:
     """使った E_d と出典の英文 1 文（論文の方法の節に貼る）。手入力・出典なしは "set by the user"。"""
+    from .library import english_name
     items = []   # (symbol, layer label, e_d, source or None)
     for i, lay in enumerate(inp.layers, 1):
         for a in lay.atoms:
-            src = (a.ed_source or "").strip()
-            # 流用の末尾は旧い形に戻してから英文にする（旧い版と同じ英文。英文の書き方は 3 冊目で直す）
-            src = None if is_manual(src) else ascii_name(legacy_form(src), "a user-specified source")
-            it = (a.symbol, ascii_name(lay.name, f"layer{i}"), float(a.e_d), src)
+            src = methods_source((a.ed_source or "").strip())
+            if src and _KANA_KANJI.search(src):      # 利用者が日本語で打った出典
+                src = ascii_name(src, "a user-specified source")
+            it = (a.symbol, english_name(lay.name) or f"layer{i}", float(a.e_d), src)
             if not any(x[0] == it[0] and x[2:] == it[2:] for x in items):
                 items.append(it)
     if not items:
@@ -132,9 +169,10 @@ def ed_text(inp: TrimInput) -> str:
     return text + (f"; the values for {_join_and(manual)} were set by the user." if manual else ".")
 
 
-def ed_sources_text(inp: TrimInput) -> str:
-    """ed_sources.txt（人が読む）。出典は日本語の表示の形（旧い形・新しい形とも同じ）。出典なしは manual/unknown。"""
-    lines = [f"{layer.name}\t{a.symbol}\tE_d = {a.e_d} eV\t{display_ja(a.ed_source) or 'manual/unknown'}"
+def ed_sources_text(inp: TrimInput, lang: str | None = None) -> str:
+    """ed_sources.txt（人が読む）。出典は lang（None は今の画面の言語）の表示の形。出典なしは manual/unknown。"""
+    lang = lang or i18n.current()
+    lines = [f"{layer.name}\t{a.symbol}\tE_d = {a.e_d} eV\t{display(a.ed_source, lang) or 'manual/unknown'}"
              for layer in inp.layers for a in layer.atoms]
     return "\n".join(lines) + "\n"
 
@@ -169,6 +207,17 @@ def _draw_png(path: Path, p: dict) -> None:
     save(draw_profile(data, "paper"), path, "paper")
 
 
+def _methods_input(job: Job) -> TrimInput:
+    """methods.txt に書く入力。箔つきの TRIM のジョブ（degrader.plan_jobs）では、アプリが付けた層の名前「材料名 foil」の
+    材料名もライブラリの英語の名前にする。TRIM.IN・recipe.json に使う job.inp は変えない。"""
+    layers = job.inp.layers
+    if "__deg_foil" not in job.id or not layers or not layers[0].name.endswith(" foil"):
+        return job.inp
+    from .library import english_name
+    foil = replace(layers[0], name=english_name(layers[0].name.removesuffix(" foil")) + " foil")
+    return replace(job.inp, layers=[foil, *layers[1:]])
+
+
 def finalize_job(job: Job, chunks: list[Chunk], job_dir: Path, versions: dict, no_draw: dict | None = None,
                  references_db: tuple | None = None) -> dict:
     job_dir = Path(job_dir)
@@ -191,7 +240,7 @@ def finalize_job(job: Job, chunks: list[Chunk], job_dir: Path, versions: dict, n
         recipe["no_draw"] = dict(no_draw)
     (job_dir / "recipe.json").write_text(json.dumps(recipe, ensure_ascii=False, indent=2), encoding="utf-8")
     n_total = sum(c.n_ions for c in chunks) or job.inp.n_ions
-    text = methods_text(n_total, len(chunks), _version(versions), job.inp)
+    text = methods_text(n_total, len(chunks), _version(versions), _methods_input(job))
     from .cautions import dpa_caution_en
     if dpa_caution_en(job.inp.calc):   # Full cascade：空孔数が多めに出る注意（1 段落目＝論文の 1 文とは分ける）
         text += "\n\n" + dpa_caution_en(job.inp.calc)

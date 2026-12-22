@@ -200,121 +200,70 @@
  "rules": {
   "damage_edge_mode": {
    "value": "fraction",
-   "unit": "",
-   "label_ja": "損傷層の端の決め方（\"fraction\"＝ピークの何割まで下がる深さ／\"peak\"＝ピークの深さ）",
-   "source": "慣行：Song et al. 2020, Acta Mater. 201, 535（分布の終わり、確度 A）／Kareer et al. 2018, J. Nucl. Mater. 498, 274（ピーク深さ、確度 A）",
    "provisional": false
   },
   "damage_edge_fraction": {
    "value": 0.01,
-   "unit": "",
-   "label_ja": "損傷層の端：ピークの何割まで下がる深さ",
-   "source": "文献に根拠なし。「分布の終わり」を数値にしたツールの約束（調査 CS01 §0）",
    "provisional": true
   },
   "damage_smooth_bins": {
    "value": 3,
-   "unit": "ビン",
-   "label_ja": "端を決める前の移動平均の幅",
-   "source": "文献に根拠なし。ツールの約束",
    "provisional": true
   },
   "plateau_factor": {
    "value": 1.2,
-   "unit": "",
-   "label_ja": "プラトー：表面値の何倍まで",
-   "source": "方式は Song et al. 2020, Acta Mater. 201, 535（確度 A）。1.2 倍はツールの約束",
    "provisional": true
   },
   "plateau_surface_bins": {
    "value": 3,
-   "unit": "ビン",
-   "label_ja": "表面値に使う最初のビンの数",
-   "source": "文献に根拠なし。ツールの約束",
    "provisional": true
   },
   "plateau_rp_cap": {
    "value": 0.5,
-   "unit": "× Rp",
-   "label_ja": "プラトーの上端の頭打ち（投影飛程の何倍）",
-   "source": "Li et al. 2023, J. Nucl. Mater. 573, 154140（確度 C、要旨のみ）",
    "provisional": false
   },
   "plateau_min_width": {
    "value": 0.2,
-   "unit": "× t",
-   "label_ja": "これより狭ければ「プラトーなし」",
-   "source": "文献に根拠なし。ツールの約束",
    "provisional": true
   },
   "peak_fraction": {
    "value": 0.5,
-   "unit": "",
-   "label_ja": "ピーク帯：最大の何割以上（0.5＝半値幅）",
-   "source": "文献に根拠なし。ツールの約束（半値幅）",
    "provisional": true
   },
   "indent_plastic_factor": {
    "value": 5,
-   "unit": "",
-   "label_ja": "塑性域の深さ k（押し込み深さの何倍）",
-   "source": "Kiener et al. 2012, J. Mater. Res. 27, 2724（確度 B）／Kareer et al. 2018, J. Nucl. Mater. 498, 274（確度 A）",
    "provisional": false
   },
   "indent_safe_divisor": {
    "value": 10,
-   "unit": "",
-   "label_ja": "安全側の線：損傷層の何分の 1（10 % 則）",
-   "source": "Zak et al. 2022, J. Mater. Res. 37, 1373 が引く Bückle の 10 % 則（確度 C、原典未確認）",
    "provisional": false
   },
   "indent_min_um": {
    "value": 0.1,
-   "unit": "µm",
-   "label_ja": "押し込みの下限（表示だけ）",
-   "source": "Vogel et al. 2020, Nucl. Mater. Energy 24, 100759／Leide et al. 2020, Acta Mater. 196, 78（確度 A）",
    "provisional": false
   },
   "plastic_mean_method": {
    "value": "hemisphere",
-   "unit": "",
-   "label_ja": "塑性域の平均 dpa（\"hemisphere\"＝半球の体積平均／\"simple\"＝0〜h の単純平均）",
-   "source": "Kareer 2018・Vogel 2020 が硬さに使う半球の体積平均を dpa に流用したツールの構成（dpa を平均した文献は未確認）",
    "provisional": true
   },
   "pillar_aspect": {
    "value": 2.0,
-   "unit": "",
-   "label_ja": "ピラーの縦横比（高さ : 直径）",
-   "source": "Zhang et al. 2006, Scripta Mater. 54, 181（2〜3 を推奨、確度 A）",
    "provisional": false
   },
   "pillar_height_fraction": {
    "value": 1.0,
-   "unit": "× t",
-   "label_ja": "ピラーの高さの上限",
-   "source": "Kiener et al. 2012, J. Mater. Res. 27, 2724（確度 B）",
    "provisional": false
   },
   "pillar_min_diameter_um": {
    "value": 0.4,
-   "unit": "µm",
-   "label_ja": "これより細ければ注意（断面ピラーを提案）",
-   "source": "Kiener et al. 2012, J. Mater. Res. 27, 2724（Cu の結果、確度 B。セラミックスは未調査）",
    "provisional": false
   },
   "pillar_uniform_ratio_max": {
    "value": 2.0,
-   "unit": "",
-   "label_ja": "ピラーの高さ内の dpa の最大÷最小がこれを超えたら注意（一様とみなす上限）",
-   "source": "",
    "provisional": true
   },
   "beam_power_warn_W_cm2": {
    "value": 1.0,
-   "unit": "W/cm²",
-   "label_ja": "ビームの出力密度の目安",
-   "source": "調査の対象外。研究室の決まりを入れる（仮）",
    "provisional": true
   }
  },

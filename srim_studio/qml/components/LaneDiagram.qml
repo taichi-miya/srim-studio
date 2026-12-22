@@ -34,10 +34,10 @@ Item {
         MixedText {
             objectName: "lanes.summary"
             text: !root.ok ? "" : !root.plan.split
-                  ? root.thousands(root.plan.total) + " 個を 1 本で走らせます（分割しない）"
-                  : root.thousands(root.plan.total) + " 個 → 並列数 " + root.nLanes + " × " + root.plan.rounds + " 巡 ＝ "
-                    + root.plan.chunks + " チャンク（1 チャンク " + root.thousands(root.plan.q) + " 個"
-                    + (root.plan.r > 0 ? "。先頭の " + root.plan.r + " チャンクは 1 個多い " + root.thousands(root.plan.q + 1) + " 個" : "") + "）"
+                  ? i18n.tn("calc.lanes.single", root.plan.total, {total: root.thousands(root.plan.total)})
+                  : i18n.tn(root.plan.r > 0 ? "calc.lanes.split_extra" : "calc.lanes.split", root.plan.total,
+                            {total: root.thousands(root.plan.total), lanes: root.nLanes, rounds: root.plan.rounds, chunks: root.plan.chunks,
+                             per: root.thousands(root.plan.q), r: root.plan.r, per1: root.thousands(root.plan.q + 1)})
             formulas: false
             maxWidth: parent.width
         }
@@ -47,8 +47,8 @@ Item {
             wrapMode: Text.Wrap
             role: "caption"
             muted: true
-            text: !root.ok ? "" : (root.plan.seedKnown ? "種はチャンクごとに 1 つずつ（列の右に表示）。" : "種は実行を始めるときに決まり、チャンクごとに 1 つずつ連番で付きます。")
-                  + (root.plan.measured ? "" : "並列数とチャンク数は、見積もる前の目安です。")
+            text: !root.ok ? "" : (root.plan.seedKnown ? i18n.t1("calc.lanes.seed_known") : i18n.t1("calc.lanes.seed_unknown"))
+                  + (root.plan.measured ? "" : i18n.t1("calc.lanes.rough"))
         }
     }
 
@@ -152,7 +152,7 @@ Item {
                             UiText {
                                 visible: root.laneH >= 24 && parent.width > implicitWidth + 8
                                 anchors.centerIn: parent
-                                text: root.thousands(parent.modelData.ions) + (parent.modelData.seed !== null && parent.modelData.seed !== undefined ? "  種 " + parent.modelData.seed : "")
+                                text: root.thousands(parent.modelData.ions) + (parent.modelData.seed !== null && parent.modelData.seed !== undefined ? i18n.t("calc.lanes.seed_suffix", {seed: parent.modelData.seed}) : "")
                                 role: "caption"
                                 numeric: true
                                 color: parent.modelData.state === "done" ? Theme.accentText : Theme.text
@@ -178,8 +178,8 @@ Item {
             Column {
                 anchors.centerIn: parent
                 spacing: 2
-                MixedText { anchors.horizontalCenter: parent.horizontalCenter; text: "1 つの結果に合算"; role: "caption"; medium: true; color: root.merged ? Theme.accent : Theme.text }
-                MixedText { anchors.horizontalCenter: parent.horizontalCenter; text: root.ok ? root.thousands(root.plan.total) + " 個" : ""; role: "caption"; muted: true }
+                MixedText { anchors.horizontalCenter: parent.horizontalCenter; text: i18n.t1("calc.lanes.merge"); role: "caption"; medium: true; color: root.merged ? Theme.accent : Theme.text }
+                MixedText { anchors.horizontalCenter: parent.horizontalCenter; text: root.ok ? i18n.tn("calc.lanes.merge_total", root.plan.total, {total: root.thousands(root.plan.total)}) : ""; role: "caption"; muted: true }
             }
         }
     }

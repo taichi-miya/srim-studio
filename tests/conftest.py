@@ -12,6 +12,8 @@ os.environ["SRIM_STUDIO_TUTORIAL_PROMPT"] = "0"
 os.environ["SRIM_STUDIO_LANGUAGE_PROMPT"] = "0"
 # 言語の選択は出しておく（隠したときの動きは test_ui_language_hidden.py が環境変数を消して確かめる）
 os.environ["SRIM_STUDIO_LANGUAGE_CHOICE"] = "1"
+# 言語ごとの出し方（i18n.RELEASE）に関係なく 4 言語を出す（RELEASE を見るテストは環境変数を消す：test_language_release.py）
+os.environ["SRIM_STUDIO_LANGUAGES"] = "all"
 # 本物の利用者データ（%LOCALAPPDATA%\SRIMStudio）にはテストで触らない（R35）
 _REAL_LOCALAPPDATA = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
 _REAL_STUDIO_EXISTED = (_REAL_LOCALAPPDATA / "SRIMStudio").exists()
@@ -53,6 +55,24 @@ def _i18n_ja_strict(monkeypatch):
     from srim_studio import i18n
     i18n.set_language("ja")
     monkeypatch.setenv("SRIM_I18N_STRICT", "1")
+
+
+@pytest.fixture
+def en():
+    """English で動かす。終わったら日本語へ戻す。"""
+    from srim_studio import i18n
+    i18n.set_language("en")
+    yield
+    i18n.set_language("ja")
+
+
+@pytest.fixture
+def fixture_locales():
+    """テスト用のキーを入れた辞書（tests/fixtures/locales）を使う。終わったら本番の辞書に戻す。"""
+    from srim_studio import i18n
+    i18n.use_locales_dir(Path(__file__).parent / "fixtures" / "locales")
+    yield
+    i18n.use_locales_dir(None)
 
 
 @pytest.fixture(autouse=True)

@@ -26,9 +26,9 @@
   "surface_eV": {},
   "srim_version": "SRIM2013",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM2013; 手元PDF; 300C DuET; 損傷範囲 2.4um",
   "verification": "A",
@@ -64,11 +64,12 @@
   "surface_eV": {},
   "srim_version": "SRIM2013",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "公称組成（論文に記載なし）。3Al2O3-2SiO2 から換算。実測 Al/Si=4.3"
   },
+  "composition_kind": "nominal",
   "note": "ver=SRIM2013; 実測 Al/Si=4.3 だが SRIM に入れた組成は記載なし; 損傷範囲 2.7um",
   "verification": "A",
   "added_by": "SRIM usage study TM00_CS01",
@@ -101,9 +102,9 @@
   "surface_eV": {},
   "srim_version": "SRIM2013",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM2013; 損傷範囲 2.2um",
   "verification": "A",
@@ -136,11 +137,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし",
-   "ed": "帰属不明（Fe=40 が FeCrAl 基材の Fe の値かは本文に明記なし。Sec2.3, Fig1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated",
+   "ed": "litdata.ed.unattributed_fe40"
   },
   "note": "ver=記載なし; 本文は Kinchin-Pease とだけ書く; Al・O の Ed は記載なし; 500C DuET",
   "verification": "A",
@@ -174,11 +175,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし",
-   "ed": "帰属不明（Fe=40 が FeCrAl 基材の Fe の値かは本文に明記なし。Sec2.3, Fig1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated",
+   "ed": "litdata.ed.unattributed_fe40"
   },
   "note": "ver=記載なし; 本文は Kinchin-Pease とだけ書く; Al・O の Ed は記載なし; 500C DuET",
   "verification": "A",
@@ -206,10 +207,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2013 (stopping SRIM-2008)",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
    "composition": "多層（層ごとの組成と SRIM 入力の組成は記載なし）"
   },
   "note": "ver=SRIM-2013 (stopping SRIM-2008); 査読前プレプリント; 手元PDF; RT; 1.7e14-1.7e17 /cm2",
@@ -243,10 +244,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2008",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated"
   },
   "note": "ver=SRIM-2008; Dynamitron 300C; 3.5e-6 dpa/s",
   "verification": "A",
@@ -278,11 +279,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; CYRIC cyclotron + tandem degrader; <100C",
   "verification": "A",
@@ -323,10 +324,10 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; 本文は Quick-cascade; 290C; 4.5e16 p/mm2",
   "verification": "A",
@@ -368,10 +369,10 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; Fig1 は F82H の計算",
   "verification": "A",
@@ -404,11 +405,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし",
-   "ed": "論文は 40 eV を 1 値だけ書く（Fe 基）。Cr・Al に同じ値を使ったかは記載なし（Sec2.4）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated",
+   "ed": "litdata.ed.single_fe40"
   },
   "note": "ver=記載なし; Stoller 法（PHONON.txt から NRT）; TIARA 350C; 2.5e-4 dpa/s",
   "verification": "A",
@@ -441,11 +442,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし",
-   "ed": "論文は 40 eV を 1 値だけ書く（Fe 基）。Cr・Al に同じ値を使ったかは記載なし（Sec2.4）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated",
+   "ed": "litdata.ed.single_fe40"
   },
   "note": "ver=記載なし; Stoller 法（PHONON.txt から NRT）; TIARA 350C; 2.5e-4 dpa/s",
   "verification": "A",
@@ -478,11 +479,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし",
-   "ed": "論文は 40 eV を 1 値だけ書く（Fe 基）。Cr・Al に同じ値を使ったかは記載なし（Sec2.4）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated",
+   "ed": "litdata.ed.single_fe40"
   },
   "note": "ver=記載なし; Stoller 法（PHONON.txt から NRT）; TIARA 350C; 2.5e-4 dpa/s",
   "verification": "A",
@@ -514,12 +515,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; 合金 SP10=Fe-14.8Cr-6.4Al-0.5Y2O3-0.5Ti-0.4Zr (wt%); 500C 断面照射",
   "verification": "A",
@@ -550,12 +551,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; 「threshold displacement energy」と書くが数値なし",
   "verification": "A",
@@ -586,12 +587,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; 700nm 表面／4um 断面; 500C DuET",
   "verification": "A",
@@ -625,9 +626,9 @@
   "surface_eV": {},
   "srim_version": "SRIM2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated"
   },
   "note": "ver=SRIM2008.03; dpa=0.8/(2Ed)*(dE/dx)n*1e8*fluence/N, (dE/dx)n は VACANCY.txt; N の数値なし; 773/1073/1273K",
   "verification": "A",
@@ -661,9 +662,9 @@
   "surface_eV": {},
   "srim_version": "SRIM-2008",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated"
   },
   "note": "ver=SRIM-2008; 300C DuET; 3.4e-3 dpa/s",
   "verification": "A",
@@ -706,10 +707,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2013",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM2013; 550C; Au ピーク 4.6 at% at 170nm",
   "verification": "A",
@@ -737,11 +738,11 @@
   "surface_eV": {},
   "srim_version": "SRIM2013",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "単位の記載なし（Fe-8Cr-2W-0.2V-0.04Ta-0.1C）"
   },
   "note": "ver=SRIM2013; TIARA 300-400C; He+ 1.05MeV を Al 箔減速で 0.5-1.3um に同時注入",
@@ -770,10 +771,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2008",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
    "composition": "単位の記載なし（Fe-8Cr-2W-0.2V-0.04Ta-0.1C）"
   },
   "note": "ver=SRIM-2008; TIARA 543K",
@@ -805,11 +806,11 @@
   "surface_eV": {},
   "srim_version": "SRIM-2008",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2008; ~30C DuET",
   "verification": "A",
@@ -839,11 +840,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; 84eV は 8MeV 電子線の dpa 用で SRIM 用ではない; 573K DuET; 6.2e19 /m2",
   "verification": "A",
@@ -873,12 +874,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; SC-Cu, MA-Cu, ODS-Cu に共通; 100C DuET",
   "verification": "A",
@@ -910,10 +911,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "論文は 90 eV を 1 値だけ書く（W 基）。Re・Ta・Mo に同じ値を使ったかは記載なし（Sec2.2, Table1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.single_w90"
   },
   "note": "ver=SRIM2008.03; 1073/1273K; 損傷深さ約2um",
   "verification": "A",
@@ -946,10 +947,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "論文は 90 eV を 1 値だけ書く（W 基）。Re・Ta・Mo に同じ値を使ったかは記載なし（Sec2.2, Table1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.single_w90"
   },
   "note": "ver=SRIM2008.03; 1073/1273K; 損傷深さ約2um",
   "verification": "A",
@@ -982,10 +983,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "論文は 90 eV を 1 値だけ書く（W 基）。Re・Ta・Mo に同じ値を使ったかは記載なし（Sec2.2, Table1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.single_w90"
   },
   "note": "ver=SRIM2008.03; 1073/1273K; 損傷深さ約2um",
   "verification": "A",
@@ -1018,10 +1019,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "論文は 90 eV を 1 値だけ書く（W 基）。Re・Ta・Mo に同じ値を使ったかは記載なし（Sec2.2, Table1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.single_w90"
   },
   "note": "ver=SRIM2008.03; 1073/1273K; 損傷深さ約2um",
   "verification": "A",
@@ -1054,10 +1055,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "論文は 90 eV を 1 値だけ書く（W 基）。Re・Ta・Mo に同じ値を使ったかは記載なし（Sec2.2, Table1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.single_w90"
   },
   "note": "ver=SRIM2008.03; 1073/1273K; 損傷深さ約2um",
   "verification": "A",
@@ -1090,10 +1091,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "論文は 90 eV を 1 値だけ書く（W 基）。Re・Ta・Mo に同じ値を使ったかは記載なし（Sec2.2, Table1）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.single_w90"
   },
   "note": "ver=SRIM2008.03; 1073/1273K; 損傷深さ約2um",
   "verification": "A",
@@ -1125,10 +1126,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2013",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2013; 試料は W-1/3/5Ta, W-5.2Mo, K-doped W; TIARA RT; 損傷は主に <1.0um、約1.5um まで",
   "verification": "A",
@@ -1158,12 +1159,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; He+ 201/467/737/1000 keV（比 22.4/14.6/12.3/9.0%）を同時照射; 100 appm He/dpa",
   "verification": "A",
@@ -1199,10 +1200,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2012",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2012; HIT（東大）",
   "verification": "A",
@@ -1238,10 +1239,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2012",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2012; 電子/核阻止能比の平均 9.23（1.0MeV は 2.04）",
   "verification": "A",
@@ -1272,12 +1273,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; DuET RT-600C",
   "verification": "A",
@@ -1309,11 +1310,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; He+ 201/467/737/1000 keV を同時照射; 10 appm He/dpa; 本文に Fe3+/Fe2+ の表記揺れ",
   "verification": "A",
@@ -1345,9 +1346,9 @@
   "surface_eV": {},
   "srim_version": "SRIM2013",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=SRIM2013; 400/800C DuET",
   "verification": "A",
@@ -1378,9 +1379,9 @@
   "surface_eV": {},
   "srim_version": "SRIM2013",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=SRIM2013",
   "verification": "A",
@@ -1425,11 +1426,11 @@
   "surface_eV": {},
   "srim_version": "SRIM2011",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM2011; J-STAGE OA PDF; 873/1073/1273K; 2.5-3.3e-3 dpa/s",
   "verification": "A",
@@ -1452,7 +1453,7 @@
   "ed_eV": {},
   "ed_all_eV": null,
   "ed_other_eV": {},
-  "locator": "Sec3 (XRD 議論)",
+  "locator": "Sec3 (XRD discussion)",
   "srim_mode": "",
   "srim_mode_text": "",
   "dpa_definition": "記載なし",
@@ -1460,11 +1461,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "「TRIM code」で到達深さを確かめたとだけ書く; 400C DuET 30min",
   "verification": "A",
@@ -1498,10 +1499,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2003",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2003; 3.21 は実測密度の比較値で SRIM 入力とは書かれていない; 400/800C; 3e-4 dpa/s",
   "verification": "A",
@@ -1532,11 +1533,11 @@
   "surface_eV": {},
   "srim_version": "SRIM2003",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM2003; 280-1200C; He+ 1MeV を 201-737keV に減速して同時照射",
   "verification": "A",
@@ -1564,11 +1565,11 @@
   "surface_eV": {},
   "srim_version": "SRIM2003",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "繊維 2 種の組成比（SRIM に入れた組成は記載なし）"
   },
   "note": "ver=SRIM2003; 繊維密度 3.10 は材料表の値; 300C DuET",
@@ -1603,10 +1604,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2003",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2003; 最高 1273K",
   "verification": "A",
@@ -1640,10 +1641,10 @@
   "surface_eV": {},
   "srim_version": "SRIM2003",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM2003; 873/1073/1273K; 注入 Si は平均 0.12 at%",
   "verification": "A",
@@ -1677,11 +1678,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; 400-1350C",
   "verification": "A",
@@ -1712,11 +1713,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=TRIM-98; 290C DuET; 1e-4 dpa/s; KURENAI OA 版で確認",
   "verification": "A",
@@ -1747,11 +1748,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=TRIM-98; 290C DuET; 1e-4 dpa/s; KURENAI OA 版で確認",
   "verification": "A",
@@ -1779,12 +1780,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code",
    "composition": "単位の記載なし（Fe-8Cr-2W）"
   },
   "note": "ver=記載なし（SRIM code）; TIARA 270C; 6.4MeV の分布も比較で掲載",
@@ -1813,11 +1814,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "Ni 添加量が試料ごとで、SRIM 入力の組成は記載なし"
   },
   "note": "ver=TRIM-98; 563K DuET; He+ 1MeV を減速して同時注入",
@@ -1850,10 +1851,10 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; ASTM E521; 九大 RIAM 473K; NIFS OA 版で確認",
   "verification": "A",
@@ -1891,12 +1892,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; Dynamitron 573K",
   "verification": "A",
@@ -1928,11 +1929,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; CYRIC 減速器; <100C; 飛程 0.26mm",
   "verification": "A",
@@ -1964,10 +1965,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2013",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2013",
   "verification": "A",
@@ -1995,12 +1996,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code",
    "composition": "表参照（F82H Table 1, wt%）。SRIM 入力の組成は記載なし"
   },
   "note": "ver=記載なし（SRIM code）; 飛程約380um; 823K",
@@ -2032,9 +2033,9 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
    "composition": "表参照（Table 1）"
   },
   "note": "ver=SRIM 2008; 本文は「Kinchin-Pease damage energy model」; He+ 1MeV 同時照射",
@@ -2063,12 +2064,12 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "energy": "記載なし",
-   "density": "記載なし",
-   "ed": "未確認",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "energy": "litdata.not_stated",
+   "density": "litdata.not_stated",
+   "ed": "litdata.unverified",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1）"
   },
   "note": "ver=TRIM-98; エネルギーは本文に数値なし（DuET の Fe）; He 同時注入 15 appm/dpa; 773K; Ed は「数字＋eV」検索をしていない",
@@ -2097,12 +2098,12 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "energy": "記載なし",
-   "density": "記載なし",
-   "ed": "未確認",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "energy": "litdata.not_stated",
+   "density": "litdata.not_stated",
+   "ed": "litdata.unverified",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1）"
   },
   "note": "ver=TRIM-98; 1.7MV タンデム; He 1MeV 減速して 200-1500nm に同時注入; 15 appm/dpa; 500C; Ed は「数字＋eV」検索をしていない",
@@ -2131,12 +2132,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "未確認",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.unverified",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "単位の記載なし（Fe-9Cr）"
   },
   "note": "ver=記載なし（TRIM code）; TRIM は飛程 380um の確認のみ; CYRIC 減速器",
@@ -2165,14 +2166,14 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "energy": "記載なし",
-   "density": "記載なし",
-   "ed": "未確認",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
-   "composition": "記載なし"
+   "energy": "litdata.not_stated",
+   "density": "litdata.not_stated",
+   "ed": "litdata.unverified",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=記載なし（TRIM code）; サイクロトロン（文献[16]）; He 120/580 appm 均一注入（減速ホイール）",
   "verification": "A",
@@ -2203,11 +2204,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=SRIM 2008; 損傷ピーク 2.2um; Fe ピーク 2.45um (50.1 ppm); 2.78e-4 dpa/s",
   "verification": "A",
@@ -2235,12 +2236,12 @@
   "surface_eV": {},
   "srim_version": "SRIM98",
   "status": {
-   "density": "記載なし",
-   "ed": "未確認",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.unverified",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=SRIM98; 300-700C; 1e-3 dpa/s; 到達約 2um",
   "verification": "A",
@@ -2268,13 +2269,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "未確認",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.unverified",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=記載なし（SRIM code）; 1e-4 dpa/s",
   "verification": "A",
@@ -2302,13 +2303,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "未確認",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM package）",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.unverified",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_package",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=記載なし（SRIM package）",
   "verification": "A",
@@ -2340,10 +2341,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2006",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2006; 引張応力下照射; 290C",
   "verification": "A",
@@ -2375,10 +2376,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2006",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2006; ピーク 1500nm; 290C",
   "verification": "A",
@@ -2406,11 +2407,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2011",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "composition": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "composition": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=SRIM 2011; 本文は Kinchin-Pease model; He+ 1MeV を 202/467/737/1000 keV に分割し各 1/4 で合成",
   "verification": "A",
@@ -2442,9 +2443,9 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated"
   },
   "note": "ver=SRIM 2008.03; 523K; W 20MeV も同条件で計算",
   "verification": "A",
@@ -2476,9 +2477,9 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated"
   },
   "note": "ver=SRIM 2008.03; W イオン照射は RT",
   "verification": "A",
@@ -2510,10 +2511,10 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM 2008; ASTM E521; He 同時注入; 500C DuET; 材料ごとに別計算",
   "verification": "A",
@@ -2541,12 +2542,12 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "composition": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "composition": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=SRIM 2008; 「average displacement energy of 40 eV for ODS-FS」",
   "verification": "A",
@@ -2576,12 +2577,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; 計算の詳細は本文の文献7 を参照と記載; 573K DuET; 損傷約 2um",
   "verification": "A",
@@ -2613,11 +2614,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated"
   },
   "note": "ver=記載なし; ASTM E521; 573K",
   "verification": "A",
@@ -2645,12 +2646,12 @@
   "surface_eV": {},
   "srim_version": "SRIM 2011",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=SRIM 2011; He 同時注入; 1000C",
   "verification": "A",
@@ -2681,12 +2682,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; He 1MeV 減速同時 60 appm/dpa; DuET",
   "verification": "A",
@@ -2717,11 +2718,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=TRIM-98; He 1MeV 減速同時",
   "verification": "A",
@@ -2755,11 +2756,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; He 1.0MeV, H 0.34MeV を減速して同時照射",
   "verification": "A",
@@ -2790,11 +2791,11 @@
   "surface_eV": {},
   "srim_version": "SRIM-98",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-98; 3.2103 g/cm3 は実測密度で入力とは書かれていない; 800C DuET; OA",
   "verification": "A",
@@ -2825,11 +2826,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2006",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM 2006; CYRIC 減速器; 750C; OA",
   "verification": "A",
@@ -2863,10 +2864,10 @@
   "surface_eV": {},
   "srim_version": "SRIM 2003",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM 2003; 損傷深さ 2.4um; 280C; OA",
   "verification": "A",
@@ -2896,12 +2897,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; RT; 1e18-1e20 He/m2; OA",
   "verification": "A",
@@ -2933,10 +2934,10 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "総説（和文、査読なし）の図; 本文は Kinchin-Pease モデル; 文献[49]からの転載; 公開 PDF",
   "verification": "A",
@@ -2968,10 +2969,10 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "同上",
   "verification": "A",
@@ -3003,10 +3004,10 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "同上",
   "verification": "A",
@@ -3038,10 +3039,10 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "同上",
   "verification": "A",
@@ -3073,11 +3074,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; TIARA 6MeV Fe2+ RT; DuET 6.4MeV Fe3+ も使用; KURENAI OA",
   "verification": "A",
@@ -3109,9 +3110,9 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated"
   },
   "note": "ver=SRIM 2008.03; 523-1273K DuET; Fe ピーク濃度 約1.2um; KURENAI OA",
   "verification": "A",
@@ -3143,9 +3144,9 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008.03",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated"
   },
   "note": "ver=SRIM 2008.03; RT (IPP)",
   "verification": "A",
@@ -3176,10 +3177,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2013",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "単位の記載なし（W-5%Ta）"
   },
   "note": "ver=SRIM-2013; Dynamitron 東北大; W, W-1/3Ta, W-3Re でも分布はほぼ同じと記載; KIT リポジトリ OA 版",
@@ -3208,12 +3209,12 @@
   "surface_eV": {},
   "srim_version": "SRIM 2011",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "composition": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "composition": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=SRIM 2011; 470/530C DuET",
   "verification": "A",
@@ -3241,13 +3242,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=記載なし（TRIM code）; 東北大 Dynamitron",
   "verification": "A",
@@ -3279,11 +3280,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; 飛程 0.26mm; CYRIC 減速器; <100C",
   "verification": "A",
@@ -3314,12 +3315,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code, 文献[10]）",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code_ref10",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=記載なし（TRIM code, 文献[10]）; TRIM は飛程約 470um の計算と明記。0.009 dpa（threshold displacement energy 40 eV）を TRIM で出したとは書いていない; 東北大サイクロトロン＋減速ホイール; 400-800C",
   "verification": "A",
@@ -3349,12 +3350,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM package）"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_package"
   },
   "note": "ver=記載なし（SRIM package）; 計算の標的は明記なし（試料は純 Fe のみ）; 673K DuET; 1e-4 dpa/s",
   "verification": "A",
@@ -3382,11 +3383,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2013",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "単位の記載なし（Fe-8Cr-2W）"
   },
   "note": "ver=SRIM 2013; 東北大サイクロトロン＋減速器; 303-823K",
@@ -3415,11 +3416,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2006",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "単位の記載なし（Fe-8Cr-2W）"
   },
   "note": "ver=SRIM 2006; Fig2 の題は「in the F82H」; 約743K",
@@ -3448,11 +3449,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2006",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1、単位の記載なし）"
   },
   "note": "ver=SRIM 2006; SRIM は飛程 380um の計算と明記（He/dpa 比の計算法は記載なし）; <100C",
@@ -3485,11 +3486,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; 「displacement threshold energy of W was selected as 90 eV」; 試料は W 二元合金（計算は W）; 東北大 Dynamitron 800C",
   "verification": "A",
@@ -3521,11 +3522,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; TIARA 800C; 1e-4 dpa/s",
   "verification": "A",
@@ -3545,7 +3546,7 @@
   "ed_eV": {},
   "ed_all_eV": 40.0,
   "ed_other_eV": {},
-  "locator": "He 注入の節",
+  "locator": "He implantation section",
   "srim_mode": "",
   "srim_mode_text": "",
   "dpa_definition": "avg=均一注入域: 約 2e-4 dpa per 1 appm He",
@@ -3553,13 +3554,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code",
    "composition": "記載なし（換算値は「in an iron」）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（SRIM code）; 「40 eV average displacement threshold energy」; 換算値は「in an iron」と書く; 東北大 AVF サイクロトロン 550C; 厚さ 0.4mm まで均一",
   "verification": "A",
@@ -3587,12 +3588,12 @@
   "surface_eV": {},
   "srim_version": "SRIM 2008",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "SRIM に入れた組成は記載なし（試料の H/Zr=1.61）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=SRIM 2008; Fe 最大 60.3 ppm at 2.20um; 573K DuET",
   "verification": "A",
@@ -3624,10 +3625,10 @@
   "surface_eV": {},
   "srim_version": "SRIM-2013",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM-2013; 飛程 0.26mm; CYRIC 減速器; <100C",
   "verification": "A",
@@ -3659,11 +3660,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim"
   },
   "note": "ver=記載なし（SRIM）; 試料は W, W-3%Re; JAEA 高崎 3MV タンデム; 500/800C",
   "verification": "A",
@@ -3691,13 +3692,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM、文献[42] 2008 年の書籍）",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_ref42_book",
    "composition": "単位の記載なし（91Fe-9Cr）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（SRIM、文献[42] 2008 年の書籍）; Stoller ほかの推奨法（文献[43]）で計算と書くが quick/K-P の語はない; 「sub-lattice average displacement energy」; 83Fe-12Cr-5Al との差は無視と明記; He 回転減速 15 appm He/dpa; 650C DuET",
   "verification": "A",
@@ -3725,13 +3726,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.not_stated",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=記載なし; 本文に SRIM の語はなく、Fig1 の分布に文献[16] http://www.srim.org を引用; 290C DuET; 1e-4 dpa/s",
   "verification": "A",
@@ -3762,11 +3763,11 @@
   "surface_eV": {},
   "srim_version": "SRIM98",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=SRIM98; 1673K DuET",
   "verification": "A",
@@ -3797,11 +3798,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=TRIM-98; 「sublattice-averaged displacement threshold energy」; 600-1400C DuET",
   "verification": "A",
@@ -3829,12 +3830,12 @@
   "surface_eV": {},
   "srim_version": "SRIM98",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=SRIM98; He の分布も計算; 650C DuET; 5e-4 dpa/s",
   "verification": "A",
@@ -3868,11 +3869,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; He+ 1.0MeV・H+ 340keV を Al 箔減速で同時照射; TIARA 1000/1300C; 3.2/3.1 g/cm3 は CVD-SiC と繊維の材料密度で SRIM 入力とは書かれていない",
   "verification": "A",
@@ -3906,11 +3907,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; He+ 1.0MeV・H+ 340keV 同時; TIARA 1000C",
   "verification": "A",
@@ -3944,11 +3945,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; 計算イオン数 1000; Al2+ 1.6-2.8MeV・Be+ 0.8-1.2MeV の予注入（1.2-1.7um）も SRIM で計算（Fig1）; He+ 1.0MeV・H+ 340keV 同時; TIARA 1000C",
   "verification": "A",
@@ -3978,12 +3979,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code。文献[10] は TRIM85）"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code_ref10_trim85"
   },
   "note": "ver=記載なし（TRIM code。文献[10] は TRIM85）; 試料は W, W-3Re, W-3Os; 東北大 Dynamitron 500/600C; 2.1e-5 dpa/s",
   "verification": "A",
@@ -4011,11 +4012,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2006",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1）"
   },
   "note": "ver=SRIM 2006; 減速器; <100C",
@@ -4044,11 +4045,11 @@
   "surface_eV": {},
   "srim_version": "SRIM 2006",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "単位の記載なし（Table 1）"
   },
   "note": "ver=SRIM 2006; 東北大 Dynamitron 約230C; 5e-6 dpa/s",
@@ -4088,11 +4089,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-85",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=TRIM-85; 陽子・He+ は高エネルギーのカスケードを作らないので電子線実験の 25 eV を使い、40 eV は使わないと明記; He+ 50-200keV を多段注入（200-600nm で約 10 appm, 0.01 dpa）; 723-923K",
   "verification": "A",
@@ -4122,12 +4123,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; 飛程約 4.2um; 試料は W-0.3TiC, K-doped W, 純 W; 東北大 dynamitron RT/400/550C",
   "verification": "A",
@@ -4159,11 +4160,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code"
   },
   "note": "ver=記載なし（SRIM code）; TIARA RT",
   "verification": "A",
@@ -4194,10 +4195,10 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=TRIM-98; 「average displacement threshold energy」; He+ 1.0MeV を Al 箔減速で同時照射; 673-1673K DuET",
   "verification": "A",
@@ -4228,12 +4229,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM。本文の「TRIM 7」の 7 は文献番号）",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_7_is_ref",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=記載なし（TRIM。本文の「TRIM 7」の 7 は文献番号）; 「sublattice-average displacement energy」; He+ 1MeV 同時 60 appm/dpa; 1673K DuET",
   "verification": "A",
@@ -4267,11 +4268,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; He+ 1.0MeV・H+ 0.34MeV を減速して同時照射; TIARA",
   "verification": "A",
@@ -4302,10 +4303,10 @@
   "surface_eV": {},
   "srim_version": "TRIM-98",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=TRIM-98; 「sublattice-average displacement energy」; He+ 1.0MeV 0/60 appm He/dpa; 1273/1673K DuET",
   "verification": "A",
@@ -4333,12 +4334,12 @@
   "surface_eV": {},
   "srim_version": "TRIM-85",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1。本文のテキストからは読めず）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=TRIM-85; He 3MeV を減速して予注入（10 appm）; 300/250C",
   "verification": "A",
@@ -4366,12 +4367,12 @@
   "surface_eV": {},
   "srim_version": "TRIM2003",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "composition": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "composition": "litdata.not_stated"
   },
   "note": "ver=TRIM2003; 飛程 19um は Fe での値; 東北大 Dynamitron 300C",
   "verification": "A",
@@ -4399,12 +4400,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code",
    "composition": "表参照（Table I, wt%）。SRIM 入力の組成は記載なし"
   },
   "note": "ver=記載なし（SRIM code）; 823K",
@@ -4425,7 +4426,7 @@
   "ed_eV": {},
   "ed_all_eV": 40.0,
   "ed_other_eV": {},
-  "locator": "He 注入の節",
+  "locator": "He implantation section",
   "srim_mode": "",
   "srim_mode_text": "",
   "dpa_definition": "avg=均一注入域: 約 2e-4 dpa per 1 appm He",
@@ -4433,13 +4434,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（SRIM code）",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.srim_code",
    "composition": "記載なし（換算値は「in an iron」）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（SRIM code）; 「40 eV average displacement threshold energy」; 換算値は「in an iron」; PDF は同じ行が何重にも入っていて重複を除いて読んだ",
   "verification": "A",
@@ -4459,7 +4460,7 @@
   "ed_eV": {},
   "ed_all_eV": 40.0,
   "ed_other_eV": {},
-  "locator": "HIT の節",
+  "locator": "HIT section",
   "srim_mode": "",
   "srim_mode_text": "",
   "dpa_definition": "記載なし",
@@ -4467,13 +4468,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
-   "composition": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
+   "composition": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（TRIM code）; He+ 1MeV を Ni 箔減速で 500-700nm に 1 appm He/dpa; 東大 HIT",
   "verification": "A",
@@ -4493,7 +4494,7 @@
   "ed_eV": {},
   "ed_all_eV": 40.0,
   "ed_other_eV": {},
-  "locator": "HIT の節",
+  "locator": "HIT section",
   "srim_mode": "",
   "srim_mode_text": "",
   "dpa_definition": "記載なし",
@@ -4501,13 +4502,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
-   "composition": "記載なし",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
+   "composition": "litdata.not_stated",
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（TRIM code）; He+ 1MeV 同時; 東大 HIT",
   "verification": "A",
@@ -4539,11 +4540,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; Table2 の脚注「Damage calculations were done by TRIM code, assuming the threshold energy was 60 eV」; 飛程 約 340um; 東北大 AVF サイクロトロン 373/1273K",
   "verification": "A",
@@ -4573,11 +4574,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-85",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=TRIM-85; ³He; TRIM-85 は鉄中の飛程（約 0.155mm）の計算と明記; 回転減速器（Al 箔）; NRIM サイクロトロン 673-873K",
   "verification": "A",
@@ -4607,11 +4608,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-85",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=TRIM-85; ³He; TRIM-85 は鉄中の飛程（約 155um）の計算と明記; 回転減速器; 533-573K",
   "verification": "A",
@@ -4641,11 +4642,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-85",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし"
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated"
   },
   "note": "ver=TRIM-85; ³He; TRIM-85 は鉄中の飛程（約 155um）の計算と明記; 試料は Fe-0.043C-16.1Cr-13.9Ni-2.5Mo-1.42Mn-0.28Si (mass%); J-STAGE の画像 PDF をページ画像で読んだ; 573-623K",
   "verification": "A",
@@ -4673,12 +4674,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "表参照（Table 1, wt%）。SRIM 入力の組成は記載なし"
   },
   "note": "ver=記載なし（TRIM code）; 「displacement damage doses were estimated ... by the TRIM code calculation」; PDF のテキスト層が崩れていてページ画像で読んだ; 減速ホイール; CYRIC 353-423K; 試料厚 0.22mm < 飛程 0.23mm",
@@ -4710,12 +4711,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=記載なし（TRIM code）; TRIM は SiC 中の飛程（約 470um）の計算と明記。0.09 dpa（E_d = 45 eV）を TRIM で出したとは書いていない; 減速ホイール; 東北大サイクロトロン",
   "verification": "A",
@@ -4743,12 +4744,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM-code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_hyphen_code",
    "composition": "記載なし（試料は Fe-9Cr-C の 3 種）"
   },
   "note": "ver=記載なし（TRIM-code）; TRIM で注入層（0.8-3.5um）を計算と明記; 試料は FZ-Fe-9Cr-0.10C ほか 3 種; 減速器; 東北大 Dynamitron 293-313K",
@@ -4777,12 +4778,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（Hi-Nicalon 繊維）"
   },
   "note": "ver=記載なし（TRIM code）; Fig1 は Hi-Nicalon 繊維中の He と損傷（TRIM）; 3.00・2.95 MeV の 2 回と 11 段の Al 減速; 403K",
@@ -4811,11 +4812,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-85",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1, wt%）。SRIM 入力の組成は記載なし"
   },
   "note": "ver=TRIM-85; He と損傷の深さ分布を TRIM-85 で計算と明記; 減速器; RT",
@@ -4844,12 +4845,12 @@
   "surface_eV": {},
   "srim_version": "TRIM-85",
   "status": {
-   "energy": "記載なし",
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "energy": "litdata.not_stated",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1, wt%）。SRIM 入力の組成は記載なし"
   },
   "note": "ver=TRIM-85; H2+ 2 MeV（1 個が陽子 2 個になると書く。陽子 1 個のエネルギーは書いていない）; 東北大 Dynamitron 300C",
@@ -4878,12 +4879,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（「SiC fibers」とだけ書く）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（TRIM code）; 「SiC fibers (density: 2.7 g/cm3)」で計算と明記; 「Ed = 45 eV」; 3.00・2.95 MeV の 2 回; 約 100C",
   "verification": "A",
@@ -4911,12 +4912,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（Hi-Nicalon 繊維）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（TRIM code）; 「45 eV displacement threshold energy」「2.74 g/cm3 density」で Hi-Nicalon 中を計算と明記; He 1.70MeV と同時（損傷ピークで 0 / 1000 appm）; TIARA 1073/1223K",
   "verification": "A",
@@ -4944,11 +4945,11 @@
   "surface_eV": {},
   "srim_version": "TRIM-96",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1, wt%）。SRIM 入力の組成は記載なし"
   },
   "note": "ver=TRIM-96; 予注入 He と損傷の深さ分布を TRIM-96 で計算と明記; 減速器; RT",
@@ -4977,12 +4978,12 @@
   "surface_eV": {},
   "srim_version": "TRIM-96",
   "status": {
-   "energy": "記載なし",
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
+   "energy": "litdata.not_stated",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
    "composition": "表参照（Table 1, wt%）。SRIM 入力の組成は記載なし"
   },
   "note": "ver=TRIM-96; H2+ 2 MeV（陽子 1 個のエネルギーは書いていない）; 東北大 Dynamitron 300C; 応力下照射あり",
@@ -5014,12 +5015,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM）",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=記載なし（TRIM）; Fig1 は SiC 中の He 分布（TRIM）; 0.5 dpa（Ed = 45 eV）を TRIM で出したとは明記なし; 3.00・2.95 MeV の 2 回; 約 100C",
   "verification": "A",
@@ -5053,11 +5054,11 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; 「displacement threshold energies of Si and C were assumed to be 35 and 20 eV」; He+ 1.20MeV（Al 箔減速）・H+ 250keV と同時; TIARA 1000C; 2.43・2.67 g/cm3 は複合材の密度で TRIM の入力とは書いていない",
   "verification": "A",
@@ -5088,12 +5089,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM, 文献[20]）",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_ref20",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=記載なし（TRIM, 文献[20]）; 「sublattice averaged displacement energy of 30 eV」; 抄録は 37.7 MeV、本文は 38 MeV; 50 枚の Al 箔減速; JRC Ispra 590-600C; 3.203 g/cm3 は実測密度",
   "verification": "A",
@@ -5121,12 +5122,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（SiC 繊維 3 種）"
   },
   "note": "ver=記載なし（TRIM code）; 「The displacement damage (dpa) calculated by TRIM code」; 減速器で 1-5um; RT",
@@ -5155,12 +5156,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（SiC 繊維 3 種）"
   },
   "note": "ver=記載なし（TRIM code）; H2+ 1.6MeV を「850 keV の H+ 相当」と書く（その値を入れた）; RT",
@@ -5192,13 +5193,13 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "energy": "記載なし",
-   "density": "記載なし",
-   "ed": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM-code, 文献[4-6] Ohtsuka ほか）"
+   "energy": "litdata.not_stated",
+   "density": "litdata.not_stated",
+   "ed": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code_ref4_6"
   },
   "note": "ver=記載なし（TRIM-code, 文献[4-6] Ohtsuka ほか）; FEM 解析の線量分布に TRIM を使ったと書く（照射は Ohtsuka ほか）; C 20・Si 40 eV は一般論として書くだけで TRIM の入力とは書いていない; 飛程 約 4um",
   "verification": "A",
@@ -5232,12 +5233,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "energy": "記載なし",
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）"
+   "energy": "litdata.not_stated",
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code"
   },
   "note": "ver=記載なし（TRIM code）; 「displacement energy of 35 eV (Si) and 20 eV (C)」; He・H を減速して同時（130 appm He/dpa, 40 appm H/dpa）; イオンのエネルギーは本文にも Fig1 にも書いていない; TIARA 800/1000C",
   "verification": "A",
@@ -5265,12 +5266,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（Hi-Nicalon 繊維。C/Si=1.39 と書くが TRIM の組成は書いていない）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（TRIM code）; 「45 eV displacement threshold energy」「2.74×10^3 kg/m3（Hi-Nicalon 相当）」; He 1.70MeV と同時; J-STAGE の画像 PDF をページ画像で読んだ; TIARA 600/800/950C",
   "verification": "A",
@@ -5298,12 +5299,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（Hi-Nicalon 繊維。C/Si=1.39 と書くが TRIM の組成は書いていない）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（TRIM code）; He 1.20MeV・H 380keV と同時",
   "verification": "A",
@@ -5331,12 +5332,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
    "composition": "記載なし（Hi-Nicalon 繊維。C/Si=1.39 と書くが TRIM の組成は書いていない）",
-   "ed": "化合物で 1 値（論文の書き方）。組成も at% にできない"
+   "ed": "litdata.ed.compound_single_no_at"
   },
   "note": "ver=記載なし（TRIM code）; He 1.20MeV・H 380keV と同時",
   "verification": "A",
@@ -5367,12 +5368,12 @@
   "surface_eV": {},
   "srim_version": "",
   "status": {
-   "density": "記載なし",
-   "lattice": "記載なし",
-   "surface": "記載なし",
-   "srim_mode": "記載なし",
-   "srim_version": "記載なし（TRIM code）",
-   "ed": "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし"
+   "density": "litdata.not_stated",
+   "lattice": "litdata.not_stated",
+   "surface": "litdata.not_stated",
+   "srim_mode": "litdata.not_stated",
+   "srim_version": "litdata.version.trim_code",
+   "ed": "litdata.ed.compound_single"
   },
   "note": "ver=記載なし（TRIM code）; 「Displacement threshold energy for the calculation was 45eV」; 1.7MeV・140keV も照射（Cu 箔 2.3um での減速 3.0→1.7MeV・2.0MeV→570keV・1.5MeV→140keV も TRIM で計算）; Fig1 は 570keV; 300-400K",
   "verification": "A",

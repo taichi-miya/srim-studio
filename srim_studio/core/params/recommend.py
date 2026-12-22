@@ -1,16 +1,23 @@
 """引用つき入力値の候補一覧とおすすめ。"""
 from __future__ import annotations
 
+from srim_studio import i18n
 from srim_studio.core.ed.model import Source, _norm_or_none
 from srim_studio.core.grades import GRADE_RANK, RECOMMENDABLE
-from srim_studio.core.params.model import ParamRecord
+from srim_studio.core.params.model import ParamRecord, phase_label
 
 METHOD_RANK = {"handbook": 0, "evaluated": 0, "spec": 0, "experiment": 1, "literature_use": 2, "calculation": 2,
                "xray_calc": 2, "derived": 2, "srim_default": 3}
-METHOD_JA = {"handbook": "便覧", "evaluated": "評価値", "experiment": "実験値", "calculation": "計算値",
-             "srim_default": "SRIM の既定値", "spec": "製品仕様", "literature_use": "論文での使用値",
-             "xray_calc": "X 線密度", "derived": "換算値"}
-NO_VALUE = "登録された値がありません。手で入力してください（出典なし）"
+# 方法の名前の辞書のキー（表示は method_label()。import の時には t() しない）
+METHOD_KEY = {"handbook": "cand.method.handbook", "evaluated": "cand.kind.evaluated", "experiment": "cand.kind.experiment",
+              "calculation": "cand.kind.calculation", "srim_default": "material.source.srim_default", "spec": "cand.kind.spec",
+              "literature_use": "cand.kind.literature_use", "xray_calc": "cand.method.xray_calc", "derived": "cand.kind.derived"}
+NO_VALUE_KEY = "cand.param.no_value"
+
+
+def method_label(method: str) -> str:
+    """方法の名前（今の言語）。知らない方法はコードのまま。"""
+    return i18n.t(METHOD_KEY[method]) if method in METHOD_KEY else method
 DEFAULT_PHASE = "default_phase"
 
 
@@ -48,10 +55,10 @@ def recommend_param(param: str, *, formula: str | None = None, element: str | No
     allc = candidates(param, formula=formula, element=element, records=records, sources=sources)
     c = [r for r in allc if r.grade in RECOMMENDABLE]  # おすすめ度 D・F は候補に出すが、おすすめにしない
     if not c:
-        return None, NO_VALUE if not allc else NO_VALUE + f"。候補 {len(allc)} 件はどれもおすすめ度 D・F です"
+        return None, i18n.t(NO_VALUE_KEY) if not allc else i18n.tn("cand.param.no_value_df", len(allc))
     r = c[0]
-    phase = f"「{r.phase_ja}」" if r.phase_ja else ""
-    std = "標準の相の" if DEFAULT_PHASE in r.note else ""
-    more = f"ほかに {len(allc) - 1} 件の候補があります。" if len(allc) > 1 else ""
-    return r, (f"{std}{phase}値のうち、おすすめ度 {r.grade}・方法が{METHOD_JA.get(r.method, r.method)}のものを優先しました"
-               f"（{cite_param(r, sources)}）。{more}")
+    ph = phase_label(r)
+    key = "cand.param.chose" + ("_std" if DEFAULT_PHASE in r.note else "") + ("_phase" if ph else "")
+    more = i18n.tn("cand.param.more", len(allc) - 1) if len(allc) > 1 else ""
+    kw = {"phase": ph} if ph else {}
+    return r, i18n.t(key, grade=r.grade, method=method_label(r.method), cite=cite_param(r, sources), **kw) + more

@@ -1,0 +1,23 @@
+{
+  "tips.sep": ", ",
+  "tips.card_n": "Card {n}",
+  "tips.load.unreadable": "Cannot read {name} ({error})",
+  "tips.load.no_list": "{name} has no list of tips",
+  "tips.load.version": "Cannot read {name}: version {version} is not supported (only {supported})",
+  "tips.load.wrong_shape": "{where}: wrong format",
+  "tips.load.missing": "{where}: missing {fields}",
+  "tips.load.duplicate_id": "{where}: id {id} is duplicated",
+  "tips.load.image_format": "{where}: the image format of {image} is not supported ({formats})",
+  "tips.load.image_missing": "{where}: image {image} not found",
+  "tips.check.title_long": "The title is longer than {max} characters ({len})",
+  "tips.check.body_long": "The text is longer than about {max} characters ({len})",
+  "tips.reject.json": "Cannot read the JSON ({error}, line {line})",
+  "tips.reject.no_list": "No list of tips",
+  "tips.reject.wrong_shape": "Wrong format",
+  "tips.reject.no_source": "No source",
+  "tips.reject.no_title_or_body": "No title or text",
+  "tips.reject.untitled": "(no title)",
+  "tips.reject.no_title": "No title",
+  "tips.reject.no_source_line": "No source line (“Source: …”)",
+  "tips.reject.no_body": "No text"
+}

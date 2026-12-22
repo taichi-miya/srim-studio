@@ -1,0 +1,14 @@
+{
+  "refs.heading": "참고문헌(SRIM Studio가 내보낸 목록. SRIM 논문과 계산에 사용한 값의 출처)",
+  "refs.used": "    사용한 값: ",
+  "refs.use_sep": ", ",
+  "refs.use.srim": "SRIM-2013으로 계산",
+  "refs.use.mass": "이온 질량: {symbol}",
+  "refs.use.density": "밀도: {name}",
+  "refs.use.atom": "{what}: {symbol}({name})",
+  "refs.use.layer": "층 {i}",
+  "refs.use.trace": " (기지 {host} 값 사용)",
+  "refs.unresolved_head": "목록에서 출처를 특정하지 못한 값(기록된 출처 텍스트 그대로):",
+  "refs.rules_head": "분석 규칙의 근거(입력된 텍스트 그대로):",
+  "refs.software_head": "소프트웨어(Software credit):"
+}

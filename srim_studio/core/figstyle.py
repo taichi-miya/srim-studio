@@ -4,11 +4,16 @@
 """
 from __future__ import annotations
 
+from .. import i18n
+
 PAPER = (3.5, 2.6, 9)      # 幅 in, 高さ in, 字 pt
 SLIDE = (6.4, 4.8, 20)
 SIZES = {"paper": PAPER, "slide": SLIDE}
 DPI = 300
-FONTS = ["Arial", "Yu Gothic", "Meiryo", "DejaVu Sans"]    # 凡例に日本語の材料名が入っても豆腐にしない
+FONTS = ["Arial", "Yu Gothic", "Meiryo", "Malgun Gothic", "Microsoft YaHei", "DejaVu Sans"]    # 凡例に日本語・韓国語・中国語の材料名が入っても豆腐にしない
+# 中国語の図は YaHei を先に。游ゴシックが先だと、游ゴシックに無い簡体字だけ YaHei になり、1 語の中で書体が混ざる。
+# 韓国語は今の並びのまま（ハングルは Malgun Gothic にしか無いので混ざらない。先にすると日本語の名前の漢字が混ざる）
+FONT_FIRST = {"zh": "Microsoft YaHei"}
 XLABEL = "Depth into the surface [µm]"
 DPA = dict(marker="D", mfc="white", mec="black", color="black")
 ION = dict(marker="o", mfc="black", mec="black", color="black")
@@ -17,10 +22,16 @@ SERIES = [("D", "white"), ("o", "black"), ("s", "white"), ("^", "black"),
 HEADROOM = 1.35      # 縦軸の上の余白（凡例を山に重ねない）
 
 
+def fonts() -> list[str]:
+    """いまの言語での書体の並び。英数字はどの言語でも Arial。"""
+    first = FONT_FIRST.get(i18n.current())
+    return FONTS if first is None else [FONTS[0], first, *(f for f in FONTS[1:] if f != first)]
+
+
 def rc(kind: str) -> dict:
     _w, _h, pt = SIZES[kind]
     return {
-        "font.family": FONTS, "font.size": pt,      # 一覧で渡すと、Arial に無い字だけ游ゴシックで描く
+        "font.family": fonts(), "font.size": pt,      # 一覧で渡すと、Arial に無い字だけ次の書体（游ゴシック。中国語は YaHei）で描く
         "axes.labelsize": pt, "xtick.labelsize": pt, "ytick.labelsize": pt, "legend.fontsize": pt,
         "mathtext.default": "regular",
         "axes.grid": False, "axes.edgecolor": "black", "axes.labelcolor": "black", "axes.linewidth": 1,

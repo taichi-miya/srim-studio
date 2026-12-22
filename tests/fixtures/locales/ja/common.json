@@ -1,0 +1,8 @@
+{
+  "common.language_prompt": "言語を選んでください",
+  "common.test_value": "値 {value:.3g}",
+  "common.test_batches": "{n} バッチ",
+  "common.test_only_ja": "日本語だけ",
+  "common.test_key_param": "キー {key}",
+  "common.bad_param": "{n} 件"
+}

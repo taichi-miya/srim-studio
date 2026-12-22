@@ -11,17 +11,17 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from srim_studio import i18n
+
 from .figures import FigureData, write_figures
 from .rawtables import RawTable
 
-FORMATS: list[tuple[str, str]] = [
-    ("excel_png", "Excel ＋ 画像（PNG）"), ("excel", "Excel"), ("csv", "CSV（生データ）"),
-    ("png", "PNG"), ("jpeg", "JPEG"), ("tif", "TIF"),
-]
+# (形式の id, 表示名の辞書のキー)。id は設定（export_format）に保存し、比べるのに使う。表示名は format_label で
+FORMATS: list[tuple[str, str]] = [(f, f"export.format.{f}") for f in ("excel_png", "excel", "csv", "png", "jpeg", "tif")]
 DEFAULT = "excel_png"
 _EXT = {"excel_png": ".xlsx", "excel": ".xlsx", "csv": ".csv", "png": ".png", "jpeg": ".jpg", "tif": ".tif"}
-_FILTER = {"excel_png": "Excel ブック (*.xlsx)", "excel": "Excel ブック (*.xlsx)", "csv": "CSV (*.csv)",
-           "png": "PNG 画像 (*.png)", "jpeg": "JPEG 画像 (*.jpg *.jpeg)", "tif": "TIFF 画像 (*.tif *.tiff)"}
+_FILTER = {"excel_png": "export.filter.excel", "excel": "export.filter.excel", "csv": "export.filter.csv",
+           "png": "export.filter.png", "jpeg": "export.filter.jpeg", "tif": "export.filter.tif"}   # 保存の窓の種類名のキー
 _IMAGE_EXT = {"excel_png": "png", "png": "png", "jpeg": "jpg", "tif": "tif"}
 
 
@@ -29,8 +29,13 @@ def main_ext(fmt: str) -> str:
     return _EXT[fmt]
 
 
+def format_label(fmt: str) -> str:
+    """書き出す形式のプルダウンの表示名。"""
+    return i18n.t(dict(FORMATS)[fmt])
+
+
 def dialog_filter(fmt: str) -> str:
-    return _FILTER[fmt]
+    return i18n.t(_FILTER[fmt])
 
 
 def stem_of(path: str) -> Path:
@@ -68,7 +73,7 @@ def _write_csv(path: Path, t: RawTable) -> None:
 def write(fmt: str, stem: Path, workbook, figure: FigureData | None, tables: list[RawTable]) -> list[Path]:
     """形式 fmt で書き、書いたファイルを返す。workbook は WorkbookData（Excel を含む形式のときだけ要る）。"""
     if fmt not in _EXT:
-        raise ValueError(f"知らない形式です：{fmt}")
+        raise ValueError(i18n.t("export.err.unknown", fmt=fmt))
     stem = Path(stem)
     stem.parent.mkdir(parents=True, exist_ok=True)
     out: list[Path] = []

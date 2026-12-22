@@ -1,0 +1,14 @@
+{
+  "refs.heading": "References (list exported by SRIM Studio: the SRIM paper and the sources of the values used in the calculation)",
+  "refs.used": "    Used for: ",
+  "refs.use_sep": ", ",
+  "refs.use.srim": "Calculation with SRIM-2013",
+  "refs.use.mass": "Ion mass: {symbol}",
+  "refs.use.density": "Density: {name}",
+  "refs.use.atom": "{what}: {symbol} ({name})",
+  "refs.use.layer": "Layer {i}",
+  "refs.use.trace": " (host {host} value used)",
+  "refs.unresolved_head": "Values whose source could not be identified:",
+  "refs.rules_head": "Sources of the analysis rules:",
+  "refs.software_head": "Software credit:"
+}

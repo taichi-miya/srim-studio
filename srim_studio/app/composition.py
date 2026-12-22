@@ -9,7 +9,7 @@
 """
 from __future__ import annotations
 
-from srim_studio.core.beamtext import NAMES_JA
+from srim_studio import i18n
 
 ORDER = ("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr "
          "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu "
@@ -46,7 +46,7 @@ def periodic_table(available) -> list[dict]:
     for z, sym in enumerate(ORDER, 1):
         row, col = _position(z)
         out.append({"symbol": sym, "z": z, "row": row, "col": col, "available": sym in av,
-                    "name": NAMES_JA.get(sym, ("",))[0]})
+                    "name": i18n.t("beam.element." + sym)})   # 元素名（ja は core/beamtext.py の NAMES_JA の先頭と同じ）
     return out
 
 
@@ -64,10 +64,10 @@ def to_atomic(values: list[float], masses: list[float], basis: str, densities: l
         n = [float(w) / m for w, m in zip(values, masses)]
     elif basis == "vol":
         if densities is None or len(densities) != len(values):
-            raise ValueError("vol% には純物質の密度が要ります")
+            raise ValueError(i18n.t("material.err.vol_needs_density"))
         n = [float(v) * float(r) / m for v, r, m in zip(values, densities, masses)]
     else:
-        raise ValueError(f"知らない入れ方: {basis}")
+        raise ValueError(i18n.t("material.err.unknown_basis_name", basis=basis))
     s = sum(n)
     return [x / s for x in n]
 
@@ -83,10 +83,10 @@ def from_atomic(stoich: list[float], masses: list[float], basis: str, densities:
         w = [n * m for n, m in zip(stoich, masses)]
     elif basis == "vol":
         if densities is None or len(densities) != len(stoich):
-            raise ValueError("vol% には純物質の密度が要ります")
+            raise ValueError(i18n.t("material.err.vol_needs_density"))
         w = [n * m / r for n, m, r in zip(stoich, masses, densities)]
     else:
-        raise ValueError(f"知らない入れ方: {basis}")
+        raise ValueError(i18n.t("material.err.unknown_basis_name", basis=basis))
     s = sum(w)
     return [100 * x / s for x in w] if s > 0 else [0.0] * len(w)
 

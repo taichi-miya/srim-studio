@@ -5,6 +5,7 @@ from PySide6.QtCore import QEventLoop, QTimer, QUrl
 from PySide6.QtQml import QQmlComponent
 from PySide6.QtQuick import QQuickView
 
+from srim_studio.app.i18n_bridge import attach
 from srim_studio.app.qmlcheck import QML_DIR
 
 MOCKUP_QML = Path(__file__).resolve().parents[1] / "mockups" / "Mockup.qml"
@@ -21,6 +22,7 @@ def wait(ms):
 def _new_view(size):
     view = QQuickView()
     view.engine().addImportPath(str(QML_DIR))
+    attach(view.engine())          # 部品は QML の i18n を使う
     view.setResizeMode(QQuickView.SizeRootObjectToView)
     view.resize(*size)
     _views.append(view)

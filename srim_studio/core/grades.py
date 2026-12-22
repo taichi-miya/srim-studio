@@ -14,20 +14,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from statistics import median
 
+from srim_studio import i18n
+from srim_studio.core.messages import CodedStr, coded, coded_n, render
+
 GRADES = ("S", "A", "B", "C", "D", "F")
 GRADE_RANK = {g: i for i, g in enumerate(GRADES)}
 RECOMMENDABLE = frozenset({"S", "A", "B", "C"})
 NOT_RECOMMENDED = frozenset({"D", "F"})
-GRADE_JA = {"S": "とてもおすすめ", "A": "おすすめ", "B": "使える", "C": "引用経由", "D": "参考", "F": "おすすめしない"}
+# 表示の名前・基準は辞書のキー（表示する関数の中で t() する。import の時には呼ばない）
+GRADE_KEY = {g: f"cand.grade.{g}" for g in GRADES}
 # i の札の「おすすめ度の基準」（チュートリアル 1-4。判定の順は上の説明と _grade の決まり）
-GRADE_CRITERIA_JA = [
-    ("S", "原文で確かめた評価値・X 線密度で、ほかの独立な 2 件以上と 0.5 % 以内で合う"),
-    ("A", "原文で確かめた測定値・便覧・製品の値で、ほかの独立な 1 件以上と 1 % 以内で合う"),
-    ("B", "原文で確かめた値（上の一致は無い。計算値・論文で使われた値は B まで）"),
-    ("C", "信頼できる引用を通して確かめた値、または SRIM の既定値"),
-    ("D", "要確認・室温から遠い温度・換算した値・原文を確かめていない値"),
-    ("F", "同じ相の確かな値と 5 % 以上違う密度"),
-]
+GRADE_CRITERIA_KEY = [(g, f"cand.criteria.{g}") for g in GRADES]
 LEGACY_GRADES = {"SS": "S", "S": "A", "A": "B", "B": "C", "C": "D", "F": "F"}  # R36 → R37
 VERIFICATIONS = ("A", "B", "C")
 
@@ -68,18 +65,17 @@ def _rel(a: float, b: float) -> float:
 
 
 def grade_one(x: GradeInput, peers: list[GradeInput]) -> tuple[str, str]:
-    """peers は同じ group の（x 以外の）値。"""
+    """peers は同じ group の（x 以外の）値。理由は今の言語の文で、コード（.coded）も持つ（表示は reason_text）。"""
     if x.needs_check:
-        return "D", f"要確認：{x.needs_check}"
+        return "D", coded("cand.reason.needs_check", why=x.needs_check)
     if x.override in GRADES:
-        return x.override, x.override_reason or "手で決めたおすすめ度"
+        return x.override, x.override_reason or coded("cand.reason.override")
     if far_from_room(x.temperature_K):
-        return "D", f"室温から遠い温度（{x.temperature_K:.0f} K）での値。室温の試料には使わない"
+        return "D", coded("cand.reason.far_temp", t=f"{x.temperature_K:.0f}")
     if x.method == DERIVED_METHOD:
-        return "D", "文献の数値から換算した値"
+        return "D", coded("cand.reason.derived")
     if x.verification not in ("A", "B"):
-        return "D", ("検索の抜粋だけで、原文を確かめていない値" if x.verification == "C"
-                     else "確度が記録されていない値")
+        return "D", coded("cand.reason.excerpt" if x.verification == "C" else "cand.reason.no_verification")
     others = [p for p in peers if p.source != x.source and _peer_ok(p)]
     if x.check_wrong:
         refs = [p.value for p in others if p.verification == "A"]
@@ -87,19 +83,18 @@ def grade_one(x: GradeInput, peers: list[GradeInput]) -> tuple[str, str]:
             m = median(refs)
             d = _rel(x.value, m)
             if d > WRONG:
-                return "F", f"同じ相の確かな値（{m:g}）と {d * 100:.0f}% 違う"
+                return "F", coded("cand.reason.wrong", m=f"{m:g}", d=f"{d * 100:.0f}")
     if x.method == SRIM_METHOD:
-        return "C", "SRIM の既定値（値のもとの出典は SRIM に書かれていない）"
+        return "C", coded("cand.reason.srim_default")
     if x.verification == "B":
-        return "C", "原文は未確認で、信頼できる引用を経由して確かめた値"
+        return "C", coded("cand.reason.via_citation")
     n05 = len({p.source for p in others if _rel(p.value, x.value) <= AGREE_S})
     n1 = len({p.source for p in others if _rel(p.value, x.value) <= AGREE_A})
     if x.method in TOP_METHODS and n05 >= 2:
-        kind = "評価値" if x.method == "evaluated" else "精密な構造からの X 線密度"
-        return "S", f"{kind}。原文で確かめ、独立な {n05} 件の値と 0.5% 以内で一致"
+        return "S", coded_n("cand.reason.top_evaluated" if x.method == "evaluated" else "cand.reason.top_xray", n05)
     if x.method in A_METHODS and n1 >= 1:
-        return "A", f"原文で確かめ、独立な {n1} 件の値と 1% 以内で一致"
-    return "B", "原文で確かめた値（独立な値との一致は確かめられない）"
+        return "A", coded_n("cand.reason.agree", n1)
+    return "B", coded("cand.reason.checked")
 
 
 def grade_all(items: list[GradeInput]) -> list[tuple[str, str]]:
@@ -114,6 +109,21 @@ def migrate_grade(old: str) -> str:
     return LEGACY_GRADES.get(old, old)
 
 
-def grade_badge_ja(grade: str, reason: str) -> str:
+def label(grade: str) -> str:
+    """おすすめ度の名前（今の言語）。知らない文字・空は空。"""
+    return i18n.t(GRADE_KEY[grade]) if grade in GRADE_KEY else ""
+
+
+def criteria() -> list[tuple[str, str]]:
+    """おすすめ度の基準 [(文字, 文)]（今の言語）。"""
+    return [(g, i18n.t(k)) for g, k in GRADE_CRITERIA_KEY]
+
+
+def reason_text(reason) -> str:
+    """おすすめ度の理由を今の言語で（読み込んだ時の言語で作った理由も、コードから作り直す）。データの文字列はそのまま。"""
+    return render(reason.coded) if isinstance(reason, CodedStr) else str(reason or "")
+
+
+def grade_badge(grade: str, reason) -> str:
     """読み上げ用の文。"""
-    return f"おすすめ度 {grade}（{GRADE_JA.get(grade, '')}）。{reason}"
+    return i18n.t("cand.grade.badge", grade=grade, name=label(grade), reason=reason_text(reason))

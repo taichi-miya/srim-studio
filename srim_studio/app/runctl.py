@@ -13,14 +13,17 @@ from datetime import datetime, timedelta
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
-from srim_studio.core.activity import STEP_JA, EtaSmoother, fmt_duration, fmt_remaining, run_activity
+from srim_studio import i18n
+
+from srim_studio.core.activity import STEP_KEY, EtaSmoother, fmt_duration, fmt_remaining, run_activity
 from srim_studio.core.batch import to_job, validate_batch
 from srim_studio.core.config import config_dir, resolve_srim_dir, validate_work_dir
 from srim_studio.core.eta import advise_conc, batch_eta
 from srim_studio.core.platform import physical_cores
+from srim_studio.core.preview import verdict
 from srim_studio.core.scheduler import SEED_MAX, TRIAL_IONS, conc_basis, conc_speed, plan_chunks, resolve_conc, speed_key
 from srim_studio.core.workspace import (_now_iso, scan_result_dir, to_jobspec, unique_job_names)
-from srim_studio.core.messages import msg as code_msg, render
+from srim_studio.core.messages import coded, coded_join, coded_n, msg as code_msg, render
 
 from .asyncrun import AsyncRunner
 from .composition import stack_layers
@@ -28,7 +31,12 @@ from .composition import stack_layers
 TICK_MS = 500
 EDITABLE = ("draft", "failed", "cancelled")
 # 見積もりの段の印（画面）：key・名前。check は初回の自己確認があったときだけ出す
-EST_STEPS = (("check", "描画の確認"), ("trial", "速さを測る"), ("ladder", "並列数を試す"), ("preview", "試し撃ち"))
+EST_STEPS = (("check", "calc.step.check"), ("trial", "calc.step.trial"), ("ladder", "calc.step.ladder"), ("preview", "calc.step.preview"))
+
+
+def mode_label(code: int) -> str:
+    """計算モードの番号 → 名前（画面の言語で。1・2 は SRIM の選択肢名なので訳さない）。"""
+    return i18n.t(f"calc.mode_label.{code}" if code in range(1, 8) else "calc.mode_label.other", code=code)
 
 
 def _clock(dt: datetime, now: datetime) -> str:
@@ -165,8 +173,9 @@ class RunController(QObject):
                                 jobs=[{"state": j["state"], "stage": j.get("stage", ""), "chunksDone": j.get("chunksDone", 0),
                                        "chunksTotal": j.get("chunksTotal", 0)} for j in self._jobs])
         if b._kind == "result":
-            return "結果を分析中"
-        return STEP_JA.get(b._get_step(), "")
+            return i18n.t("shell.status.analysing")
+        key = STEP_KEY.get(b._get_step())
+        return i18n.t(key) if key else ""
 
     activity = Property(str, _activity, notify=changed)
 
@@ -184,7 +193,9 @@ class RunController(QObject):
                 st = "done" if k in self._seen_phases else "skip"
             else:
                 st = "todo"
-            text = label + (f"（同時 {self._ladder_conc} 本）" if st == "now" and k == "ladder" and self._ladder_conc else "")
+            text = i18n.t(label)
+            if st == "now" and k == "ladder" and self._ladder_conc:
+                text = i18n.t("calc.step.ladder_conc", label=text, n=self._ladder_conc)
             out.append({"key": k, "label": text, "state": st})
         return out
 
@@ -252,7 +263,8 @@ class RunController(QObject):
                      and (ci := self.conc_of(c))["basis"] in ("advice", "default")})
         if not ns:
             return ""
-        return f"。おまかせの並列数は {ns[0]} 本です" if len(ns) == 1 else f"。おまかせの並列数は {ns[0]}〜{ns[-1]} 本です"
+        return (i18n.t("calc.run.auto_note", n=ns[0]) if len(ns) == 1
+                else i18n.t("calc.run.auto_note_range", a=ns[0], b=ns[-1]))
 
     def recover(self) -> None:
         """起動時：前回 shutdown されずに終わって running のまま残った計算を、中止にする。"""
@@ -280,46 +292,45 @@ class RunController(QObject):
         """検査（同期）。落ちれば (理由, None, None)、通れば ("", 計算, ジョブ)。"""
         b = self._b
         if self._state != "idle":
-            return ("別の計算が実行中です" if start else
-                    ("実行中は見積もれません" if self._state == "running" else
-                     "見積もり中です。終わるまでお待ちください"), None, None)
+            return (coded("calc.err.busy_run") if start else
+                    (coded("calc.err.no_est_running") if self._state == "running" else
+                     coded("calc.err.est_busy")), None, None)
         b._refresh_srim()
         if not b._srim_ok:
             return b._srim_text, None, None
         work = b._cfg.work_dir
         if not work:
-            return "作業フォルダが設定されていません", None, None
+            return coded("calc.err.no_workdir"), None, None
         if (problems := validate_work_dir(work)):
-            return "\n".join(problems), None, None
+            return coded_join(problems), None, None
         deg = getattr(b, "_degraders", None)
         if deg is not None and deg.busy():
-            return "ディグレーダーの計算が実行中です", None, None
+            return coded("calc.err.deg_busy"), None, None
         calcs = self._calcs(ids)
         with_deg = [c for c in calcs if (bm := b.ws.beams.get(c.beam_id)) is not None and bm.degrader_id]
         if with_deg:   # ディグレーダー付きは種類ごとのジョブと合成が要る。backend.degraders.start で走らせる（R34）
-            return (f"ディグレーダーを付けたビームの計算が {len(with_deg)} 件あります。ディグレーダーの計算として実行してください",
-                    None, None)
+            return coded_n("calc.err.deg_beam", len(with_deg)), None, None
         self._dropped = 0
         if start:
             self._dropped = len(calcs)
             calcs = [c for c in calcs if c.state in EDITABLE]
             self._dropped -= len(calcs)
         if not calcs:
-            return ("実行できる計算がありません（完了済みの計算は複製して新しく作ってください）" if start
-                    else "計算を選んでください"), None, None
+            return (coded("calc.err.none_runnable") if start
+                    else coded("calc.err.none_selected")), None, None
         if b._atomdata is None:
-            from .backend import NO_ATOMDATA
-            return NO_ATOMDATA, None, None
+            from .backend import no_atomdata
+            return no_atomdata(), None, None
         try:
             specs = self._specs(calcs)
         except KeyError:
-            return "材料かビームが見つからない計算があります", None, None
+            return coded("calc.err.missing"), None, None
         if (errs := validate_batch(specs, b._atomdata)):
-            return "\n".join(errs), None, None
+            return coded_join(errs), None, None
         try:
             jobs = [to_job(s, b._atomdata) for s in specs]
         except (KeyError, ValueError, TypeError) as e:
-            return f"計算の条件を読めません（{e}）", None, None
+            return coded("calc.err.conditions", error=e), None, None
         if start:    # 走らせる本数を決めて Job に入れる（分割の図と同じ conc_of。Runner はその本数ちょうどで走らせる）
             jobs = [replace(j, threads=self.conc_of(c, j)["conc"]) for c, j in zip(calcs, jobs)]
         return "", calcs, jobs
@@ -388,7 +399,7 @@ class RunController(QObject):
                 pass
         if not times:
             return ""
-        return f"見積もり {TRIAL_IONS[-1]} 個 × {len(times)} 件（{_clock(max(times), now)}）"
+        return i18n.tn("calc.trial", len(times), ions=TRIAL_IONS[-1], time=_clock(max(times), now))
 
     def _split_degrader(self, calc_ids) -> tuple[list[str], list[str]]:
         """(ふつうの計算, ディグレーダー付きの計算)。ディグレーダー付きは backend.degraders で走らせる（R34）。"""
@@ -402,8 +413,7 @@ class RunController(QObject):
     def estimate(self, calc_ids: list) -> str:
         plain, with_deg = self._split_degrader(calc_ids)
         if with_deg and not plain:
-            return self._reject("ディグレーダー付きのバッチは見積もらずに実行します（種類ごとのジョブをまとめて走らせます）",
-                                "estimate", True)
+            return self._reject(i18n.t("calc.err.deg_no_est"), "estimate", True)
         return self._estimate(plain, True)
 
     def _estimate(self, calc_ids, notify: bool) -> str:
@@ -414,7 +424,7 @@ class RunController(QObject):
         try:
             runner = self._new_runner(calcs)
         except Exception as e:  # noqa: BLE001  Runner を作れない理由も日本語で返す
-            return self._reject(f"見積もりを始められません（{e}）", "estimate", notify)
+            return self._reject(i18n.t("calc.err.est_start", error=e), "estimate", notify)
         b._save_failed = False
         ids = [c.id for c in calcs]
         before = set(runner.speeds)
@@ -427,7 +437,7 @@ class RunController(QObject):
         self._est_units = len(missing) if missing else len(jobs)
         self._set_state("estimating")
         self._timer.start()             # 見積もりの段（phase）を 500 ms ごとに読む
-        b._notify("見積もっています…", anchor="estimate")
+        b._notify(i18n.t("calc.plan.estimating"), anchor="estimate")
         self._async.submit(_do_estimate, runner, jobs, self._est_ev, on_done=lambda _r: self._estimate_done(runner, ids, jobs, before),
                            on_error=self._estimate_failed)
         return ""
@@ -450,12 +460,12 @@ class RunController(QObject):
         self._set_state("idle")
         b._refresh()
         if self._cancel_req or any(speed_key(j.inp) not in speeds for j in jobs):
-            b._notify("見積もりを中止しました", "info", anchor="estimate")
-            self.estimateFailed.emit("cancelled", "見積もりを中止しました")
+            b._notify(i18n.t("calc.est.cancelled"), "info", anchor="estimate")
+            self.estimateFailed.emit("cancelled", i18n.t("calc.est.cancelled"))
             return
         nd = self._no_draw_notice(runner)
         note = self._auto_note(ids)          # おまかせのバッチに決まった本数（描画の停止の知らせがあっても添える）
-        msg = nd or "見積もりが終わりました"
+        msg = nd or i18n.t("calc.est.done")
         b._notify_ok(msg.rstrip("。") + note if note else msg, "info" if nd else "success")
         self.estimateDone.emit(self.estimateFor(ids, b._cfg.workers))
 
@@ -463,7 +473,7 @@ class RunController(QObject):
         self._timer.stop()
         self._phase, self._ladder_conc = "", 0
         self._set_state("idle")
-        msg = f"見積もりに失敗しました（{e}）"
+        msg = i18n.t("calc.est.failed", error=e)
         self._b._notify(msg, "danger", anchor="estimate")
         self.estimateFailed.emit("failed", msg)
 
@@ -494,7 +504,7 @@ class RunController(QObject):
             self._rev += 1
             self._previews[cid] = {"sig": self._preview_sig(cid), "error": errs.get(j.id, ""), "rev": self._rev,
                                    "data": None if pv is None else {
-                                       "ok": pv.ok, "verdict": pv.verdict_ja, "targetUm": pv.target_um,
+                                       "ok": pv.ok, "verdict": verdict(pv), "targetUm": pv.target_um,
                                        "layerEdges": list(pv.layer_edges_um), "maxStopUm": pv.max_stop_um,
                                        "stopDepths": list(pv.stop_depth_um), "transmitted": pv.transmitted,
                                        "backscattered": pv.backscattered, "nIons": pv.n_ions,
@@ -591,37 +601,36 @@ class RunController(QObject):
         current, auto = ci["conc"], ci["auto"]
         if not job.split or job.inp.calc not in (1, 2):
             return {"state": "nosplit", "current": current, "auto": auto,
-                    "text": "分けずに 1 本で走ります", "reason": "分割実行がオフか、分けられないモード（表面スパッタ）です"}
+                    "text": i18n.t("calc.advice.nosplit.text"), "reason": i18n.t("calc.advice.nosplit.reason")}
         entry = b._speeds().get(speed_key(job.inp))
         adv = advise_conc(job, entry, self.conc_limit())
         if adv is None:
             part = bool(entry and entry.get("sec_per_ion"))
             return {"state": "unmeasured", "current": current, "auto": auto,
-                    "text": "このPCに合う並列数は、まだ測っていません",
-                    "reason": ("並列数ごとの速さを測り切っていません。見積もりで続きを測ります" if part else
-                               "見積もりで、並列数ごとの速さを測ります（初めての条件だけ。30 秒〜1 分）")
-                              + ("。おまかせの本数はそのあとに決まります" if auto else "")}
+                    "text": i18n.t("calc.advice.unmeasured.text"),
+                    "reason": i18n.t("calc.advice.unmeasured.part" if part else "calc.advice.unmeasured.new")
+                              + (i18n.t("calc.advice.auto_later") if auto else "")}
         pts = adv["points"]
         best = adv["best"]
         sec = {p["conc"]: p["sec"] for p in pts}
         top = pts[-1]
         mode = {1: "K-P", 2: "Full cascade"}.get(job.inp.calc, "")
-        size = f"{job.inp.n_ions:,} 個の {mode} "
+        ions = f"{job.inp.n_ions:,}"
         if best < top["conc"] and top["sec"] > sec[best] * 1.03:
-            reason = (f"{size}なら {best} 本で約 {fmt_duration(sec[best])}。{top['conc']} 本では約 {fmt_duration(top['sec'])} の見込みです"
-                      "（このPCで測った速さから）")
+            reason = i18n.tn("calc.advice.reason_a", best, ions=ions, mode=mode, best_time=fmt_duration(sec[best]),
+                             top=top["conc"], top_time=fmt_duration(top["sec"]))
         elif best < top["conc"]:
-            reason = (f"{size}なら {best} 本と {top['conc']} 本はほぼ同じ（約 {fmt_duration(sec[best])}）。"
-                      "同じ速さなら、少ない本数のほうが PC に余裕が残ります")
+            reason = i18n.t("calc.advice.reason_b", ions=ions, mode=mode, best=best, top=top["conc"],
+                            best_time=fmt_duration(sec[best]))
         else:
-            reason = f"{size}なら、測った中で一番多い {best} 本が一番早い見込みです（約 {fmt_duration(sec[best])}）"
+            reason = i18n.tn("calc.advice.reason_c", best, ions=ions, mode=mode, best_time=fmt_duration(sec[best]))
         if current != best and current in sec:
-            reason += f"。いまの {current} 本では約 {fmt_duration(sec[current])}"
+            reason += i18n.tn("calc.advice.reason_now", current, time=fmt_duration(sec[current]))
         return {"state": "measured", "best": best, "current": current, "auto": auto, "applied": auto or current == best,
                 "bestSec": sec[best], "currentSec": sec.get(current, -1),
                 "points": [{"conc": p["conc"], "sec": p["sec"], "secText": fmt_duration(p["sec"]),
                             "tp": p["tp"], "best": p["conc"] == best, "current": p["conc"] == current} for p in pts],
-                "text": f"このPCでは {best} 本に分けるのがよさそうです", "reason": reason,
+                "text": i18n.tn("calc.advice.text", best), "reason": reason,
                 "physical": physical_cores()}
 
     @Slot(str, result=str)
@@ -630,12 +639,12 @@ class RunController(QObject):
         イオン数やモードを変えるとそれに合わせて変わる。"""
         adv = self.concAdvice(calc_id)
         if adv.get("state") != "measured":
-            return "まだ測っていないので、すすめる並列数がありません"
+            return i18n.t("calc.err.no_advice")
         c = self._b.ws.calcs.get(str(calc_id))
         if c is None or c.state not in EDITABLE:
-            return "実行済み・実行中のバッチの並列数は変えられません"
+            return i18n.t("calc.err.advice_locked")
         self._b._seq.setThreads([str(calc_id)], 0)
-        self._b._notify_ok(f"並列数をおまかせにしました（このPCで測った速さから、いまは {adv['best']} 本）", "success")
+        self._b._notify_ok(i18n.t("calc.run.auto_set", n=adv["best"]), "success")
         return ""
 
     @Slot(str, result=str)
@@ -652,7 +661,7 @@ class RunController(QObject):
         if rec is None or rec["sig"] != self._preview_sig(str(calc_id)):
             return {}
         if rec["data"] is None:
-            return {"error": rec["error"] or "見積もりの飛跡を出せませんでした"}
+            return {"error": rec["error"] or i18n.t("calc.err.preview_none")}
         return {**rec["data"], "error": ""}
 
     # ---- 実行 ----
@@ -663,10 +672,9 @@ class RunController(QObject):
         plain, with_deg = self._split_degrader(calc_ids)
         if with_deg:
             if plain or len(with_deg) > 1:
-                return self._reject("ディグレーダー付きのバッチは 1 件ずつ実行するか、シーケンスの「すべて実行」で"
-                                    "順に実行してください", "start", True)
+                return self._reject(i18n.t("calc.err.deg_one_by_one"), "start", True)
             if self._state != "idle":
-                return self._reject("別の計算が実行中です", "start", True)
+                return self._reject(i18n.t("calc.err.busy_run"), "start", True)
             msg = self._b._degraders.start(with_deg[0])
             return self._reject(msg, "start", True) if msg else ""
         return self._start(calc_ids, True)
@@ -679,7 +687,7 @@ class RunController(QObject):
         try:
             runner = self._new_runner(calcs, jobs)
         except Exception as e:  # noqa: BLE001
-            return self._reject(f"実行を始められません（{e}）", "start", notify)
+            return self._reject(coded("calc.err.run_start", error=e), "start", notify)
         b._save_failed = False
         specs = self._specs(calcs)
         for s, j in zip(specs, jobs):
@@ -701,7 +709,7 @@ class RunController(QObject):
         self._t0 = self.clock()
         self._set_state("running")
         if self._dropped:
-            b._notify(f"完了済み・実行中の {self._dropped} 件は除きました", anchor="start")
+            b._notify(i18n.tn("calc.run.dropped", self._dropped), anchor="start")
         self._timer.start()
         self._async.submit(_do_start, runner, jobs, self._start_ev, on_done=lambda _r: self._start_done(runner),
                            on_error=self._start_failed)
@@ -728,7 +736,7 @@ class RunController(QObject):
         b._save()
         b._refresh()
         self._set_state("idle")
-        b._notify(f"実行を始められませんでした（{e}）", "danger", anchor="start")
+        b._notify(i18n.t("calc.err.run_start_failed", error=e), "danger", anchor="start")
 
     # ---- 中止 ----
 
@@ -736,7 +744,7 @@ class RunController(QObject):
     def cancel(self) -> None:
         if self._state == "idle" or self._runner is None:
             return
-        self._b._notify("中止しています…")
+        self._b._notify(i18n.t("calc.run.cancelling"))
         if getattr(self._b, "_seq", None) is not None:
             self._b._seq.cancel_current()     # シーケンスの残りのバッチも止める
         self._cancel_req = True
@@ -745,7 +753,7 @@ class RunController(QObject):
             return
         if self._state == "estimating":
             self._async.submit(self._cancel_estimate, self._runner, on_error=lambda e: self._b._notify(
-                f"中止できませんでした（{e}）", "danger"))
+                i18n.t("calc.err.cancel", error=e), "danger"))
             return
         self._send_cancel()
 
@@ -761,7 +769,7 @@ class RunController(QObject):
 
     def _send_cancel(self) -> None:
         self._async.submit(self._runner.cancel, on_error=lambda e: self._b._notify(
-            f"中止できませんでした（{e}）", "danger"))
+            i18n.t("calc.err.cancel", error=e), "danger"))
 
     def shutdown(self, timeout: float = 10.0) -> None:
         """窓を閉じるとき：止めて、TRIM.exe が残らないようにして、計算の状態を確定する。"""
@@ -848,7 +856,7 @@ class RunController(QObject):
         b._save()
         b._refresh()
         self._set_state("idle")
-        b._notify(f"実行状況を読めなくなったため、実行を止めました（{e}）", "danger")
+        b._notify(i18n.t("calc.err.status_lost", error=e), "danger")
         # 読めなくなる前に終わっていた計算は、その状態のまま数える（_finish と同じ数え方）
         self.runFinished.emit({k: sum(row.get("state") == k for row in self._jobs)
                                for k in ("done", "failed", "cancelled")})
@@ -912,9 +920,10 @@ class RunController(QObject):
             return
         if counts["failed"]:
             first = next((j["error"] for j in self._jobs if j["state"] == "failed" and j["error"]), "")
-            b._notify(f"{counts['failed']} 件の計算が失敗しました" + (f"（{first}）" if first else ""), "danger")
+            b._notify(i18n.tn("calc.run.failed_first", counts["failed"], first=first) if first
+                      else i18n.tn("calc.run.failed", counts["failed"]), "danger")
         elif counts["cancelled"]:
-            b._notify(f"中止しました（完了 {counts['done']} 件）", "info")
+            b._notify(i18n.t("calc.run.cancelled", done=counts["done"]), "info")
         else:
-            b._notify_ok("完了しました", "success", "open_result")
+            b._notify_ok(i18n.t("calc.run.finished"), "success", "open_result")
         self.runFinished.emit(counts)

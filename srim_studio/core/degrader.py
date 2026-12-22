@@ -25,32 +25,42 @@ import math
 import re
 from dataclasses import asdict, dataclass, field, replace
 from fractions import Fraction
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
+from .library import english_name
 from .materials import Material
 from .scheduler import Job
-from .messages import render
+from srim_studio import i18n
+
+from .messages import CodedError, coded, coded_error, coded_join, coded_n, msg, render, saved_value
 from .srimtxt import fmt_sci
 from .trimin import Layer, TrimInput, ascii_name
 
 KINDS = ("open", "foil", "shield")
-KIND_JA = {"open": "穴（素通し）", "foil": "箔", "shield": "遮蔽"}
+KIND_KEY = {k: f"degrader.kind_label.{k}" for k in KINDS}   # 種類の名前（穴（素通し）・箔・遮蔽）の辞書のキー
 MODES = ("slots", "fractions")
 BINS = 100                     # TRIM の表の深さのビン数（標的全体を 100 等分）
 TRANSMIT_IONS = 5000           # 箔だけのジョブの上限（透過の割合と平均エネルギーだけを見る）
 SHIELD_SIGMAS = 3.0            # 遮蔽の判定：射影飛程 + 3σ（縦の広がり）≤ 厚さ なら止まる
-# 材料か厚さの無い遮蔽の確認の 1 行（遮蔽はビームを止める物として扱う）
-SHIELD_STOPS_TEXT = "遮蔽なのでビームを止める扱い（材料か厚さが無いので飛程とは比べていません）"
+# 材料か厚さの無い遮蔽の確認の 1 行（遮蔽はビームを止める物として扱う）の辞書のキー
+SHIELD_STOPS_KEY = "degrader.judge.shield_declared"
 FRACTION_TOL = 1e-6            # 割合の合計 100 % の許容 [%]
 PRESETS_PATH = Path(__file__).parent / "data" / "degrader_presets.json"
 DEGRADER_FILE = "degrader.json"
+# 穴の種類のジョブの名前。結果の degrader.json・degrader_summary.csv に保存し、methods.txt では "open" と書く。
+# 言語に依らない（画面では種類の名前を辞書から出す）
+OPEN_LABEL = "穴"  # i18n: keep 結果フォルダに保存する穴の種類の名前（旧版の結果と同じ。画面は degrader.ed.kind.open）
 
 
-class DegraderError(Exception):
-    pass
+def kind_label(kind: str) -> str:
+    """種類の名前（穴（素通し）・箔・遮蔽）。"""
+    return i18n.t(KIND_KEY[kind]) if kind in KIND_KEY else kind
+
+
+class DegraderError(CodedError):
+    """ディグレーダーの検証・計画・実行の失敗。コード（辞書のキー）か文（画面の側で作った文）を運ぶ。"""
 
 
 # ---- モデル ----------------------------------------------------------------
@@ -66,15 +76,22 @@ class DegraderEntry:
     # 旧版の declared_stops（「十分厚い（本人確認）」）は読むときに捨てる
 
     def name(self) -> str:
+        """画面の名前（今の言語）。"""
+        return str(self.name_coded())
+
+    def name_coded(self) -> str:
+        """名前。自動の名前は今の言語の文で、コードも持つ（CodedStr。保存する失敗の理由・遮蔽の確認に入れても言語に依らない）。
+        付けた名前（label）と「Al 5 µm」は文字列のまま。"""
         if self.label:
             return self.label
         mat = self.material.name if self.material else (self.formula or "")
         if self.kind == "open":
-            return "穴"
-        t = f" {self.thickness_um:g} µm" if self.thickness_um else ""
+            return coded("degrader.ed.kind.open")
+        what = f"{mat} {self.thickness_um:g} µm" if self.thickness_um else mat
+        what = what.strip()
         if self.kind == "shield":
-            return f"{mat}{t} 遮蔽".strip()
-        return f"{mat}{t}".strip() or "箔"
+            return coded("degrader.judge.name.shield", what=what) if what else coded("degrader.ed.kind.shield")
+        return what or coded("degrader.ed.kind.foil")
 
     def type_key(self) -> tuple:
         """同じ物理の種類なら同じキー（同じ箔を 2 行に分けて書いても 1 本のジョブにする）。"""
@@ -154,12 +171,12 @@ def mix(d: Degrader) -> Mix:
         raw = [max(float(e.percent), 0.0) for e in d.entries]
         s = sum(raw)
         if not s > 0:
-            raise DegraderError("割合の合計が 0 です")
+            raise DegraderError("degrader.judge.fraction_zero")
         shares = [x / s for x in raw]
         normalized = abs(s - 100.0) > FRACTION_TOL
     ns = sum((sh for sh, e in zip(shares, d.entries) if e.kind != "shield"), Fraction(0) if d.mode == "slots" else 0.0)
     if not ns > 0:
-        raise DegraderError("穴か箔が 1 つもありません（遮蔽だけではビームが試料に当たりません）")
+        raise DegraderError("degrader.judge.shield_only")
     weights = [(sh / ns if e.kind != "shield" else sh * 0) for sh, e in zip(shares, d.entries)]
     return Mix(shares, weights, ns, normalized)
 
@@ -172,61 +189,62 @@ def frac_text(v) -> str:
 
 # ---- 検証 ------------------------------------------------------------------
 def validate(d: Degrader) -> tuple[list[str], list[str]]:
-    """(エラー, 注意)。エラーがあれば計算できない。遮蔽が止めるかは check_shields（SR Module が要る）。"""
+    """(エラー, 注意)。エラーがあれば計算できない。遮蔽が止めるかは check_shields（SR Module が要る）。
+    文は今の言語で、コードも持つ（CodedStr。計算の失敗として保存するときはコード）。"""
     errs, warns = [], []
     if not d.name.strip():
-        errs.append("ディグレーダーの名前が空です")
+        errs.append(coded("degrader.judge.name_empty"))
     if d.mode not in MODES:
-        errs.append(f"定義のしかたが不明です: {d.mode}")
+        errs.append(coded("degrader.judge.mode_unknown", mode=d.mode))
         return errs, warns
     if not d.entries:
-        errs.append("種類がありません。穴・箔・遮蔽を 1 つ以上加えてください")
+        errs.append(coded("degrader.judge.no_entries"))
         return errs, warns
     for i, e in enumerate(d.entries, 1):
-        lab = f"種類 {i}（{e.name()}）"
+        lab = coded("degrader.judge.entry", i=i, name=e.name_coded())
         if e.kind not in KINDS:
-            errs.append(f"{lab}：種別が不明です（{e.kind}）")
+            errs.append(coded("degrader.judge.kind_unknown", entry=lab, kind=e.kind))
             continue
         if e.kind == "foil":
             if e.material is None:
-                errs.append(f"{lab}：箔の材料を選んでください")
+                errs.append(coded("degrader.judge.foil_no_material", entry=lab))
             elif not (e.material.density > 0 and e.material.atoms):
-                errs.append(f"{lab}：材料の密度か元素がありません")
+                errs.append(coded("degrader.judge.material_incomplete", entry=lab))
             if e.thickness_um is None or not (math.isfinite(e.thickness_um) and e.thickness_um > 0):
-                errs.append(f"{lab}：箔の厚さは 0 より大きくしてください")
+                errs.append(coded("degrader.judge.foil_thickness", entry=lab))
         if e.kind == "shield":      # 遮蔽は止める物として扱う。材料と厚さは任意（あれば SR Module で飛程と比べられる）
             if e.thickness_um is not None and not (math.isfinite(e.thickness_um) and e.thickness_um > 0):
-                errs.append(f"{lab}：遮蔽の厚さは 0 より大きくしてください")
+                errs.append(coded("degrader.judge.shield_thickness", entry=lab))
     if d.mode == "slots":
         if d.n_slots < 1:
-            errs.append("スロットの数は 1 以上にしてください")
+            errs.append(coded("degrader.judge.slots_min"))
         if len(d.slot_map) != d.n_slots:
-            errs.append(f"スロットの割り当ての数（{len(d.slot_map)}）がスロットの数（{d.n_slots}）と違います")
+            errs.append(coded("degrader.judge.slot_map_count", got=len(d.slot_map), n=d.n_slots))
         bad = [i + 1 for i, v in enumerate(d.slot_map) if v is not None and not 0 <= v < len(d.entries)]
         if bad:
-            errs.append(f"スロット {', '.join(map(str, bad))} が存在しない種類を指しています")
+            errs.append(coded_n("degrader.judge.slot_bad_entry", len(bad), slots=", ".join(map(str, bad))))
         empty = [i + 1 for i, v in enumerate(d.slot_map) if v is None]
         if empty:
-            errs.append(f"割り当てていないスロットが {len(empty)} 個あります（{', '.join(map(str, empty[:10]))}"
-                        f"{' …' if len(empty) > 10 else ''}）")
+            errs.append(coded_n("degrader.judge.slots_unassigned", len(empty), slots=", ".join(map(str, empty[:10])),
+                                more=" …" if len(empty) > 10 else ""))
         unused = [e.name() for e, c in zip(d.entries, d.counts()) if c == 0]
     else:
         vals = [e.percent for e in d.entries]
         if any(not (math.isfinite(v) and v >= 0) for v in vals):
-            errs.append("割合は 0 以上の数にしてください")
+            errs.append(coded("degrader.err.percent"))
         s = sum(v for v in vals if math.isfinite(v))
         if not s > 0:
-            errs.append("割合の合計が 0 です")
+            errs.append(coded("degrader.judge.fraction_zero"))
         elif abs(s - 100.0) > FRACTION_TOL:
-            warns.append(f"割合の合計が {s:.6g} % です。合計 100 % になるよう比例で直して使います")
+            warns.append(coded("degrader.judge.fraction_total", total=f"{s:.6g}"))
         unused = [e.name() for e in d.entries if e.percent == 0]
     if unused:
-        warns.append("使われていない種類があります：" + "、".join(unused))
+        warns.append(coded("degrader.judge.unused", names=i18n.t("degrader.summary.sep").join(unused)))
     if not errs:
         try:
             mix(d)
         except DegraderError as ex:
-            errs.append(str(ex))
+            errs.append(coded_error(ex))
     return errs, warns
 
 
@@ -244,12 +262,12 @@ def to_slots(d: Degrader, n_slots: int) -> tuple[Degrader, list[dict], list[str]
     """割合 → スロット（最大剰余法で合計 n_slots の整数に丸める）。(新しい定義, 種類ごとの丸め, 注意)。
     並びは種類の順にまとめて置く（実機の並びと違えばスロットの画面で直す）。"""
     if n_slots < 1:
-        raise DegraderError("スロットの数は 1 以上にしてください")
+        raise DegraderError("degrader.judge.slots_min")
     # スロットで定義中なら今のスロット数から（percent は作った時の値のままのことがある）
     raw = [float(c) for c in d.counts()] if d.mode == "slots" else [max(float(e.percent), 0.0) for e in d.entries]
     s = sum(raw)
     if not s > 0:
-        raise DegraderError("割合の合計が 0 です")
+        raise DegraderError("degrader.judge.fraction_zero")
     exact = [x / s * n_slots for x in raw]
     counts = [math.floor(x) for x in exact]
     order = sorted(range(len(exact)), key=lambda i: (-(exact[i] - counts[i]), i))
@@ -264,16 +282,25 @@ def to_slots(d: Degrader, n_slots: int) -> tuple[Degrader, list[dict], list[str]
         got = 100.0 * c / n_slots
         report.append({"label": e.name(), "percent": want, "slots": c, "percentAfter": got, "errorPct": got - want})
         if c == 0 and x > 0:
-            warns.append(f"「{e.name()}」は {want:.3g} % で、{n_slots} スロットでは 0 個になります")
+            warns.append(coded("degrader.judge.zero_slots", name=e.name_coded(), pct=f"{want:.3g}", slots=n_slots))
     worst = max((abs(r["errorPct"]) for r in report), default=0.0)
     if worst > 1e-9:
-        warns.append(f"丸めのずれは最大 {worst:.3g} ポイントです（{n_slots} スロット）")
+        warns.append(coded_n("degrader.judge.rounding", n_slots, dev=f"{worst:.3g}"))
     return out, report, warns
 
 
 # ---- プリセット ----------------------------------------------------------------
 def builtin_presets() -> list[dict]:
-    return json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+    """同梱プリセット。名前・メモ・種類の名前（label）は呼んだ時の言語（辞書 presetdata.degrader.<id>.*）。
+    プリセットから作ったディグレーダーは、その時の文を利用者のデータとして持つ。"""
+    out = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+    for p in out:
+        key = f"presetdata.degrader.{p['id']}"
+        p["name"], p["note"] = i18n.t(f"{key}.name"), i18n.t(f"{key}.note")
+        for g in p["groups"]:
+            if "id" in g:
+                g["label"] = i18n.t(f"{key}.{g.pop('id')}")
+    return out
 
 
 def degrader_from_preset(p: dict, new_id: str, resolve=None) -> Degrader:
@@ -315,12 +342,12 @@ class TypePlan:
     aligned: bool = True          # 箔と試料の境界が TRIM のビンの端にそろっているか
     window_A: float = 0.0         # 表の深さの範囲の下端 Xmax [Å]（0 は標的全体）。標的より深くして境界をビンの端にそろえる
 
-    def adjustment_ja(self) -> str:
+    def adjustment(self) -> str:
+        """表の深さの範囲を変えた・境界を按分した、の一言（今の言語。コードも持つ）。無ければ ""。"""
         if self.window_A > 0:
-            return (f"{self.label}：TRIM の表の深さの範囲を 0〜{self.window_A / 1e4:.4g} µm（標的の底より深い所まで）に"
-                    "した。箔との境界を深さのビンの端にそろえるため。標的（層の厚さ）は変えていない")
+            return coded("degrader.judge.window", label=self.label, xmax=f"{self.window_A / 1e4:.4g}")
         if self.kind == "foil" and not self.aligned:
-            return f"{self.label}：境界をビンの端にそろえられないため、境界のビンを長さで按分した（標的は変えていない）"
+            return coded("degrader.judge.unaligned", label=self.label)
         return ""
 
 
@@ -367,7 +394,7 @@ def plan_jobs(d: Degrader, sample: Job, transmit_ions: int = TRANSMIT_IONS) -> D
     箔の中で止まるイオンが実際に増えた）。箔の種類には箔だけの透過のジョブも付ける。"""
     errs, _ = validate(d)
     if errs:
-        raise DegraderError("\n".join(errs))
+        raise DegraderError(saved_value(coded_join(errs)))
     mx = mix(d)
     groups: dict[tuple, list[int]] = {}
     for i, e in enumerate(d.entries):
@@ -380,14 +407,14 @@ def plan_jobs(d: Degrader, sample: Job, transmit_ions: int = TRANSMIT_IONS) -> D
         share = sum((mx.shares[i] for i in idx[1:]), mx.shares[idx[0]])
         weight = sum((mx.weights[i] for i in idx[1:]), mx.weights[idx[0]])
         if e.kind == "open":
-            key, label = "open", "穴"
+            key, label = "open", OPEN_LABEL
             stack = Job(f"{sample.id}__deg_open", f"{sample.name}_deg_open", replace(inp, plot_window_A=(0.0, 0.0)),
                         sample.split)
             types.append(TypePlan(key, label, "open", None, 0.0, share, weight, idx, stack))
             continue
         n_foil += 1
         key = f"foil{n_foil}"
-        label = e.label or f"{e.material.name} {e.thickness_um:g} µm"
+        label = e.label or _foil_label(e.material, e.thickness_um)
         tag = f"{key}_{ascii_name(e.material.name, 'foil')}_{e.thickness_um:g}um"
         foil = _foil_layer(e.material, e.thickness_um)
         layers = copy.deepcopy(inp.layers)
@@ -425,7 +452,7 @@ def read_type_profile(merged_dir: Path, foil_A: float, sample_A: float, n_ions: 
     vac, rng = _tables(merged_dir)
     hi_A = vac[:, 0]
     if not (len(hi_A) == len(rng) and np.allclose(rng[:, 0], hi_A, rtol=1e-6)):
-        raise DegraderError(f"{merged_dir.parent.name}：VACANCY.txt と RANGE.txt の深さが合いません")
+        raise DegraderError("degrader.judge.depth_mismatch", folder=merged_dir.parent.name)
     lo_A = np.concatenate(([0.0], hi_A[:-1]))
     width = hi_A - lo_A
     vac_v, ion_v = vac[:, 1].astype(float), rng[:, 1].astype(float)
@@ -542,6 +569,12 @@ def _synthetic_tables(depth_um: np.ndarray, vac: np.ndarray, ion: np.ndarray, n_
     return "\r\n".join(head + v) + "\r\n", "\r\n".join(head_r + r) + "\r\n"
 
 
+def wheel_text(n_slots: int) -> str:
+    """英文の「an 18-slot degrader wheel」。数の読みが母音で始まる 8・80〜89・800〜899・11・18 は an（スロットは 1000 まで）。"""
+    article = "an" if str(n_slots).startswith("8") or n_slots in (11, 18) else "a"
+    return f"{article} {n_slots}-slot degrader wheel"
+
+
 def _composition_text(plan: DegraderPlan) -> str:
     d = plan.degrader
     mx = mix(d)
@@ -551,13 +584,13 @@ def _composition_text(plan: DegraderPlan) -> str:
         if sh == 0:
             continue
         what = "open" if e.kind == "open" else (
-            f"{ascii_name(e.material.name if e.material else e.formula, 'foil')} "
+            f"{(english_name(e.material.name) if e.material else e.formula) or 'foil'} "
             f"{_um(e.thickness_um)} {'shield' if e.kind == 'shield' else 'foil'}")
         if d.mode == "slots":
             parts.append(f"{counts[i]} x {what}")
         else:
             parts.append(f"{what} {float(sh) * 100:.3g}%")
-    head = f"a {d.n_slots}-slot degrader wheel" if d.mode == "slots" else "a rotating energy degrader"
+    head = wheel_text(d.n_slots) if d.mode == "slots" else "a rotating energy degrader"
     return f"{head} ({', '.join(parts)})"
 
 
@@ -574,7 +607,7 @@ def _window_text(plan: DegraderPlan) -> str:
 
 def methods_text(plan: DegraderPlan, n_ions: int, version: str) -> str:
     from .outputs import ed_text, input_sources_text
-    ws = "; ".join(f"{ascii_name(t.label.replace('µm', 'um'), t.key)} {frac_text(t.weight)}" for t in plan.types)
+    ws = "; ".join(f"{_type_name(t)} {frac_text(t.weight)}" for t in plan.types)
     text = (f"The sample was irradiated through {_composition_text(plan)}. Each open or foil slot type was simulated "
             f"as a separate SRIM-2013 run ({n_ions} ions each) with the foil as a front layer; the sample part of each "
             f"depth profile was extracted and re-binned by overlap onto {BINS} common bins, so vacancies in the foils "
@@ -593,13 +626,43 @@ def _references_input(plan: DegraderPlan) -> TrimInput:
     return replace(plan.sample, layers=[*layers, *copy.deepcopy(plan.sample.layers)])
 
 
+def saved_references_input(block: dict, sample: TrimInput) -> TrimInput:
+    """保存した結果（recipe.json の degrader の欄）から、計算した時と同じ引用リスト用の入力を作り直す。"""
+    return _references_input(plan_jobs(Degrader.from_dict(block["degrader"]), Job("refs", "refs", sample)))
+
+
+def _type_name(t: TypePlan) -> str:
+    """論文の英文に入れる種類の名前：穴は "open"、箔は材料（ライブラリの材料は英語の名前）と厚さ。付けた名前はそのまま。"""
+    if t.kind == "open":
+        return "open"
+    if t.label and t.label != _foil_label(t.material, t.thickness_um):
+        return t.label
+    return f"{english_name(t.material.name)} {_um(t.thickness_um)}"
+
+
+def _foil_label(m: Material, thickness_um: float) -> str:
+    return f"{m.name} {thickness_um:g} µm"
+
+
+def type_methods_text(plan: DegraderPlan, t: TypePlan, n_ions: int, version: str) -> str:
+    """種類ごとの結果の methods.txt の 1 段落目。"""
+    m = (f"Slot type '{_type_name(t)}' of {_composition_text(plan)}: "
+         f"{n_ions} ions in SRIM-2013 with the foil as a front layer; depths from the sample surface, foil vacancies "
+         f"excluded, per ion incident on the stack (SRIM Studio {version}).")
+    if t.window_A > 0:
+        m += (f" The TRIM depth tally range was set to 0-{t.window_A / 1e4:.4g} um (beyond the target bottom) so "
+              f"that the foil/sample boundary falls on a bin edge; the target was not changed.")
+    return m
+
+
 def _summary_block(plan: DegraderPlan, res: DegraderResult) -> dict:
+    """結果の degrader.json の中身。注意の文は、旧い欄（adjustments・warnings）に日本語、新しい欄（*_msgs）にコード。"""
     d = plan.degrader
-    adj = [t.adjustment_ja() for t in plan.types if t.adjustment_ja()]
-    warns = [f"{t['label']}：境界のビンを長さで按分したため、試料の表面に近い 1 ビンに箔の値が少し混ざります"
-             for t in res.types if t["stats"].get("boundary_bin_mixed")]
+    adj = [t.adjustment().coded for t in plan.types if t.adjustment()]
+    warns = [msg("degrader.judge.boundary_mixed", label=t["label"]) for t in res.types if t["stats"].get("boundary_bin_mixed")]
     return {"degrader": d.to_dict(), "duty": float(plan.duty), "duty_text": frac_text(plan.duty),
-            "normalized": plan.normalized, "adjustments": adj, "warnings": warns,
+            "normalized": plan.normalized, "adjustments": [render(m, "ja") for m in adj],
+            "warnings": [render(m, "ja") for m in warns], "adjustment_msgs": adj, "warning_msgs": warns,
             "types": [{k: (float(v) if k in ("share", "weight") else v) for k, v in t.items() if k not in ("vac", "ion")}
                       | {"weight_text": frac_text(t["weight"]), "share_text": frac_text(t["share"])} for t in res.types]}
 
@@ -630,6 +693,16 @@ def _write_result_dir(folder: Path, res_inp: TrimInput, depth, vac, ion, n_ions:
     (folder / "methods.txt").write_text(text + "\n", encoding="utf-8")
 
 
+def _saved_check(c: dict) -> dict:
+    """遮蔽の確認の行を保存の形に：旧い欄 label・text は日本語、コードは label_msg・msg（check_shields が付ける）。"""
+    out = dict(c)
+    if isinstance(c.get("msg"), dict):
+        out["text"] = render(c["msg"], "ja")
+    if "label_msg" in c:
+        out["label"] = render(c["label_msg"], "ja")
+    return out
+
+
 def write_results(plan: DegraderPlan, res: DegraderResult, bundle: Path, versions: dict,
                   shield_checks: list[dict] | None = None, references_db: tuple | None = None) -> dict:
     """bundle/combined（合成）と bundle/type_<key>（種類ごと、深さは試料の表面から）を結果フォルダの形で書き、
@@ -639,7 +712,8 @@ def write_results(plan: DegraderPlan, res: DegraderResult, bundle: Path, version
     n = plan.sample.n_ions
     ver = str(versions.get("srim-studio") or "unknown")
     summary = _summary_block(plan, res)
-    summary["shield_checks"] = shield_checks or []
+    # 遮蔽の確認の文：旧い欄 text は日本語、コードは msg（check_shields が付ける）
+    summary["shield_checks"] = [_saved_check(c) for c in shield_checks or []]
     ref_inp = _references_input(plan)
     methods = methods_text(plan, n, ver)
     folders = {"combined": bundle / "combined"}
@@ -651,13 +725,7 @@ def write_results(plan: DegraderPlan, res: DegraderResult, bundle: Path, version
         # 種類ごとのプロファイルは「そのスロットを通ったイオン 1 個あたり」。その Φ はスロットの時間の割合で溜まる
         blk = {**summary, "role": "type", "type_key": t["key"], "duty": float(t["share"]),
                "duty_text": frac_text(t["share"]), "wheel_duty": summary["duty"]}
-        m = (f"Slot type '{ascii_name(t['label'].replace('µm', 'um'), t['key'])}' of {_composition_text(plan)}: "
-             f"{n} ions in SRIM-2013 with the foil as a front layer; depths from the sample surface, foil vacancies "
-             f"excluded, per ion incident on the stack (SRIM Studio {ver}).")
-        tp = next(x for x in plan.types if x.key == t["key"])
-        if tp.window_A > 0:
-            m += (f" The TRIM depth tally range was set to 0-{tp.window_A / 1e4:.4g} um (beyond the target bottom) so "
-                  f"that the foil/sample boundary falls on a bin edge; the target was not changed.")
+        m = type_methods_text(plan, next(x for x in plan.types if x.key == t["key"]), n, ver)
         _write_result_dir(folders[t["key"]], plan.sample, res.depth_um, t["vac"], t["ion"], n, f"slot type {t['key']}",
                           blk, m, versions, ref_inp, references_db)
     summary["folders"] = {k: str(v) for k, v in folders.items()}
@@ -674,24 +742,16 @@ def write_results(plan: DegraderPlan, res: DegraderResult, bundle: Path, version
     return summary
 
 
-@lru_cache(maxsize=256)
-def _duty_cached(path: str, mtime: float) -> float:
-    try:
-        d = json.loads(Path(path).read_text(encoding="utf-8")).get("degrader")
-        return float(d["duty"]) if d and d.get("duty") else 1.0
-    except (OSError, ValueError, TypeError, KeyError):
+def recipe_duty(recipe: dict) -> float:
+    """recipe.json の中身にディグレーダーがあれば、そのビームが当たる時間の割合。無ければ 1。
+    欄があるのに割合が読めなければ、1 とみなさず ValueError（照射時間を短く出してしまうため）。"""
+    block = recipe.get("degrader")
+    if not block:
         return 1.0
-
-
-def result_duty(result_dir) -> float:
-    """結果フォルダの recipe.json にディグレーダーがあれば、そのビームが当たる時間の割合。無ければ 1。"""
-    if result_dir is None:
-        return 1.0
-    p = Path(result_dir) / "recipe.json"
-    try:
-        return _duty_cached(str(p), p.stat().st_mtime)
-    except OSError:
-        return 1.0
+    duty = block.get("duty") if isinstance(block, dict) else None
+    if not isinstance(duty, (int, float)) or isinstance(duty, bool) or not 0 < duty <= 1 + 1e-9:
+        raise ValueError(f"duty: {duty!r}")
+    return float(duty)
 
 
 # ---- SR Module による確認 -----------------------------------------------------
@@ -702,22 +762,24 @@ def check_shields(d: Degrader, beam, table_for) -> list[dict]:
     for e in d.entries:
         if e.kind != "shield":
             continue
-        row = {"label": e.name(), "thickness_um": e.thickness_um, "range_um": None, "straggle_um": None,
-               "stops": None}
+        nm = e.name_coded()
+        row = {"label": str(nm), "label_msg": saved_value(nm), "thickness_um": e.thickness_um, "range_um": None,
+               "straggle_um": None, "stops": None}
         if e.material is None or not e.thickness_um:
-            row.update(stops=True, text=SHIELD_STOPS_TEXT)
+            row.update(stops=True, text=coded(SHIELD_STOPS_KEY))
         else:
             try:
                 tb = table_for(e.material)
                 rp, sd = tb.at(beam.energy_keV, "range_um"), tb.at(beam.energy_keV, "long_strag_um")
                 need = rp + SHIELD_SIGMAS * sd
                 row.update(range_um=rp, straggle_um=sd, stops=bool(need <= e.thickness_um))
-                row["text"] = (f"止まります（射影飛程 {rp:.3g} µm + {SHIELD_SIGMAS:g}σ = {need:.3g} µm ≤ 厚さ "
-                               f"{e.thickness_um:g} µm）" if row["stops"] else
-                               f"止まらない恐れがあります（射影飛程 {rp:.3g} µm + {SHIELD_SIGMAS:g}σ = {need:.3g} µm > "
-                               f"厚さ {e.thickness_um:g} µm）。遮蔽を厚くしてください")
+                row["text"] = coded("degrader.judge.shield_stops" if row["stops"] else "degrader.judge.shield_may_not_stop",
+                                    rp=f"{rp:.3g}", sigmas=f"{SHIELD_SIGMAS:g}", need=f"{need:.3g}",
+                                    thickness=f"{e.thickness_um:g}")
             except Exception as ex:  # noqa: BLE001  SR Module が無い・失敗しても計算は止めない
-                row["text"] = f"SR Module で確かめられませんでした（{ex}）"
+                row["text"] = coded("degrader.judge.shield_unchecked", error=ex)
+        row["msg"] = row["text"].coded       # 結果の degrader.json に保存するときのコード（旧い欄 text は日本語にする）
+        row["text"] = str(row["text"])
         out.append(row)
     return out
 
@@ -733,10 +795,10 @@ def foil_estimates(d: Degrader, beam, table_for) -> list[dict]:
             tb = table_for(e.material)
             row["range_um"] = tb.at(beam.energy_keV, "range_um")
             row["energy_out_keV"] = tb.residual_energy(beam.energy_keV, e.thickness_um)
-            row["text"] = ("この箔でイオンはほぼ止まります" if row["energy_out_keV"] <= 0 else
-                           f"抜けたあと約 {row['energy_out_keV'] / 1000:.3g} MeV（CSDA の見積もり）")
+            row["text"] = (i18n.t("degrader.judge.foil_stops") if row["energy_out_keV"] <= 0 else
+                           i18n.t("degrader.judge.foil_exit", energy=f"{row['energy_out_keV'] / 1000:.3g}"))
         except Exception as ex:  # noqa: BLE001
-            row["text"] = f"SR Module で見積もれませんでした（{ex}）"
+            row["text"] = i18n.t("degrader.judge.foil_unestimated", error=ex)
         out.append(row)
     return out
 
@@ -754,8 +816,14 @@ def run_plan(runner, plan: DegraderPlan) -> tuple[dict[str, Path], dict[str, Pat
     by_id = {j["id"]: j for j in st.get("jobs", [])}
     bad = [j for j in by_id.values() if j["state"] != "done"]
     if st.get("state") != "done" or bad:
-        why = "; ".join(f"{j['name']}: {render(j.get('error')) or j['state']}" for j in bad) or render(st.get("error")) or st.get("state")
-        raise DegraderError(f"ディグレーダーの計算が終わりませんでした（{why}）")
+        # 入れ子の失敗の理由もコードのまま（保存したあとで言語を変えても、その言語で出る）。状態の語（cancelled など）は訳さない
+        why = (msg("_join", sep="; ", items=[msg("degrader.judge.job_failed", name=j["name"], error=j.get("error") or j["state"])
+                                             for j in bad]) if bad else st.get("error") or st.get("state"))
+        err = DegraderError("degrader.judge.not_finished", why=why)
+        # 中止（理由の無い cancelled）を含むか。画面の側は文を見ずにこれで中止と失敗を分ける
+        err.cancelled = (any(not j.get("error") and j["state"] == "cancelled" for j in bad) if bad
+                         else not st.get("error") and st.get("state") == "cancelled")
+        raise err
     stack = {t.key: Path(by_id[t.stack.id]["out_dir"]) for t in plan.types}
     trans = {t.key: Path(by_id[t.transmit.id]["out_dir"]) for t in plan.types if t.transmit is not None}
     return stack, trans

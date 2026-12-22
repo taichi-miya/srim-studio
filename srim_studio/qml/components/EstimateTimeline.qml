@@ -42,7 +42,7 @@ Item {
     Row {
         x: 0; y: 0; spacing: 6
         UiText { text: root.clock(root.startMinute); role: "caption"; numeric: true; muted: true }
-        UiText { text: "いま"; role: "caption"; muted: true }
+        UiText { text: i18n.t1("calc.timeline.now"); role: "caption"; muted: true }
     }
 
     // 計算ごとの区切り
@@ -87,7 +87,7 @@ Item {
         anchors.right: parent.right
         y: 0
         spacing: 6
-        UiText { text: "終了予定"; role: "caption"; color: Theme.accent }
+        UiText { text: i18n.t1("calc.timeline.finish"); role: "caption"; color: Theme.accent }
         UiText { text: root.endText || root.clock(root.endMinute); role: "caption"; numeric: true; medium: true; color: Theme.accent }
     }
 }

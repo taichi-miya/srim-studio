@@ -18,14 +18,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ED_DIR = ROOT / "srim_studio/core/ed/data"
 P_DIR = ROOT / "srim_studio/core/params/data"
+LITDATA_JA = ROOT / "srim_studio/i18n/locales/ja/litdata.json"   # 決まった言葉・理由の文（データにはキーを書く）
 
 PDG_VERIFIED_A = {"density.V.pdg", "density.Cr.pdg", "density.Cu.pdg", "density.B4C.pdg"}  # 拡充調査で原文を確認
 VERIFICATION_BY_ID = {"density.8YSZ.ingel": "B", "density.F82H.jaeri": "A", "density.SiC.3c.snead": "A"}
 XRAY_IDS = {"density.SiO2.quartz.xray", "density.Al6Si2O13.mullite.xray", "density.ZrO2.monoclinic.xray"}
-SIO2_DICT_F = ("F", "α 石英の値としては誤り（α 石英は 2.65）。SRIM 辞書の「SiO2 - quartz」2.32 は α 石英にも溶融石英にも"
-                    "合わず、クリストバライトの X 線密度 2.33 に近い")
+SIO2_DICT_F = ("F", "litdata.reason.density.SiO2.srim-dict")   # 理由の文は ja/litdata.json
 # Fe の 40 eV は ASTM E521/E693 の推奨値。Nordlund 2006（ASTM の引用）・2018 と Konobeyev 2017 の一致は同じ由来なので数えない
-ED_OVERRIDES = {rid: ("B", "評価値。一致する 40 eV（Nordlund 2006・2018）は ASTM の推奨値と同じ由来で、独立な一致とは数えない")
+ED_OVERRIDES = {rid: ("B", f"litdata.reason.{rid}")   # 理由の文は ja/litdata.json
                 for rid in ("konobeyev2017-Fe", "lit.fe.Fe.nordlund2018natcommun.averaged")}
 
 # 相の鍵（phase_en → 鍵）。同じ相を別の書き方で書いた記録を 1 つにまとめる
@@ -50,7 +50,9 @@ PHASE_BY_EN = {
 
 
 def temperature_from(conditions: str) -> float | None:
-    """条件の欄から温度を読む（"296 K"・"20C"・"25 °C"）。読めなければ None。"""
+    """条件の欄から温度を読む（"296 K"・"20C"・"25 °C"）。決まった言葉のキー（litdata.cond.*）は ja の文で読む。読めなければ None。"""
+    if conditions.startswith("litdata."):
+        conditions = json.loads(LITDATA_JA.read_text(encoding="utf-8")).get(conditions, conditions)
     m = re.search(r"(\d+(?:\.\d+)?)\s*K\b", conditions)
     if m:
         return float(m.group(1))

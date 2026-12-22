@@ -13,6 +13,6 @@ Row {
     spacing: role === "display" ? 6 : 4
     baselineOffset: hq.visible ? hq.baselineOffset : mq.baselineOffset
 
-    Quantity { id: hq; visible: root.h > 0; value: root.h; unit: "時間"; role: root.role; strong: root.strong; color: root.color }
-    Quantity { id: mq; value: root.m; unit: "分"; role: root.role; strong: root.strong; color: root.color }
+    Quantity { id: hq; visible: root.h > 0; value: root.h; unit: i18n.t1("shell.unit.hour"); role: root.role; strong: root.strong; color: root.color }
+    Quantity { id: mq; value: root.m; unit: i18n.t1("shell.unit.minute"); role: root.role; strong: root.strong; color: root.color }
 }

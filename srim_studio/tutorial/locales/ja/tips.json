@@ -1,0 +1,17 @@
+{
+ "tut-dpa": {
+  "title": "dpa とは",
+  "body": "原子 1 個が平均して何回はじき出されたかを表す損傷の量です。SRIM の空孔の数（vac/(Å·ion)）を cm あたりに直し、照射量 Φ を掛けて、原子数密度 n で割ると出ます。",
+  "citation": "SRIM Studio チュートリアル 第 4 章（計算の流れ：dpa ＝ 空孔数 × 10^8 × Φ ÷ n）"
+ },
+ "tut-ed": {
+  "title": "E_d と損傷の量",
+  "body": "E_d は原子を元の場所からはじき出すのに要る最小のエネルギーです。NRT の式では、はじき出しの数は 0.8·T_dam／(2E_d) で、E_d が 2 倍なら半分になります。",
+  "citation": "Norgett MJ, Robinson MT, Torrens IM. Nucl. Eng. Des. 33 (1975) 50–54（このチュートリアルの第 1 章）"
+ },
+ "tut-kp": {
+  "title": "K-P quick と Full cascade",
+  "body": "K-P quick は反跳原子の先を式で見積もり、Full cascade は連鎖を 1 つずつ追います。止まる深さは同じで、空孔の数は Full cascade が多めに出ます。",
+  "citation": "Ziegler JF ほか. SRIM の説明書 第 8 章（SRIM-2013 に同梱）／Lin Y-R ほか. 採録原稿 OSTI 2204586"
+ }
+}

@@ -320,7 +320,7 @@
         0,
         4
       ],
-      "note": "穴 3・Al 5.0 µm ×4・Al 5.5 µm ×4・Al 6.0 µm ×4・厚い Ta（遮蔽）×3。スロットは 12 時の位置を 0 番として時計回りに 20° ずつ（本人の写真と手描きの図、2026-12-11）。Ta の厚さは不明（遮蔽なのでビームを止める扱い）。",
+      "note": "穴 3・Al 5.0 µm ×4・Al 5.5 µm ×4・Al 6.0 µm ×4・厚い Ta（遮蔽）×3。スロットは 12 時の位置を 0 番として時計回りに 20° ずつ（写真と手描きの図から）。Ta の厚さは不明（遮蔽なのでビームを止める扱い）。",
       "preset_id": "kasada-18",
       "used_at": ""
     },
@@ -332,6 +332,23 @@
       "Al 5.5 µm：TRIM の表の深さの範囲を 0〜11.7 µm（標的の底より深い所まで）にした。箔との境界を深さのビンの端にそろえるため。標的（層の厚さ）は変えていない"
     ],
     "warnings": [],
+    "adjustment_msgs": [
+      {
+        "code": "degrader.judge.window",
+        "params": {
+          "label": "Al 5 µm",
+          "xmax": "11.11"
+        }
+      },
+      {
+        "code": "degrader.judge.window",
+        "params": {
+          "label": "Al 5.5 µm",
+          "xmax": "11.7"
+        }
+      }
+    ],
+    "warning_msgs": [],
     "types": [
       {
         "key": "open",
@@ -464,7 +481,12 @@
         "straggle_um": null,
         "stops": true,
         "declared": true,
-        "text": "遮蔽なのでビームを止める扱い（材料か厚さが無いので飛程とは比べていません）"
+        "text": "遮蔽なのでビームを止める扱い（材料か厚さが無いので飛程とは比べていません）",
+        "label_msg": "厚い Ta 遮蔽",
+        "msg": {
+          "code": "degrader.judge.shield_declared",
+          "params": {}
+        }
       }
     ],
     "role": "type",

@@ -6,6 +6,8 @@ import logging
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
+from srim_studio import i18n
+from .messages import coded
 from .elements import Element
 from .materials import Material
 from .scheduler import Job
@@ -36,7 +38,7 @@ class JobSpec:
         known = {f.name for f in fields(JobSpec)}
         extra = sorted(set(d) - known)
         if extra:
-            logging.getLogger(__name__).info("JobSpec: 知らない鍵を読み飛ばしました: %s", ", ".join(extra))
+            logging.getLogger(__name__).info("JobSpec: 知らない鍵を読み飛ばしました: %s", ", ".join(extra))   # i18n: keep ログ
         return JobSpec(**{k: v for k, v in d.items() if k in known})
 
 
@@ -100,48 +102,48 @@ def spec_from_trim_in(text: str, atomdata: dict[str, Element]) -> JobSpec:
 def _ascii_problem(label: str, s: str) -> str | None:
     """日本語名は可（TRIM.IN へは write_trim_in が ASCII 化する）。空と二重引用符だけ拒否。"""
     if not s.strip():
-        return f"{label}が空です。"
+        return coded("run.batch.empty", label=label)
     if '"' in s:
-        return f"{label}「{s}」に二重引用符（\"）は使えません。"
+        return coded("run.batch.quote", label=label, value=s)
     return None
 
 
 def validate(spec: JobSpec, atomdata: dict[str, Element]) -> list[str]:
     errs: list[str] = []
-    p = _ascii_problem("ジョブ名", spec.name)
+    p = _ascii_problem(coded("run.batch.job_name"), spec.name)
     if p:
         errs.append(p)
     if spec.n_ions < 1:
-        errs.append("イオン数は 1 以上にしてください。")
+        errs.append(coded("run.batch.ions_min"))
     if not spec.energy_keV > 0:
-        errs.append("エネルギーは 0 より大きくしてください。")
+        errs.append(coded("run.batch.energy_positive"))
     if spec.ion not in atomdata:
-        errs.append(f"未知の元素です（イオン）: {spec.ion}")
+        errs.append(coded("run.batch.unknown_ion", symbol=spec.ion))
     if not spec.layers:
-        errs.append("層がありません。1 層以上必要です。")
+        errs.append(coded("run.batch.no_layers"))
     for i, ly in enumerate(spec.layers, 1):
         try:
             m = Material.from_dict(ly["material"])
             width = float(ly["width_A"])
         except (KeyError, TypeError, ValueError) as e:
-            errs.append(f"層 {i} の内容を読めません: {e!r}")
+            errs.append(coded("run.batch.layer_unreadable", n=i, error=repr(e)))
             continue
-        p = _ascii_problem(f"層 {i} の名前", m.name)
+        p = _ascii_problem(coded("run.batch.layer_name", n=i), m.name)
         if p:
             errs.append(p)
         if not width > 0:
-            errs.append(f"層 {i}（{m.name}）の厚さは 0 より大きくしてください。")
+            errs.append(coded("run.batch.layer_width", n=i, name=m.name))
         if not m.density > 0:
-            errs.append(f"層 {i}（{m.name}）の密度は 0 より大きくしてください。")
+            errs.append(coded("run.batch.layer_density", n=i, name=m.name))
         if not m.atoms:
-            errs.append(f"層 {i}（{m.name}）に元素がありません。")
+            errs.append(coded("run.batch.layer_no_atoms", n=i, name=m.name))
         for a in m.atoms:
             if a.symbol not in atomdata:
-                errs.append(f"未知の元素です（層 {i}: {m.name}）: {a.symbol}")
+                errs.append(coded("run.batch.unknown_layer_atom", n=i, name=m.name, symbol=a.symbol))
             if not a.stoich > 0:
-                errs.append(f"層 {i}（{m.name}）の {a.symbol} の組成比は 0 より大きくしてください。")
+                errs.append(coded("run.batch.atom_stoich", n=i, name=m.name, symbol=a.symbol))
             if not a.e_d > 0:
-                errs.append(f"層 {i}（{m.name}）の {a.symbol} の E_d は 0 より大きくしてください。")
+                errs.append(coded("run.batch.atom_ed", n=i, name=m.name, symbol=a.symbol))
     return errs
 
 
@@ -150,8 +152,8 @@ def validate_batch(specs: list[JobSpec], atomdata: dict[str, Element]) -> list[s
     errs: list[str] = []
     seen: set[str] = set()
     for s in specs:
-        errs += [f"[{s.name}] {e}" for e in validate(s, atomdata)]
+        errs += [coded("run.batch.named", name=s.name, text=e) for e in validate(s, atomdata)]
         if s.name in seen:
-            errs.append(f"[{s.name}] ジョブ名が重複しています。別の名前にしてください。")
+            errs.append(coded("run.batch.named", name=s.name, text=coded("run.batch.duplicate")))
         seen.add(s.name)
     return errs

@@ -1,0 +1,17 @@
+{
+ "tut-dpa": {
+  "title": "dpa란",
+  "body": "원자 1개가 평균 몇 번 튕겨 나갔는지를 나타내는 손상의 양입니다. SRIM의 공공 수(vac/(Å·ion))를 cm당으로 바꾸고 조사량 Φ를 곱한 뒤 원자 수 밀도 n으로 나누면 나옵니다.",
+  "citation": "SRIM Studio 튜토리얼 제4장(계산 흐름: dpa = 공공 수 × 10^8 × Φ ÷ n)"
+ },
+ "tut-ed": {
+  "title": "E_d와 손상의 양",
+  "body": "E_d는 원자를 원래 자리에서 튕겨 내는 데 필요한 최소 에너지입니다. NRT 식에서 튕겨 나가는 원자의 수는 0.8·T_dam/(2E_d)이며, E_d가 2배이면 절반이 됩니다.",
+  "citation": "Norgett MJ, Robinson MT, Torrens IM. Nucl. Eng. Des. 33 (1975) 50–54(이 튜토리얼의 제1장)"
+ },
+ "tut-kp": {
+  "title": "K-P quick과 Full cascade",
+  "body": "K-P quick은 반동 원자의 이후를 식으로 어림하고, Full cascade는 연쇄를 하나씩 추적합니다. 멈추는 깊이는 같고, 공공 수는 Full cascade 쪽이 많게 나옵니다.",
+  "citation": "Ziegler JF 외. SRIM 설명서 제8장(SRIM-2013에 포함), Lin Y-R 외. 게재 승인 원고 OSTI 2204586"
+ }
+}

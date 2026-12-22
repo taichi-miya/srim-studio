@@ -21,6 +21,7 @@ from PySide6.QtQuick import QQuickView  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from srim_studio.app.i18n_bridge import attach  # noqa: E402
 from srim_studio.app.qmlcheck import QML_DIR, MessageLog, load_fonts, missing_glyphs  # noqa: E402
 
 OUT_DIR = ROOT / "docs" / "mockups" / "ia2"
@@ -75,6 +76,7 @@ def main():
     for t in themes:
         view = QQuickView()
         view.engine().addImportPath(str(QML_DIR))
+        attach(view.engine())
         view.setResizeMode(QQuickView.SizeRootObjectToView)
         view.resize(*SIZE)
         for s in screens:

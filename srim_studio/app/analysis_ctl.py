@@ -14,24 +14,22 @@ from pathlib import Path
 import numpy as np
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from srim_studio import i18n
 from srim_studio.core import export_set, figures, outputs
-from srim_studio.core.analysis import (KIND_JA, Profile, Region, auto_regions, default_regions, dpa, dpa_per_fluence,
-                                       implanted, indentation, layer_index, load_rules, make_profile,
+from srim_studio.core.analysis import (Profile, Region, auto_regions, default_regions, dpa, dpa_per_fluence,
+                                       implanted, indentation, is_default_source, layer_index, load_rules, make_profile,
                                        new_custom_region, nice_ticks,
-                                       pie_methods_text, pillar, region_stats, serialize_overrides, short_cite,
-                                       validate_rule, with_overrides)
-from srim_studio.core.degrader import result_duty
+                                       pie_methods_text, pillar, region_name, region_stats, rule_source_text,
+                                       serialize_overrides, short_cite, validate_rule, with_overrides)
 from srim_studio.core.experiment import Plan, plan_errors, plan_outputs, parse_quantity
-from srim_studio.core.cautions import dpa_caution_ja
+from srim_studio.core.cautions import dpa_caution
 from srim_studio.core.flow import HIGHLIGHT, calc_flow, sci_parts
 from srim_studio.core.rawtables import read_raw_tables
 from srim_studio.core.xlsx_export import LayerRow, PlanInputs, WorkbookData, safe_name
 
 from .commands import Command
+from .runctl import mode_label
 
-CALC_LABELS = {1: "K-P quick", 2: "Full cascade", 3: "表面スパッタリング", 4: "TRIM.DAT の入射（K-P）", 5: "TRIM.DAT の入射（Full）",
-               6: "反跳原子から（K-P）", 7: "反跳原子から（Full）"}
-NO_PHI = "照射量を入れてください"
 PLAN_KEYS = ("current_uA", "charge", "area_cm2", "time_s", "target_dpa")
 PLAN_MODES = ("phi", "time", "dpa")
 COMPARE_MODES = ("damage", "implant")
@@ -210,7 +208,7 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
     rules = with_overrides(base, st["rules"])
     pk = "beam_power_warn_W_cm2"
     if power_warn is not None and pk in rules and rules[pk].value is None:
-        rules[pk] = replace(rules[pk], value=float(power_warn), source="設定（ビームの出力密度の目安）", provisional=False)
+        rules[pk] = replace(rules[pk], value=float(power_warn), source=i18n.t("analysis.rule.power_source"), provisional=False)
     layers = r.inp.layers
     thickness = float(sum(la.width_A for la in layers) / 1e4)
     mean_range = float(r.summary.get("mean_range_um", float("nan")))
@@ -257,9 +255,9 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
     centre = (p.lo_um + p.hi_um) / 2
     d_arr = dpa(p, phi) if phi else None
     c_arr, at_arr = implanted(p, phi) if phi else (None, None)
-    note = f"{auto.plateau_reason}（代表は損傷層の全体）" if auto.damage_end_um is not None and auto.plateau is None else ""
+    note = i18n.t("analysis.plateau_note", reason=auto.plateau_reason) if auto.damage_end_um is not None and auto.plateau is None else ""
     header = {
-        "prompt": "" if phi else NO_PHI,
+        "prompt": "" if phi else i18n.t("analysis.no_phi"),
         "repName": rep.name if rep else "",
         "repDpa": parts(stats[rep.id]["dpa"] if rep and stats[rep.id] else None),
         "plateauNote": note,
@@ -268,8 +266,8 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
         "damageEndUm": auto.damage_end_um, "truncated": bool(auto.truncated),
         "implPeakAtPct": at_text(float(at_arr.max())) if at_arr is not None and k_ion is not None else "—",
         "implPeakDepthUm": float(centre[k_ion]) if k_ion is not None else None,
-        "calcLabel": CALC_LABELS.get(r.inp.calc, f"計算モード {r.inp.calc}"),
-        "dpaCaution": dpa_caution_ja(r.inp.calc)}
+        "calcLabel": mode_label(r.inp.calc),
+        "dpaCaution": dpa_caution(r.inp.calc)}
 
     def series(y, label, unit_label):
         top, ticks = nice_ticks(float(y.max()) if len(y) else 0.0)
@@ -281,10 +279,10 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
         pk_d = parts(float(d_arr.max()))
         dpa_series = series(d_arr, "dpa", f"{plain_sci(pk_d)} dpa")
         pk_a = at_text(float(at_arr.max()))
-        at_series = series(at_arr, "母材の原子に対する at.%", f"{pk_a} at.%")
+        at_series = series(at_arr, i18n.t("analysis.at_label"), f"{pk_a} at.%")
 
     # きまり
-    rules_out = [{"key": k, "label": v.label_ja, "value": v.value, "unit": v.unit, "source": v.source,
+    rules_out = [{"key": k, "label": v.label, "value": v.value, "unit": v.unit, "source": v.source,
                   "provisional": v.provisional} for k, v in rules.items()]
 
     # 押し込み・ピラー
@@ -299,17 +297,16 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
             ind = {**ind, "plastic_um": float(ind_r.to_um), "h_max_um": float(ind_r.to_um) / k_f,
                    "strict_um": float(ind_r.to_um) / ks_f}
         frac = float(rules["damage_edge_fraction"].value)
-        t_label = ("損傷層の端 t：ピークの深さ" if rules["damage_edge_mode"].value == "peak"
-                   else f"損傷層の端 t：ピークの {frac * 100:g} % まで下がる深さ")
+        t_label = (i18n.t("analysis.indent.t_peak") if rules["damage_edge_mode"].value == "peak"
+                   else i18n.t("analysis.indent.t_fraction", pct=f"{frac * 100:g}"))
         s_ind = stats.get(ind_r.id) if ind_r else None
         # 図の 2 本の線（本人の決定 2026-12-15・案 C）：既定の t/k を主に、Geng 2024 の R ＝ 3a の換算 t/8.4 を厳しい側に並べる
-        geng = base["indent_strict_factor"].source
-
         def cite(id_, r_):   # 既定の Geng の出典なら、引いたのは R ＝ 3a だと添える（8.4 への換算はこちら）
             c = short_cite(r_.source)
-            return f"R ＝ 3a（{c}）" if id_ == "strict" and r_.source == geng else c
+            r3a = id_ == "strict" and is_default_source("indent_strict_factor", r_.source)
+            return i18n.t("analysis.indent.cite_r3a", cite=c) if r3a else c
         limits = [{"id": id_, "um": um, "nm": um * 1000, "expr": f"t/{kk:g}", "cite": cite(id_, r_),
-                   "source": r_.source, "rule": r_.label_ja, "provisional": r_.provisional}
+                   "source": r_.source, "rule": r_.label, "provisional": r_.provisional}
                   for id_, um, kk, r_ in (("primary", ind["h_max_um"], k_f, rules["indent_plastic_factor"]),
                                           ("strict", ind["strict_um"], ks_f, rules["indent_strict_factor"]))]
         indent = {"tLabel": t_label, "k": k_f, "hMaxNm": ind["h_max_um"] * 1000, "safeNm": ind["safe_um"] * 1000,
@@ -326,7 +323,7 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
         ratio = pc["dpa_ratio"]
         pil = {"heightUm": float(pc["height_um"]), "diameterUm": float(pc["diameter_um"]),
                "dpaRatio": float(ratio) if math.isfinite(ratio) else None,
-               "dpaRatioText": "無限大" if math.isinf(ratio) else f"{ratio:.1f}",
+               "dpaRatioText": i18n.t("analysis.pillar.infinite") if math.isinf(ratio) else f"{ratio:.1f}",
                "dpaRatioInfinite": bool(math.isinf(ratio)),
                "uniformHeightUm": float(pc["uniform_height_um"]), "warnings": list(pc["warnings"])}
 
@@ -343,7 +340,7 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
     plan_reg = plan_reg or rep
     per = unit_stats[plan_reg.id]["dpa"] if plan_reg else float("nan")
     per = float(per) if math.isfinite(per) else 0.0
-    duty = result_duty(getattr(r, "path", None))     # ディグレーダーの結果なら、ビームが試料に当たる時間の割合（R34）
+    duty = r.duty     # ディグレーダーの結果なら、ビームが試料に当たる時間の割合（R34）
     out = plan_outputs(plan, phi, r.inp.beam.energy_keV, per, rules, duty=duty)
     plan_out = {"phi": parts(out["phi"] if out["phi"] is not None else phi),
                 "flux": parts(out["flux"], 3), "timeS": out["time_s"],
@@ -370,7 +367,7 @@ def build_view(r, p: Profile, st: dict, preview: dict | None = None, beam_charge
     plan_text = {"current_uA": num_text(plan.current_uA), "charge": num_text(plan.charge),
                  "area_cm2": num_text(plan.area_cm2), "time_s": num_text(plan.time_s),
                  "target_dpa": num_text(plan.target_dpa), "mode": plan.mode, "region": pl.get("region") or "",
-                 "chargeNote": f"ビームの価数（{charge}+）" if q_from_beam else ""}
+                 "chargeNote": i18n.t("analysis.q_from_beam", charge=charge) if q_from_beam else ""}
 
     return {"title": r.title, "xMax": thickness, "header": header, "dpaSeries": dpa_series, "atSeries": at_series,
             "regions": reg_out, "rules": rules_out, "indent": indent, "pillar": pil, "plan": plan_text,
@@ -448,7 +445,7 @@ class ResultAnalysis(QObject):
                 self._v = build_view(r, p, self._state, self._preview, self._beam_q(r), self._power_warn())
                 self._valid = True
             except Exception as e:  # noqa: BLE001  1 件の結果の不具合で選択全体を壊さない
-                self._error = f"結果を分析できません（{e.__class__.__name__}）"
+                self._error = i18n.t("analysis.err.cannot_analyse", cls=e.__class__.__name__)
         if self._v and self._selected not in self._v["regionIds"]:
             self._selected = (self._v["planOut"].get("regionId") if self._state["plan"]["mode"] == "dpa" else "") or self._v["repId"] or ""
         if self._signature() != self._sent:   # 実行中の再読み込みなど、中身が同じなら画面を揺らさない
@@ -555,7 +552,7 @@ class ResultAnalysis(QObject):
 
     def _edit(self, text: str, mutate) -> str:
         if not self._valid:
-            return "結果を 1 件だけ選んでください"
+            return i18n.t("analysis.err.select_one")
         st = copy.deepcopy(self._state)
         reason = mutate(st)
         if reason:
@@ -577,7 +574,7 @@ class ResultAnalysis(QObject):
             self._emit()
             return self._phi_error
         if not v > 0:
-            self._phi_error = "照射量は 0 より大きい値にしてください"
+            self._phi_error = i18n.t("analysis.err.phi_positive")
             self._emit()
             return self._phi_error
         self._phi_error = ""
@@ -585,7 +582,7 @@ class ResultAnalysis(QObject):
         def mutate(st):
             st["phi"], st["phi_text"] = v, (text or "").strip()
             st["plan"]["mode"] = "phi"          # 直接入れたら、Φ から決めるモードに戻す
-        reason = self._edit("照射量 Φ を変更", mutate)
+        reason = self._edit(i18n.t("analysis.undo.phi"), mutate)
         if reason:
             self._phi_error = reason
         return reason
@@ -619,7 +616,7 @@ class ResultAnalysis(QObject):
             e = {"id": id, "kind": reg["kind"], "name": reg["name"], "from_um": lo, "to_um": hi, "manual": True}
             st["regions"] = [x for x in st["regions"] if x["id"] != id] + [e]
         self._preview.pop(id, None)
-        if self._edit(f"範囲「{reg['name']}」を変更", mutate):
+        if self._edit(i18n.t("analysis.undo.region_change", name=reg["name"]), mutate):
             self.sync()
         else:
             self._selected = id
@@ -644,7 +641,7 @@ class ResultAnalysis(QObject):
 
         def mutate(st):
             st["regions"].append(entry)
-        if self._edit("範囲を追加", mutate):
+        if self._edit(i18n.t("analysis.undo.region_add"), mutate):
             return ""
         self._selected = new.id
         self._emit()
@@ -654,46 +651,46 @@ class ResultAnalysis(QObject):
     def removeRegion(self, id: str) -> str:
         reg = self._region(id)
         if reg is None:
-            return "その範囲はありません"
+            return i18n.t("analysis.err.no_region")
         if not reg["removable"]:
-            return "自動で決まる範囲は消せません（「自動に戻す」を使ってください）"
+            return i18n.t("analysis.err.auto_not_removable")
 
         def mutate(st):
             st["regions"] = [x for x in st["regions"] if x["id"] != id]
             if st["representative"] == id:
                 st["representative"] = None
-        return self._edit(f"範囲「{reg['name']}」を削除", mutate)
+        return self._edit(i18n.t("analysis.undo.region_remove", name=reg["name"]), mutate)
 
     @Slot(str, result=str)
     def resetRegion(self, id: str) -> str:
         reg = self._region(id)
         if reg is None:
-            return "その範囲はありません"
+            return i18n.t("analysis.err.no_region")
         if not reg["auto"]:
-            return "自動で決まる範囲だけ、自動に戻せます"
+            return i18n.t("analysis.err.only_auto_reset")
         if not reg["manual"]:
             return ""
 
         def mutate(st):
             st["regions"] = [x for x in st["regions"] if x["id"] != id]
-        return self._edit(f"範囲「{reg['name']}」を自動に戻す", mutate)
+        return self._edit(i18n.t("analysis.undo.region_reset", name=reg["name"]), mutate)
 
     @Slot(str, result=str)
     def setRepresentative(self, id: str) -> str:
         reg = self._region(id)
         if reg is None:
-            return "その範囲はありません"
+            return i18n.t("analysis.err.no_region")
 
         def mutate(st):
             st["representative"] = id
-        return self._edit(f"代表の範囲を「{reg['name']}」に変更", mutate)
+        return self._edit(i18n.t("analysis.undo.representative", name=reg["name"]), mutate)
 
     # ---- きまり ----
     @Slot(str, str, str, result=str)
     def setRule(self, key: str, value_text: str, source_text: str) -> str:
         base = load_rules()
         if key not in base:
-            return "このきまりはありません"
+            return i18n.t("analysis.err.no_rule")
         if isinstance(base[key].value, str):
             value = (value_text or "").strip()
         else:
@@ -707,26 +704,29 @@ class ResultAnalysis(QObject):
         source = (source_text or "").strip()
         prev = (self._state.get("rules") or {}).get(key) if self._valid else None
         dropped = (prev or {}).get("source") or ""          # 値を変えると、前に入れた出典は外れる
+        if is_default_source(key, dropped):                 # 既定の文は「入れた出典」ではない
+            dropped = ""
 
         def mutate(st):
             cur = with_overrides(base, st["rules"])
-            if not source and value == base[key].value:      # 既定と同じ値で出典も無ければ、既定に戻す
+            # 既定と同じ値で、出典が無いか同梱の文（どの言語でも）のままなら、既定に戻す
+            as_shipped = not base[key].provisional and is_default_source(key, source)
+            if value == base[key].value and (not source or as_shipped):
                 cur[key] = base[key]
             else:
                 cur[key] = replace(base[key], value=value, source=source, provisional=not source)
             st["rules"] = serialize_overrides(cur, base)
-        label = base[key].label_ja.split('（')[0]
-        reason = self._edit(f"きまり「{label}」を変更", mutate)
+        label = i18n.t(f"analysis.ruledata.{key}.short")
+        reason = self._edit(i18n.t("analysis.undo.rule", label=label), mutate)
         if not reason and dropped and not source and value != prev.get("value"):
-            self._b._notify_ok(f"きまり「{label}」の値を変えたので、出典「{dropped}」を外しました。"
-                               "同じ出典でよければ付け直してください", "info")
+            self._b._notify_ok(i18n.t("analysis.rule.source_dropped", label=label, source=dropped), "info")
         return reason
 
     # ---- 照射の計画 ----
     @Slot(str, str, result=str)
     def setPlan(self, key: str, value_text: str) -> str:
         if key not in PLAN_KEYS:
-            return "この項目はありません"
+            return i18n.t("analysis.err.no_field")
         txt = (value_text or "").strip()
         v = None
         if txt:
@@ -735,28 +735,28 @@ class ResultAnalysis(QObject):
             except ValueError as e:
                 return str(e)
         elif key == "area_cm2":
-            return "値を入れてください"
+            return i18n.t("analysis.err.enter_value")
         if key == "charge" and v is not None:      # 空にしたら既定（ビームの価数か 1）に戻す
             if v != int(v):
-                return "価数は整数にしてください"
+                return i18n.t("analysis.err.charge_int")
             if v < 1:
-                return "価数は 1 以上の整数にしてください"
+                return i18n.t("analysis.err.charge_min")
             v = int(v)
 
         def mutate(st):
             st["plan"][key] = v
-        reason = self._edit("照射の計画を変更", mutate)
+        reason = self._edit(i18n.t("analysis.undo.plan"), mutate)
         return reason or self._g("planErrors", {}).get(key, "")
 
     @Slot(str, result=str)
     def setPlanRegion(self, id: str) -> str:
         """目標 dpa の深さの範囲を選ぶ（"" は代表の範囲）。図にもその範囲の帯を出す。"""
         if id and (not self._valid or id not in self._v["regionIds"]):
-            return "その範囲はありません"
+            return i18n.t("analysis.err.no_region")
 
         def mutate(st):
             st["plan"]["region"] = id or None
-        reason = self._edit("目標 dpa の範囲を変更", mutate)
+        reason = self._edit(i18n.t("analysis.undo.plan_region"), mutate)
         if not reason:
             self.selectRegion(id or self._v.get("repId") or "")
         return reason
@@ -764,11 +764,11 @@ class ResultAnalysis(QObject):
     @Slot(str, result=str)
     def setPlanMode(self, mode: str) -> str:
         if mode not in PLAN_MODES:
-            return "モードは「phi」「time」「dpa」のどれかです"
+            return i18n.t("analysis.err.plan_mode")
 
         def mutate(st):
             st["plan"]["mode"] = mode
-        return self._edit("照射の計画の決め方を変更", mutate)
+        return self._edit(i18n.t("analysis.undo.plan_mode"), mutate)
 
     # ---- 書き出し ----
     # ---- 書き出す（形式のプルダウン＋保存の窓。Φ が無くても書ける）----
@@ -781,11 +781,12 @@ class ResultAnalysis(QObject):
     def _regions_sheet(self) -> dict:
         """Excel の 4 枚目：範囲ごとの平均・PIE・照射の計画・解析のきまり（アプリが計算した値）。"""
         raw, v = self._v["_raw"], self._v
+        lang = i18n.current()
         rep = raw["rep"]
         regions = []
         for x in raw["regions"]:
             s = raw["stats"].get(x.id)
-            regions.append({"name": x.name, "kind": KIND_JA.get(x.kind, x.kind), "from_um": float(x.from_um),
+            regions.append({"name": x.name, "kind": region_name(x.kind), "from_um": float(x.from_um),
                             "to_um": float(x.to_um), "mean_dpa": _finite(s["dpa"]) if s else None,
                             "mean_at_pct": _finite(s["at_pct"]) if s else None,
                             "representative": rep is not None and x.id == rep.id})
@@ -802,7 +803,7 @@ class ResultAnalysis(QObject):
         if ind:
             pie.append(("Plastic zone (indent band end)", float(ind["plasticUm"]), "µm"))
             pie += [(f"Indentation limit {lim['expr']}", float(lim["um"]), "µm") for lim in ind["limits"]]
-            pie += [("Safe-side limit t/10", float(ind["safeNm"]) / 1000, "µm"),
+            pie += [("Conservative limit t/10", float(ind["safeNm"]) / 1000, "µm"),
                     ("Minimum indentation depth", float(ind["minNm"]) / 1000, "µm")]
         if pil:
             ratio = pil["dpaRatio"] if pil["dpaRatio"] is not None else ("∞" if pil["dpaRatioInfinite"] else None)
@@ -817,7 +818,7 @@ class ResultAnalysis(QObject):
                 ("Irradiation time", _finite(out["time_s"]), "s"),
                 ("dpa rate", _finite(out["dpa_rate"]), "dpa/s"),
                 ("Beam power density", _finite(out["power_W_cm2"]), "W/cm²")]
-        rules = [(q.label_ja, q.value, q.unit, q.source, q.provisional) for q in raw["rules"].values()]
+        rules = [(q.label, q.value, q.unit, rule_source_text(q, lang), q.provisional) for q in raw["rules"].values()]
         return {"regions": regions, "regions_phi": _finite(raw["phi"]), "pie": pie, "plan": plan, "rules": rules}
 
     def _methods_extra(self) -> str:
@@ -849,7 +850,7 @@ class ResultAnalysis(QObject):
         inputs = PlanInputs(mode, pl["current_uA"], pl["charge"], pl["area_cm2"],
                             pl["time_s"] if mode == "Time" else None,
                             self._state["phi"] if mode == "Fluence" else None,
-                            float(result_duty(r.path)), a, b_, "hemisphere" if hemi else "length", pl["target_dpa"])
+                            float(r.duty), a, b_, "hemisphere" if hemi else "length", pl["target_dpa"])
         rows = [LayerRow(la.name, la.width_A / 1e4, la.density,
                          sum(x.stoich * x.mass for x in la.atoms) / sum(x.stoich for x in la.atoms),
                          " : ".join(f"{x.symbol} {x.stoich:g}" for x in la.atoms)) for la in layers]
@@ -860,8 +861,9 @@ class ResultAnalysis(QObject):
         refs, refs_text = self._b._references_for(r)
         return WorkbookData(r.title, meta, read_raw_tables(merged if merged.is_dir() else Path(r.path), elements),
                             rows, (layer_index(p.lo_um, p.hi_um, layers) + 1).tolist(), inputs,
-                            dpa_caution_ja(r.inp.calc), r.methods or "", refs, refs_text, _app_version(),
-                            regions_sheet=self._regions_sheet(), methods_extra=self._methods_extra())
+                            dpa_caution(r.inp.calc), r.methods or "", refs, refs_text, _app_version(),
+                            regions_sheet=self._regions_sheet(), methods_extra=self._methods_extra(),
+                            lang=i18n.current())
 
     def _figure_data(self):
         if not self._valid:
@@ -879,7 +881,7 @@ class ResultAnalysis(QObject):
         return f if f in dict(export_set.FORMATS) else export_set.DEFAULT
 
     exportFormat = Property(str, _get_export_format, notify=changed)
-    exportFormatLabels = Property("QVariantList", lambda s: [t for _, t in export_set.FORMATS], constant=True)
+    exportFormatLabels = Property("QVariantList", lambda s: [export_set.format_label(f) for f, _ in export_set.FORMATS], constant=True)
     exportFormatIndex = Property(int, lambda s: [f for f, _ in export_set.FORMATS].index(s._get_export_format()),
                                  notify=changed)
 
@@ -928,7 +930,7 @@ class ResultAnalysis(QObject):
         """(書き出す関数, 理由)。関数は素のデータだけを持つので、別スレッドで走らせてよい。返すのは最初のファイル。"""
         parts = self._export_parts()
         if parts is None:
-            return None, "結果を 1 件だけ選んでください"
+            return None, i18n.t("analysis.err.select_one")
         return self._job(parts, path), ""
 
     @Slot(str, result=str)
@@ -940,7 +942,7 @@ class ResultAnalysis(QObject):
         try:
             job()
         except Exception as e:  # noqa: BLE001  QML へは日本語の理由で返す
-            return f"書き出せませんでした（{getattr(e, 'strerror', None) or e}）"
+            return i18n.t("analysis.err.export_failed", reason=getattr(e, "strerror", None) or e)
         return str(export_set.stem_of(path).parent)
 
 
@@ -971,7 +973,7 @@ class CompareModel(QObject):
                 self._valid = True
             except Exception as e:  # noqa: BLE001  1 件の不具合で選択全体を壊さない
                 self._valid = False
-                self._error = f"結果を比べられません（{e.__class__.__name__}）"
+                self._error = i18n.t("analysis.err.cannot_compare", cls=e.__class__.__name__)
         self.changed.emit()
 
     def _build(self, ids: list[str]) -> None:
@@ -1003,11 +1005,11 @@ class CompareModel(QObject):
                            "peakLabel": f"{x[k]:.2f} µm"})
         top, ticks = nice_ticks(ymax)
         xmax = float(max(sum(la.width_A for la in r.inp.layers) / 1e4 for r in rs))
-        specs = [("total_vac", "総空孔数 / イオン", "vac/ion", lambda r, p: r.summary.get("total_vac_per_ion"), 4),
-                 ("peak_depth", "損傷ピークの深さ", "µm", lambda r, p: r.summary.get("peak_damage_um"), 3),
-                 ("mean_range", "射影飛程", "µm", lambda r, p: r.summary.get("mean_range_um"), 3),
-                 ("straggle", "飛程のばらつき（σ）", "µm", lambda r, p: r.summary.get("straggle_um"), 3),
-                 ("impl_peak", "注入イオンのピーク", "(atoms/cm³)/(atoms/cm²)",
+        specs = [("total_vac", i18n.t("analysis.compare.row.total_vac"), "vac/ion", lambda r, p: r.summary.get("total_vac_per_ion"), 4),
+                 ("peak_depth", i18n.t("analysis.compare.row.peak_depth"), "µm", lambda r, p: r.summary.get("peak_damage_um"), 3),
+                 ("mean_range", i18n.t("analysis.compare.row.mean_range"), "µm", lambda r, p: r.summary.get("mean_range_um"), 3),
+                 ("straggle", i18n.t("analysis.compare.row.straggle"), "µm", lambda r, p: r.summary.get("straggle_um"), 3),
+                 ("impl_peak", i18n.t("analysis.compare.row.impl_peak"), "(atoms/cm³)/(atoms/cm²)",
                   lambda r, p: float(p.ion.max()) if len(p.ion) else None, 3)]
         rows, raw_rows = [], []
         for key, label, unit, fn, digits in specs:
@@ -1017,7 +1019,7 @@ class CompareModel(QObject):
         table = {"columns": [{"id": s["id"], "label": s["label"], "accent": s["accent"]} for s in series],
                  "rows": rows}
         self._v = {"series": series, "xMax": xmax, "yMax": top, "yTicks": ticks, "table": table}
-        calc = {CALC_LABELS.get(r.inp.calc, f"計算モード {r.inp.calc}") for r in rs}
+        calc = {mode_label(r.inp.calc) for r in rs}
         if self._mode == "damage":
             ylabel, what = "Vacancies [Å$^{-1}$ ion$^{-1}$]", "Vacancies"
         else:
@@ -1045,10 +1047,10 @@ class CompareModel(QObject):
 
     def _export_job(self):
         if not self._valid:
-            return None, "結果を 2 件以上選んでください"
+            return None, i18n.t("analysis.err.select_two")
         out = self._b._cfg.out_dir
         if not out:
-            return None, "出力先が設定されていません"
+            return None, i18n.t("analysis.err.no_out_dir")
         snap, parent = self._snap, Path(out)
         return (lambda: write_compare(parent, snap)), ""
 
@@ -1060,7 +1062,7 @@ class CompareModel(QObject):
         try:
             return str(job())
         except Exception as e:  # noqa: BLE001  QML へは日本語の理由で返す
-            return f"書き出せませんでした（{getattr(e, 'strerror', None) or e.__class__.__name__}）"
+            return i18n.t("analysis.err.export_failed", reason=getattr(e, "strerror", None) or e.__class__.__name__)
 
 
 # ---- コマンド -------------------------------------------------------------
@@ -1071,10 +1073,10 @@ def _export_async(b, job, reason: str, done_text: str) -> str:
 
     def done(path):
         folder = Path(path) if Path(path).is_dir() else Path(path).parent     # ファイルを書いたときは、その親を開く
-        b._notify_ok(f"{done_text}（{Path(path).name}）", "success", "open_folder", str(folder))
+        b._notify_ok(i18n.t("analysis.export.done_note", text=done_text, name=Path(path).name), "success", "open_folder", str(folder))
 
     def failed(e):
-        b._notify(f"書き出せませんでした（{getattr(e, 'strerror', None) or e}）", "danger")
+        b._notify(i18n.t("analysis.err.export_failed", reason=getattr(e, "strerror", None) or e), "danger")
     b._async.submit(job, on_done=done, on_error=failed)
     return ""
 
@@ -1089,18 +1091,18 @@ def register_commands(b) -> None:
     def run_export() -> str:
         a = b._analysis
         if not a.valid:
-            return "結果を 1 件だけ選んでください"
+            return i18n.t("analysis.err.select_one")
         r = b._results[a._rid]
         parts = a._export_parts()                  # 窓を開く前に中身を固める
-        path = b._ask_save("書き出す", export_set.dialog_filter(parts[0]), str(Path(r.path) / safe_name(r.title)))
+        path = b._ask_save(i18n.t("analysis.export"), export_set.dialog_filter(parts[0]), str(Path(r.path) / safe_name(r.title)))
         if not path:
             return ""          # キャンセル
         more = a.overwrites(parts, path)           # 窓が聞いたのは選んだ名前だけ。一緒に書くファイルの上書きはここで聞く
         if more:
-            names = more[0].name + (f" ほか {len(more) - 1} 件" if len(more) > 1 else "")
-            if not b._ask_confirm("上書きの確認", f"{names}を上書きします。よろしいですか？"):
+            names = more[0].name + (i18n.t("analysis.export.more", n=len(more) - 1) if len(more) > 1 else "")
+            if not b._ask_confirm(i18n.t("analysis.export.confirm_title"), i18n.t("analysis.export.confirm_text", names=names)):
                 return ""
-        return _export_async(b, a._job(parts, path), "", "書き出しました")
+        return _export_async(b, a._job(parts, path), "", i18n.t("analysis.export.done"))
 
     def show_compare() -> str:
         b.currentKind = "result"          # 結果を 2 件以上選んでいれば、中央が重ね描きになる（何も書き出さない）
@@ -1108,26 +1110,26 @@ def register_commands(b) -> None:
 
     def run_compare_export() -> str:
         job, reason = b._compare._export_job()
-        return _export_async(b, job, reason, "比較を書き出しました")
+        return _export_async(b, job, reason, i18n.t("analysis.export.done_compare"))
 
     def copy_methods() -> str:
         r = b._results[b._sel_ids()[-1]]
         if not r.methods:
-            return "この結果には論文用の文がありません"
+            return i18n.t("analysis.export.no_methods")
         b.copyText(r.methods)
-        b._notify("論文用の文をコピーしました", "success")
+        b._notify(i18n.t("analysis.export.copied"), "success")
         return ""
 
     def open_folder() -> str:
         return b.openFolder(str(b._results[b._sel_ids()[-1]].path))
 
-    R(Command("result.export", "書き出す…", "selection", hint="Excel・CSV・PNG・JPEG・TIF（形式は分析画面のプルダウン）"),
+    R(Command("result.export", i18n.t("analysis.cmd.export"), "selection", hint=i18n.t("analysis.cmd.export.hint")),
       one, run_export)
-    R(Command("result.compare", "選んだ結果を重ねて比べる", "selection", hint="結果の重ね描きを見る"), picked, show_compare,
-      label=lambda s: f"選んだ {sum(1 for i in s._sel['result'] if s._exists('result', i))} 件を重ねて比べる")
-    R(Command("result.exportCompare", "比べた図と表を書き出す", "selection", hint="結果の比較の PNG・CSV"), many,
+    R(Command("result.compare", i18n.t("analysis.cmd.compare"), "selection", hint=i18n.t("analysis.cmd.compare.hint")), picked, show_compare,
+      label=lambda s: i18n.tn("analysis.cmd.compare_n", sum(1 for i in s._sel['result'] if s._exists('result', i))))
+    R(Command("result.exportCompare", i18n.t("analysis.cmd.export_compare"), "selection", hint=i18n.t("analysis.cmd.export_compare.hint")), many,
       run_compare_export)
-    R(Command("result.copyMethods", "論文用の 1 文をコピー", "selection", hint="結果の方法文"), any_result, copy_methods)
-    R(Command("result.openFolder", "フォルダを開く", "selection", hint="結果のフォルダ"), any_result, open_folder)
-    R(Command("result.exportReferences", "引用文献を書き出す", "selection", hint="SRIM と使った値の出典（references.txt・.bib）"),
+    R(Command("result.copyMethods", i18n.t("analysis.cmd.copy_methods"), "selection", hint=i18n.t("analysis.cmd.copy_methods.hint")), any_result, copy_methods)
+    R(Command("result.openFolder", i18n.t("analysis.cmd.open_folder"), "selection", hint=i18n.t("analysis.cmd.open_folder.hint")), any_result, open_folder)
+    R(Command("result.exportReferences", i18n.t("analysis.cmd.export_refs"), "selection", hint=i18n.t("analysis.cmd.export_refs.hint")),
       any_result, lambda: b.exportReferences())

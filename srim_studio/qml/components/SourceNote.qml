@@ -20,13 +20,13 @@ Column {
         visible: !(root.isDefault && root.source === "")
         width: parent.width; wrapMode: Text.Wrap; role: "caption"
         muted: root.source === ""
-        text: "出典：" + (root.source !== "" ? root.source : "出典なし")
+        text: i18n.t("material.source.line", {source: root.source !== "" ? root.source : i18n.t1("material.no_source")})
     }
     Row {
         visible: root.isDefault
         spacing: Theme.space2
-        UiText { visible: root.source === ""; anchors.verticalCenter: parent.verticalCenter; text: "出典："; role: "caption"; muted: true }
-        Tag { objectName: root.name + "Tag"; anchors.verticalCenter: parent.verticalCenter; text: "SRIM の既定値"; formulas: false }
+        UiText { visible: root.source === ""; anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("material.source.label"); role: "caption"; muted: true }
+        Tag { objectName: root.name + "Tag"; anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("material.source.srim_default"); formulas: false }
         Rectangle {
             id: infoBtn
             objectName: root.name + "Info"
@@ -36,7 +36,7 @@ Column {
             color: root.infoOpen ? Theme.selection : (ih.hovered ? Theme.hover : "transparent")
             activeFocusOnTab: root.isDefault
             Accessible.role: Accessible.Button
-            Accessible.name: root.infoOpen ? "SRIM の既定値の説明を閉じる" : "SRIM の既定値の説明を開く"
+            Accessible.name: root.infoOpen ? i18n.t1("material.source.info_close") : i18n.t1("material.source.info_open")
             Keys.onReturnPressed: root.infoOpen = !root.infoOpen
             Keys.onSpacePressed: root.infoOpen = !root.infoOpen
             HoverHandler { id: ih }
@@ -64,20 +64,20 @@ Column {
                     required property var modelData
                     width: cardCol.width
                     spacing: Theme.space2
-                    UiText { width: 72; text: r.modelData.label; role: "caption"; muted: true; wrapMode: Text.Wrap }
-                    UiText { width: r.width - 72 - Theme.space2; text: r.modelData.text; role: "caption"; wrapMode: Text.Wrap }
+                    UiText { objectName: "candidateInfoLabel"; width: 72; text: r.modelData.label; role: "caption"; muted: true; wrapMode: Text.Wrap }
+                    UiText { objectName: "candidateInfoText"; width: r.width - 72 - Theme.space2; text: r.modelData.text; role: "caption"; wrapMode: Text.Wrap }
                 }
             }
             Row {
                 width: cardCol.width
                 spacing: Theme.space2
-                UiText { width: 72; text: "おすすめ度"; role: "caption"; muted: true }
-                UiText { width: parent.width - 72 - Theme.space2; text: root.isDefault ? (root.defaultInfo.gradeNote || "") : ""; role: "caption"; wrapMode: Text.Wrap }
+                UiText { width: 72; text: i18n.t1("material.cand.grade"); role: "caption"; muted: true }
+                UiText { objectName: "candidateGradeLine"; width: parent.width - 72 - Theme.space2; text: root.isDefault ? (root.defaultInfo.gradeNote || "") : ""; role: "caption"; wrapMode: Text.Wrap }
             }
             Row {
                 width: cardCol.width
                 spacing: Theme.space2
-                UiText { width: 72; text: "出典"; role: "caption"; muted: true }
+                UiText { width: 72; text: i18n.t1("material.cand.source"); role: "caption"; muted: true }
                 UiText { width: parent.width - 72 - Theme.space2; text: root.isDefault ? (root.defaultInfo.citation || "") : ""; role: "caption"; wrapMode: Text.Wrap }
             }
             Row {
@@ -92,7 +92,7 @@ Column {
                     role: "caption"; color: Theme.signalLine; font.underline: dh.hovered; wrapMode: Text.WrapAnywhere
                     activeFocusOnTab: visible
                     Accessible.role: Accessible.Link
-                    Accessible.name: "DOI をブラウザで開く：" + text
+                    Accessible.name: i18n.t("material.cand.doi_open", {text: text})
                     Keys.onReturnPressed: backend.openLink(root.defaultInfo.doiUrl)
                     HoverHandler { id: dh; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: backend.openLink(root.defaultInfo.doiUrl) }

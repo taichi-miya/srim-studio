@@ -29,7 +29,7 @@ def _out() -> Path:
 
 def test_shoot(ia2):
     from PIL import Image, ImageDraw, ImageFont
-    from srim_studio.app.backend import PALETTES
+    from srim_studio.app.backend import palette_list
     b = ia2.backend
     font = ImageFont.truetype(str(ROOT / "srim_studio" / "qml" / "fonts" / "IBMPlexSansJP" / "IBMPlexSansJP-Medium.ttf"), 22)
     for theme in os.environ.get("SRIM_PALETTE_THEMES", "light").split(","):
@@ -38,7 +38,7 @@ def test_shoot(ia2):
         b.select("material", b.ids["coat"], "single")
         process(400)
         thumbs = []
-        for p in PALETTES:
+        for p in palette_list():
             b.setPalette(p["id"])
             process(250)
             ia2.win.setProperty("noticeShown", False)

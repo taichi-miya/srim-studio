@@ -62,24 +62,13 @@ ALLOY_STOICH = {"MA956": "MA956", "MA957": "MA957", "PM2000": "PM2000", "W-3Re":
 # 前回調査（入力値の出典_文献調査 §2.1。Gaganidze et al. 2018 Table 1 の仕様組成＋V 0.20 の仮定）。この調査の data-ready に無い
 EUROFER_AT = "Fe88.74Cr9.63C0.510Mn0.405W0.333V0.219N0.119Ta0.037"
 EUROFER_WT = "C 0.11, Cr 9.0, W 1.1, Mn 0.40, V 0.20 (assumed mid-range; target not given), Ta 0.12, N 0.030, Fe bal"
+# 画面に出すメモ・理由は辞書（srim_studio/i18n/locales/<lang>/presetdata.json の presetdata.material.<名前>.note・grade_reason）に書く
 PRESET_SPECS = [  # 組成の出典 A/B と密度の出典 A/B がそろう合金
-    {"name": "MA956", "stoich": "MA956",
-     "note": "composition: Special Metals SMC-008 Table 1 limiting range, mid-range (Cr 20, Al 4.75, Ti 0.4, Y2O3 0.5 wt%), at% calculated / "
-             "density 7.25 (Special Metals SMC-008). Al-rich: ideal mixing underestimates density by about 3%."},
-    {"name": "PM2000", "stoich": "PM2000",
-     "note": "composition: Walker et al. 2009 Table 1 nominal (Cr 19.0, Al 5.5, Ti 0.5, Y2O3 0.5 wt%; doi:10.1002/adem.200800407) / "
-             "density 7.18 (Plansee specification quoted in the same paper). Bhadeshia 1997 lists Cr 20.0 instead."},
-    {"name": "MA957", "stoich": "MA957",
-     "note": "composition: Bhadeshia 1997 nominal (C 0.01, Cr 14.0, Mo 0.3, Ti 1.0, N 0.012, Y2O3 0.27 wt%; doi:10.1016/S0921-5093(96)10507-4) / "
-             "density 7.62 (Regle 1994 thesis, quoted in Bhadeshia 1997)."},
-    {"name": "EUROFER97", "formula": EUROFER_AT, "composition_grade": "D",
-     "composition_grade_reason_ja": "V は仮定（仕様 0.15–0.25 wt% の中央 0.20 wt%、目標値なし）",
-     "note": "組成のおすすめ度 D：V は仮定（調達仕様の V は 0.15–0.25 wt% で目標値なし。中央の 0.20 wt% を仮に入れた）。実際のヒート分析（EUROFER97-2 ヒート 993402、V 0.20 wt%、Tan et al. 2016 Table 1）とは別のもの。 " f"composition: Gaganidze et al. 2018 Table 1 procurement specification (doi:10.1016/j.fusengdes.2018.06.027), {EUROFER_WT}; "
-             "at% calculated in the earlier study (literature study TM00_CS01, section 2.1) / density 7.75 (design-data value, original "
-             "Tavassoli DISDC 2004 not read; 1.5% below F82H)."},
-    {"name": "W-3Re", "stoich": "W-3Re",
-     "note": "composition: Re 3 wt% (A.L.M.T. W-3%Re, Nogami et al. 2026 Table 1, doi:10.1585/pfr.21.1405047) / "
-             "density 19.4 (Nanmac data sheet Rev. 10-19-09)."},
+    {"name": "MA956", "stoich": "MA956"},
+    {"name": "PM2000", "stoich": "PM2000"},
+    {"name": "MA957", "stoich": "MA957"},
+    {"name": "EUROFER97", "formula": EUROFER_AT, "composition_grade": "D"},
+    {"name": "W-3Re", "stoich": "W-3Re"},
 ]
 
 
@@ -383,6 +372,9 @@ def main() -> int:
     if not a.write:
         return 0
     import migrate_grades as G  # 確度の改名・相の鍵・温度（R36）
+    from srim_studio.core.locator_alias import english_locator
+    for r in [*ed, *dens]:
+        r["locator"] = english_locator(r["locator"])
     dump(ED_OUT, [G.annotate_ed(r) for r in ed])
     dump(DENSITY_OUT, [G.annotate_density(r) for r in dens])
     dump(SOURCES_JSON, existing_sources + [{k: v for k, v in s.items()} for s in new_sources])
@@ -408,10 +400,9 @@ def build_presets(atomdata_path: Path, p_rows: list[dict]) -> None:
         assert rec is not None, spec["name"]
         m = material_from_formula(spec["name"], formula, None, atomdata, recs, srcs, "element_only", precs, psrcs)
         d = m.to_dict()
-        d["note"] = spec["note"]
-        for k in ("composition_grade", "composition_grade_reason_ja"):  # 仮定を含む組成（R36）
-            if k in spec:
-                d[k] = spec[k]
+        del d["note"]                                    # メモは辞書から（presetdata）
+        if "composition_grade" in spec:                  # 仮定を含む組成（R36）
+            d["composition_grade"] = spec["composition_grade"]
         d["density_source"] = cite_param(rec, psrcs)
         presets = [p for p in presets if p["name"] != spec["name"]] + [d]
     dump(PRESETS_JSON, presets)

@@ -58,6 +58,34 @@ def test_env_override(monkeypatch):
     assert len(T.load_tips()[0]) == 2
 
 
+# ---- 文を言語ごとのファイルに置く形（locales/<言語>/<名前>）----
+
+def _write(path: Path, data) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_inline_tips_file_still_read(en, tmp_path, monkeypatch):
+    """SRIM_STUDIO_TIPS の下書き（文を中に持つ）は、English でも今のまま読む（訳さない）。"""
+    p = _write(tmp_path / "draft.json", {"version": 1, "tips": [
+        {"id": "a", "title": "下書き", "body": "本文。", "citation": "本 1.1"}]})
+    _write(tmp_path / "locales" / "en" / "draft.json", {"a": {"title": "Draft", "body": "Body.", "citation": "Book 1.1"}})
+    monkeypatch.setenv(T.TIPS_ENV, str(p))
+    assert T.load_tips() == ([{"id": "a", "title": "下書き", "body": "本文。", "citation": "本 1.1", "image": ""}], [])
+
+
+def test_missing_texts_come_from_the_locale_file(tmp_path):
+    p = _write(tmp_path / "tips.json", {"version": 1, "tips": [{"id": "a"}, {"id": "b"}]})
+    _write(tmp_path / "locales" / "ja" / "tips.json",
+           {"a": {"title": "題", "body": "本文", "citation": "出典"}, "b": {"title": "題2", "body": "本文2", "citation": "出典2"}})
+    _write(tmp_path / "locales" / "en" / "tips.json", {"a": {"title": "Title", "body": "Body"}})
+    tips, problems = T.load_tips(p, "en")
+    assert problems == []
+    assert [(t["title"], t["body"], t["citation"]) for t in tips] == [("Title", "Body", "出典"), ("題2", "本文2", "出典2")]
+    assert T.load_tips(p, "ja")[0][0]["title"] == "題"
+
+
 # ---- 貼り付け（NotebookLM の出力の癖ごと）----
 
 def test_parse_notebooklm_paste():

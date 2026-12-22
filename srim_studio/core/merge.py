@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from srim_studio.core.messages import CodedError, msg
 from srim_studio.core.srimtxt import fmt_sci, is_table_row, parse_table
 
 CRLF = "\r\n"
@@ -40,8 +41,8 @@ _COUNT_RE = {
 _LATERAL_MEAN_SD = ((1, 2), (3, 4))
 
 
-class MergeError(Exception):
-    pass
+class MergeError(CodedError):
+    """合算できない。コード（saved.run.merge.*）と差し込みを運ぶ。文そのものを渡してもよい（そのまま出る）。"""
 
 
 def _lines(text: str) -> list:
@@ -54,19 +55,19 @@ def _lines(text: str) -> list:
 
 def _check_ions(texts: list, ions: list) -> None:
     if not texts or len(texts) != len(ions):
-        raise MergeError("チャンク数とイオン数のリストの長さが合いません")
+        raise MergeError("run.merge.count_mismatch")
     if any(n <= 0 for n in ions):
-        raise MergeError("イオン数は正の値が必要です")
+        raise MergeError("run.merge.ions_positive")
 
 
 def pooled_moments(n: list, mean: list, sd: list) -> tuple:
     """チャンクごとの (重み, 平均, 標準偏差) から全体の (平均, 標準偏差) を求める。
     σ² = Σnᵢ(σᵢ²+μᵢ²)/N − μ²（桁落ちしない同値の形で計算）。"""
     if not n or not (len(n) == len(mean) == len(sd)):
-        raise MergeError("pooled_moments の引数の長さが合いません")
+        raise MergeError("run.merge.pooled_args")
     total = float(sum(n))
     if total <= 0:
-        raise MergeError("イオン数の合計が 0 です")
+        raise MergeError("run.merge.ions_zero")
     mu = sum(ni * m for ni, m in zip(n, mean)) / total
     var = sum(ni * (s * s + (m - mu) ** 2) for ni, m, s in zip(n, mean, sd)) / total
     return mu, math.sqrt(max(var, 0.0))
@@ -81,7 +82,7 @@ def _rms(weights: list, sds: list) -> float:
 
 
 def _fail(label: str, idx: int, chunk: int, line: str) -> MergeError:
-    return MergeError(f"{label}: {idx + 1} 行目の書式がチャンク {chunk} で想定と違います: {line.strip()}")
+    return MergeError("run.merge.bad_format", label=label, line_no=idx + 1, chunk=chunk, line=line.strip())
 
 
 def _match_all(rx, lines: list, label: str, idx: int):
@@ -103,12 +104,10 @@ def _check_totals(chunks: list, ions: list, label: str) -> None:
             if re.match(r"\s*Total Ions calculated", ln):
                 m = _TOTAL_RE.match(ln)
                 if m is None:
-                    raise MergeError(f"{label}: チャンク {k} の Total Ions calculated 行を読めません: {ln.strip()}")
+                    raise MergeError("run.merge.total_unreadable", label=label, chunk=k, line=ln.strip())
                 if abs(float(m.group(2)) - n) > 0.5:
-                    raise MergeError(
-                        f"{label}: チャンク {k} の Total Ions calculated（{float(m.group(2)):g}）が"
-                        f"指定のイオン数（{n}）と一致しません"
-                    )
+                    raise MergeError("run.merge.total_mismatch", label=label, chunk=k,
+                                     total=f"{float(m.group(2)):g}", ions=n)
                 break
 
 
@@ -175,8 +174,7 @@ def _merge_lines(chunks: list, ions: list, label: str, rows_fn) -> list:
     n_lines = len(chunks[0].stripped[0])
     for i, c in enumerate(chunks[1:], start=2):
         if len(c.stripped[0]) != n_lines:
-            raise MergeError(f"{label}: 行数がチャンク間で違います（チャンク 1: {n_lines} 行、チャンク {i}: "
-                             f"{len(c.stripped[0])} 行）")
+            raise MergeError("run.merge.rows_differ", label=label, first=n_lines, chunk=i, other=len(c.stripped[0]))
     total = sum(ions)
     out = []
     b = 0
@@ -187,15 +185,15 @@ def _merge_lines(chunks: list, ions: list, label: str, rows_fn) -> list:
             rows = [c.rows[idx] for c in chunks]
             width = len(rows[0])
             if any(len(r) != width for r in rows):
-                raise MergeError(f"{label}: {idx + 1} 行目の列数がチャンク間で違います")
+                raise MergeError("run.merge.cols_differ", label=label, line_no=idx + 1)
             if any(r[0] != rows[0][0] for r in rows):
-                raise MergeError(f"{label}: {idx + 1} 行目の深さがチャンク間で一致しません")
+                raise MergeError("run.merge.depth_differ", label=label, line_no=idx + 1)
             vals = [rows[0][0]] + list(rows_fn(b, rows))
             b += 1
             out.append("  ".join(fmt_sci(v).rjust(12) for v in vals))
             continue
         if any(flags):
-            raise MergeError(f"{label}: {idx + 1} 行目が表の行かどうかがチャンク間で違います")
+            raise MergeError("run.merge.rowkind_differ", label=label, line_no=idx + 1)
         tmpl = col[0]
         kind = next(((k, rx) for pat, k, rx in _LABELS if pat.match(tmpl)), None)
         if kind is None:
@@ -238,28 +236,37 @@ _SIG_ELEM_RE = re.compile(r"^\s*Layer\s*#\s*(\d+)-\s*([A-Za-z]+)\s*=\s*(.+?Atomi
 
 
 def _signature(lines: list) -> dict:
-    """見出しのうちターゲット・ビームを表す行を {項目名: 値} にする（表の行は見ない）。"""
+    """見出しのうちターゲット・ビームを表す行を {項目（コードのタプル）: 値} にする（表の行は見ない）。項目の名前は _item_label。"""
     sig = {}
     widths = 0
     for ln in lines:
         if is_table_row(ln):
             continue
         if m := _SIG_ION_RE.match(ln):
-            sig["イオン"], sig["エネルギー"] = m.group(1), " ".join(m.group(2).split())
+            sig[("ion",)], sig[("energy",)] = m.group(1), " ".join(m.group(2).split())
         elif m := _SIG_CALC_RE.search(ln):
-            sig["計算の見出し"] = " ".join(m.group(1).split())
+            sig[("calc",)] = " ".join(m.group(1).split())
         elif m := _SIG_MODE_RE.match(ln):
-            sig["計算モード"] = " ".join(m.group(1).split())
+            sig[("mode",)] = " ".join(m.group(1).split())
         elif m := _SIG_LAYER_RE.match(ln):
-            sig[f"層 {int(m.group(1))} の名前"] = m.group(2)
+            sig[("layer_name", int(m.group(1)))] = m.group(2)
         elif m := _SIG_WIDTH_RE.match(ln):
             widths += 1
-            sig[f"層 {widths} の厚さ"] = " ".join(m.group(1).split())
+            sig[("layer_width", widths)] = " ".join(m.group(1).split())
         elif m := _SIG_DENS_RE.match(ln):
-            sig[f"層 {int(m.group(1))} の密度"] = " ".join(m.group(2).split())
+            sig[("layer_density", int(m.group(1)))] = " ".join(m.group(2).split())
         elif m := _SIG_ELEM_RE.match(ln):
-            sig[f"層 {int(m.group(1))} の {m.group(2)}"] = " ".join(m.group(3).split())
+            sig[("layer_elem", int(m.group(1)), m.group(2))] = " ".join(m.group(3).split())
     return sig
+
+
+def _item_label(key: tuple) -> dict:
+    """_signature の項目を、文に差し込む名前（コード）にする。"""
+    code, *rest = key
+    names = {"layer_name": "n", "layer_width": "n", "layer_density": "n"}
+    if code == "layer_elem":
+        return msg("run.merge.item.layer_elem", n=rest[0], elem=rest[1])
+    return msg(f"run.merge.item.{code}", **({names[code]: rest[0]} if code in names else {}))
 
 
 def _check_same_target(sigs: list, label: str) -> None:
@@ -267,10 +274,10 @@ def _check_same_target(sigs: list, label: str) -> None:
     ref = sigs[0]
     for k, mine in enumerate(sigs[1:], start=2):
         for key in list(ref) + [x for x in mine if x not in ref]:
-            a, b = ref.get(key, "（なし）"), mine.get(key, "（なし）")
+            a, b = ref.get(key), mine.get(key)
             if a != b:
-                raise MergeError(f"{label}: チャンク {k} の{key}がチャンク 1 と違います（{a} ≠ {b}）。"
-                                 "ターゲット・ビームの違う計算は合算できません")
+                raise MergeError("run.merge.sig_differs", label=label, chunk=k, item=_item_label(key),
+                                 a=msg("run.merge.none") if a is None else a, b=msg("run.merge.none") if b is None else b)
 
 
 _TRIM_IN_NAMED = {  # 行頭の見出し → 値の行の各欄の名前。None の欄（イオン数・種）はチャンクごとに違ってよい
@@ -286,8 +293,8 @@ def check_trim_in(texts: list) -> None:
     ref = chunks[0]
     for k, c in enumerate(chunks[1:], start=2):
         for i in range(max(len(ref), len(c))):
-            a = ref[i] if i < len(ref) else "（なし）"
-            b = c[i] if i < len(c) else "（なし）"
+            a = ref[i] if i < len(ref) else msg("run.merge.none")
+            b = c[i] if i < len(c) else msg("run.merge.none")
             head = next((ref[j] for j in range(min(i, len(ref)) - 1, -1, -1) if _TRIM_IN_HEAD_RE.match(ref[j])), None)
             names = next((v for p, v in _TRIM_IN_NAMED.items() if head and head.startswith(p)), None)
             if names and i < len(ref) and i < len(c) and ref[i - 1] == head:
@@ -295,14 +302,12 @@ def check_trim_in(texts: list) -> None:
                 if len(ta) == len(tb):
                     for j, (x, y) in enumerate(zip(ta, tb)):
                         if x != y and not (j < len(names) and names[j] is None):
-                            name = names[j] if j < len(names) else f"{j + 1} 番目の欄"
-                            raise MergeError(f"TRIM.IN: チャンク {k} の「{name}」がチャンク 1 と違います（{x} ≠ {y}）。"
-                                             "ターゲット・ビームの違う計算は合算できません")
+                            name = names[j] if j < len(names) else msg("run.merge.field_n", n=j + 1)
+                            raise MergeError("run.merge.trim_in_differs", chunk=k, item=name, a=x, b=y)
                     continue
             if a != b:
-                name = head if head else f"{i + 1} 行目"
-                raise MergeError(f"TRIM.IN: チャンク {k} の「{name}」がチャンク 1 と違います（{a} ≠ {b}）。"
-                                 "ターゲット・ビームの違う計算は合算できません")
+                name = head if head else msg("run.merge.line_n", n=i + 1)
+                raise MergeError("run.merge.trim_in_differs", chunk=k, item=name, a=a, b=b)
 
 
 def _prepare(tables: list, ions: list, label: str) -> list:
@@ -320,7 +325,7 @@ def merge_file(texts: list, ions: list, name: str = "") -> str:
 
 
 def _merge_tables(tables: list, ions: list, name: str = "") -> str:
-    label = name or "出力ファイル"
+    label = name or msg("run.merge.label_file")
     blocks = _prepare(tables, ions, label)
 
     def weighted(_b, rows):
@@ -340,35 +345,35 @@ def merge_lateral(lateral_texts: list, range_texts: list, ions: list, name: str 
     各チャンクの RANGE.txt のイオン分布（第 2 列）×イオン数を重みにして平均し、射影 Straggling（第 3 列）は変位 0 まわりの RMS √(Σw·σ²/Σw)、動径 Straggling（第 5 列）は pooled_moments で合成する。"""
     _check_ions(lateral_texts, ions)
     if len(range_texts) != len(lateral_texts):
-        raise MergeError(f"{name}: RANGE.txt のチャンク数が合いません")
+        raise MergeError("run.merge.range_chunks", name=name)
     return _merge_lateral([_Table(t) for t in lateral_texts], [_Table(t) for t in range_texts], ions, name)
 
 
 def _merge_lateral(laterals: list, range_tables: list, ions: list, name: str = "LATERAL.txt") -> str:
     _check_ions(laterals, ions)
     if len(range_tables) != len(laterals):
-        raise MergeError(f"{name}: RANGE.txt のチャンク数が合いません")
+        raise MergeError("run.merge.range_chunks", name=name)
     _check_totals([t.lines for t in range_tables], ions, "RANGE.txt")
     blocks = _prepare(laterals, ions, name)
     ranges = []
     for k, rt in enumerate(range_tables, start=1):
         tab = rt.table()
         if tab.ndim != 2 or tab.shape[1] < 2:
-            raise MergeError(f"RANGE.txt（チャンク {k}）の表を読めません")
+            raise MergeError("run.merge.range_table", chunk=k)
         ranges.append(tab)
 
     def lateral_rows(b, rows):
         width = len(rows[0])
         if width != 5:
-            raise MergeError(f"{name}: 表の列数が 5 ではありません（{width} 列）")
+            raise MergeError("run.merge.lateral_cols", name=name, cols=width)
         w = []
         for k, tab in enumerate(ranges, start=1):
             if b >= len(tab):
-                raise MergeError(f"{name}: 深さの刻みが RANGE.txt（チャンク {k}）と一致しません")
+                raise MergeError("run.merge.lateral_step", name=name, chunk=k)
             # RANGE.txt は深さを有効数字 6 桁、LATERAL.txt は 7 桁で書く（例 122609.E-01 と 1226088.E-02）。
             # 半端なビン幅では 1e-6 では合わないので、6 桁の丸めの幅（相対 5e-6）を許す
             if not _close(tab[b, 0], rows[0][0]):
-                raise MergeError(f"{name}: {b + 1} 番目の深さが RANGE.txt（チャンク {k}）と一致しません")
+                raise MergeError("run.merge.lateral_depth", name=name, n=b + 1, chunk=k)
             w.append(tab[b, 1] * ions[k - 1])
         vals = [0.0] * (width - 1)
         if sum(w) > 0:
@@ -383,7 +388,7 @@ def _merge_lateral(laterals: list, range_tables: list, ions: list, name: str = "
     n_rows = sum(1 for ln in out if is_table_row(ln))
     for k, tab in enumerate(ranges, start=1):  # 表の行数も一致していること
         if n_rows != len(tab):
-            raise MergeError(f"{name}: 表の行数が RANGE.txt（チャンク {k}）と一致しません")
+            raise MergeError("run.merge.lateral_rows", name=name, chunk=k)
     return CRLF.join(_reinsert_block(out, blocks)) + CRLF
 
 
@@ -469,7 +474,7 @@ class _Events:
 
 def _merge_events(parts: list, ions: list, name: str = "") -> str:
     _check_ions(parts, ions)
-    label = name or "イベントファイル"
+    label = name or msg("run.merge.label_events")
     chunks = [p.lines for p in parts]
     first = [p.first for p in parts]
     ref_k = next((k for k, f in enumerate(first) if f is not None), None)
@@ -478,8 +483,8 @@ def _merge_events(parts: list, ions: list, name: str = "") -> str:
         mine = _trim_blank(c if f is None else c[:f])
         if not _same_header(mine, header):
             if f is None:
-                raise MergeError(f"{label}: チャンク {k} にイオン番号で始まるデータ行が見つかりません")
-            raise MergeError(f"{label}: チャンク {k} の見出しがチャンク {ref_k + 1} と違います")
+                raise MergeError("run.merge.events_nodata", label=label, chunk=k)
+            raise MergeError("run.merge.events_header", label=label, chunk=k, ref=ref_k + 1)
     if ref_k is None:
         return CRLF.join(header) + CRLF
     out = list(chunks[ref_k][: first[ref_k]])
@@ -518,7 +523,7 @@ class IncrementalMerge:
 
     def __init__(self, ions: list, only: set | frozenset | None = None):
         if not ions:
-            raise MergeError("チャンクがありません")
+            raise MergeError("run.merge.no_chunks")
         self.ions = list(ions)
         self.only = only
         self._offsets = [sum(self.ions[:k]) for k in range(len(self.ions))]
@@ -562,7 +567,7 @@ class IncrementalMerge:
         """まだ読んでいないチャンクを chunk_dirs から読み、合算して dest に書く。書いたファイル名を返す。"""
         for i in self.missing():
             if chunk_dirs is None:
-                raise MergeError(f"チャンク {i + 1} がまだ読まれていません")
+                raise MergeError("run.merge.chunk_unread", chunk=i + 1)
             self.add(i, chunk_dirs[i])
         with self._lock:
             parts = list(self._parts)
@@ -572,11 +577,11 @@ class IncrementalMerge:
         for name in names:
             for k, part in enumerate(parts, start=1):
                 if name.upper() not in part["files"]:
-                    raise MergeError(f"{name} がチャンク {k} にありません")
+                    raise MergeError("run.merge.file_missing", name=name, chunk=k)
             if name.upper() == "LATERAL.TXT":
                 for k, part in enumerate(parts, start=1):
                     if "RANGE.TXT" not in part["files"]:
-                        raise MergeError(f"LATERAL.txt の合算には RANGE.txt が必要ですが、チャンク {k} にありません")
+                        raise MergeError("run.merge.lateral_needs_range", chunk=k)
         if all(part["trim_in"] is not None for part in parts):  # 使った TRIM.IN が全チャンクにあれば、条件が同じかを先に確かめる
             check_trim_in([part["trim_in"] for part in parts])
         # いったん dest の隣の .tmp に全部書き、全部できてから dest へ移す（途中で失敗しても半端な dest を残さない）

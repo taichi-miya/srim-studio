@@ -77,6 +77,17 @@ def test_no_dead_ends_after_finishing_and_restarting(srim, request):
         b.tour.suspend()
 
 
+@pytest.mark.parametrize("srim", [False, True])
+def test_delegate_every_chapter_in_english(srim, request, en):
+    """English の画面で、全部の章を「この段を代わりにやる」で最後まで進められる（☐ の条件が表示の文に頼っていない）。"""
+    b = request.getfixturevalue("b_srim" if srim else "b_none")
+    assert content.load().chapter("1")["badge_name"] == "Crystal badge"
+    for c in (["1", "2", "3", "4"] if srim else ["1", "2", "4"]):
+        delegate_through(b, c)
+        assert b.tour.screen == "end", c
+        b.tour.suspend()
+
+
 def test_redo_delegated_after_running(b_srim):
     """3-3 を代わりにやって本計算まで走らせたあとでも、「自分でやり直す」で 3-3 を本人がやればバッジが付く。"""
     b = b_srim

@@ -9,6 +9,13 @@ from srim_studio.core.batch import save_batch, sweep
 from srim_studio.core.materials import builtin_presets
 
 
+@pytest.fixture(autouse=True)
+def _japanese_system(monkeypatch):
+    """CLI は設定に言語が無ければ Windows の表示言語で話す。この検査は日本語の Windows の利用者として動かす。"""
+    from srim_studio import i18n
+    monkeypatch.setattr(i18n, "detect_system_language", lambda: "ja")
+
+
 def test_no_args_without_app(capsys, monkeypatch):
     monkeypatch.setitem(__import__("sys").modules, "srim_studio.app", None)
     assert cli.main([]) == 1

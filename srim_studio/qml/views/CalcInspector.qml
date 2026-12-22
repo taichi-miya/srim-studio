@@ -21,16 +21,16 @@ Item {
     readonly property var currentCalc: !ok || isMixed(info.calc) ? null : (single ? info.calc : info.calc.value)
     // TRIM の見出しの「1=No;2=Full;3=Sputt;4-5=Ions;6-7=Neutrons」。4〜7 は TRIM.DAT が要るので、いまは選べない
     readonly property var modeOptions: [
-        { "codes": [1], "label": "K-P quick（損傷を簡易計算・速い）", "reason": "",
-          "desc": "Kinchin-Pease の式で空孔数を見積もる。dpa の比較や照射量の設計に。いちばん速い" },
-        { "codes": [2], "label": "Full cascade（反跳原子まで全部追う・遅い）", "reason": "",
-          "desc": "反跳原子の衝突を最後までたどる。空孔・置換の詳しい分布が要るとき。数倍〜数十倍遅い" },
-        { "codes": [3], "label": "表面スパッタリング（単原子層ごとの衝突）", "reason": "",
-          "desc": "表面の原子層ごとに衝突を記録する。スパッタ収率（スパッタされた原子の出力）を見るとき" },
-        { "codes": [4, 5], "label": "TRIM.DAT の入射条件を使う", "reason": "TRIM.DAT の作成には未対応です",
-          "desc": "イオンごとの位置・向き・エネルギーをファイルで与える（4＝K-P、5＝Full）" },
-        { "codes": [6, 7], "label": "中性子などによる反跳原子から始める", "reason": "反跳原子の入力ファイル（TRIM.DAT）の作成には未対応です",
-          "desc": "標的の中で生まれた反跳原子から計算を始める（6＝K-P、7＝Full）" }
+        { "codes": [1], "label": i18n.t1("calc.insp.mode.kp.label"), "reason": "",
+          "desc": i18n.t1("calc.insp.mode.kp.desc") },
+        { "codes": [2], "label": i18n.t1("calc.insp.mode.fc.label"), "reason": "",
+          "desc": i18n.t1("calc.insp.mode.fc.desc") },
+        { "codes": [3], "label": i18n.t1("calc.insp.mode.sp.label"), "reason": "",
+          "desc": i18n.t1("calc.insp.mode.sp.desc") },
+        { "codes": [4, 5], "label": i18n.t1("calc.insp.mode.dat.label"), "reason": i18n.t1("calc.insp.mode.dat.reason"),
+          "desc": i18n.t1("calc.insp.mode.dat.desc") },
+        { "codes": [6, 7], "label": i18n.t1("calc.insp.mode.rec.label"), "reason": i18n.t1("calc.insp.mode.rec.reason"),
+          "desc": i18n.t1("calc.insp.mode.rec.desc") }
     ]
 
     function isMixed(x) { return x !== null && typeof x === "object" && x.mixed === true }
@@ -56,7 +56,7 @@ Item {
         var s = est.secPerIon;
         if (!s || s.length === 0) return "—";
         var f = function (x) { return x.toFixed(x < 0.1 ? 3 : 2) };
-        return (s[0] === s[1] ? f(s[0]) : f(s[0]) + "〜" + f(s[1])) + " 秒（1 本あたり）";
+        return i18n.t("calc.insp.sec_per_ion", { value: s[0] === s[1] ? f(s[0]) : i18n.t("calc.insp.range", { a: f(s[0]), b: f(s[1]) }) });
     }
     function setDisk(i, on) {
         var d = [];
@@ -75,7 +75,7 @@ Item {
         id: head
         x: Theme.space4; y: Theme.space4
         width: parent.width - 2 * Theme.space4
-        text: !root.ok ? "" : root.single ? root.rows[0].title : root.rows.length + " 件の計算"
+        text: !root.ok ? "" : root.single ? root.rows[0].title : i18n.tn("calc.insp.title_n", root.rows.length, {})
         role: "title"
         maxWidth: width
     }
@@ -95,7 +95,7 @@ Item {
             objectName: "calc.origin"
             readonly property bool linked: root.ok && root.info.origin.id !== ""
             visible: root.single && root.ok && root.info.origin.label !== ""
-            text: root.ok ? "元にした計算：" + root.info.origin.label : ""
+            text: root.ok ? i18n.t("calc.insp.origin", { label: root.info.origin.label }) : ""
             color: linked ? Theme.accent : Theme.textMuted
             MouseArea {
                 anchors.fill: parent
@@ -127,23 +127,23 @@ Item {
             width: parent.width
             visible: root.ok
             Section {
-                title: "基本"
+                title: i18n.t1("calc.insp.basic")
                 PropRow {
-                    label: "材料"
+                    label: i18n.t1("calc.insp.material")
                     MixedText {
                         y: parent.parent.textY
                         width: parent.width
-                        text: !root.ok ? "" : root.isMixed(root.info.material) ? "混在" : root.val(root.info.material)
+                        text: !root.ok ? "" : root.isMixed(root.info.material) ? i18n.t1("calc.mixed") : root.val(root.info.material)
                         muted: root.ok && root.isMixed(root.info.material)
                         maxWidth: width
                     }
                 }
                 PropRow {
-                    label: "ビーム"
+                    label: i18n.t1("calc.insp.beam")
                     MixedText {
                         y: parent.parent.textY
                         width: parent.width
-                        text: !root.ok ? "" : root.isMixed(root.info.beam) ? "混在" : root.val(root.info.beam)
+                        text: !root.ok ? "" : root.isMixed(root.info.beam) ? i18n.t1("calc.mixed") : root.val(root.info.beam)
                         muted: root.ok && root.isMixed(root.info.beam)
                         maxWidth: width
                         formulas: false
@@ -151,7 +151,7 @@ Item {
                 }
                 PropRow {
                     id: ionsRow
-                    label: "イオン数"
+                    label: i18n.t1("calc.insp.ions")
                     minHeight: 36
                     NumberField {
                         id: ionsField
@@ -169,7 +169,7 @@ Item {
                 UiText {
                     x: 96
                     visible: root.ok && !root.single && root.editable && root.ionsHint === ""
-                    text: root.ok ? "入れると " + root.rows.length + " 件ともこの値になります" : ""
+                    text: root.ok ? i18n.tn("calc.insp.apply_all", root.rows.length, {}) : ""
                     role: "caption"; muted: true
                 }
                 Item { width: 1; height: 4 }
@@ -179,7 +179,7 @@ Item {
                     objectName: "calc.modeList"
                     width: parent.width - parent.leftPadding - parent.rightPadding
                     spacing: 2
-                    MixedText { text: "モード"; muted: true }
+                    MixedText { text: i18n.t1("calc.insp.mode"); muted: true }
                     Repeater {
                         model: root.modeOptions
                         Rectangle {
@@ -214,14 +214,14 @@ Item {
                                     objectName: "calc.mode." + mo.modelData.codes[0] + ".caution"
                                     visible: mo.on && mo.modelData.codes[0] === 2
                                     width: parent.width; wrapMode: Text.Wrap
-                                    text: "注意：" + backend.fcModeCaution
+                                    text: i18n.t("calc.caution", { text: backend.fcModeCaution })
                                     role: "caption"
                                 }
                                 UiText {
                                     objectName: "calc.mode." + mo.modelData.codes[0] + ".reason"
                                     visible: mo.modelData.reason !== ""
                                     width: parent.width; wrapMode: Text.Wrap
-                                    text: mo.modelData.reason + (mo.on ? "（この計算は番号 " + root.currentCalc + " です）" : "")
+                                    text: mo.on ? i18n.t("calc.insp.mode_number", { reason: mo.modelData.reason, code: String(root.currentCalc) }) : mo.modelData.reason
                                     role: "caption"; color: Theme.danger
                                 }
                             }
@@ -229,7 +229,7 @@ Item {
                     }
                     MixedText {
                         objectName: "calc.modeReadme"
-                        text: "詳しくは README「計算モード」"
+                        text: i18n.t1("calc.insp.readme")
                         role: "caption"
                         color: Theme.accent
                         formulas: false
@@ -239,7 +239,7 @@ Item {
                 }
                 PropRow {
                     id: splitRow
-                    label: "分割"
+                    label: i18n.t1("calc.insp.split")
                     minHeight: root.kpOrFull ? 36 : 58
                     Column {
                         y: Math.round((36 - 18) / 2)
@@ -255,7 +255,7 @@ Item {
                             }
                             MixedText {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: root.ok && root.isMixed(root.info.split) ? "混在" : (root.ok && root.val(root.info.split) === true ? "分割実行" : "分けない")
+                                text: root.ok && root.isMixed(root.info.split) ? i18n.t1("calc.mixed") : (root.ok && root.val(root.info.split) === true ? i18n.t1("calc.insp.split_on") : i18n.t1("calc.insp.split_off"))
                                 formulas: false
                                 muted: true
                             }
@@ -265,7 +265,7 @@ Item {
                             visible: !root.kpOrFull
                             width: parent.width
                             wrapMode: Text.Wrap
-                            text: "K-P quick と Full cascade のときだけ分割できます"
+                            text: i18n.t1("calc.split_reason")
                             role: "caption"; muted: true
                         }
                     }
@@ -273,20 +273,20 @@ Item {
             }
 
             Section {
-                title: "見積もり"
+                title: i18n.t1("calc.insp.estimate")
                 PropRow {
                     id: r1
-                    label: "見積もり"
+                    label: i18n.t1("calc.insp.estimate")
                     MixedText { y: r1.textY; width: parent.width; text: root.est.trialText !== "" ? root.est.trialText : "—"; formulas: false; maxWidth: width }
                 }
                 PropRow {
                     id: r2
-                    label: "1 イオン"
+                    label: i18n.t1("calc.insp.per_ion")
                     MixedText { y: r2.textY; width: parent.width; text: root.secText(); formulas: false; maxWidth: width }
                 }
                 PropRow {
                     id: r3
-                    label: "所要"
+                    label: i18n.t1("calc.insp.duration")
                     Row {
                         y: r3.textY
                         spacing: 8
@@ -294,7 +294,7 @@ Item {
                         MixedText { visible: root.est.totalMinutes < 0; text: "—"; muted: true }
                         MixedText {
                             visible: backend.run.concurrency > 0
-                            text: "並列数 " + backend.run.concurrency
+                            text: i18n.t("calc.insp.conc", { n: String(backend.run.concurrency) })
                             muted: true
                             formulas: false
                         }
@@ -305,12 +305,12 @@ Item {
             Section {
                 id: diskSection
                 objectName: "calc.diskSection"
-                title: "出力ファイル"
-                note: root.diskOnCount() + " / 6 種"
+                title: i18n.t1("calc.insp.disk")
+                note: i18n.t("calc.insp.disk_count", { n: String(root.diskOnCount()) })
                 expanded: false
                 Repeater {
-                    model: ["イオンの止まる位置（RANGE）", "後方散乱したイオン", "透過したイオン", "スパッタされた原子",
-                            "衝突の全記録（COLLISIONS）", "イオンの座標の記録（EXYZ）"]
+                    model: [i18n.t1("calc.insp.disk.0"), i18n.t1("calc.insp.disk.1"), i18n.t1("calc.insp.disk.2"), i18n.t1("calc.insp.disk.3"),
+                            i18n.t1("calc.insp.disk.4"), i18n.t1("calc.insp.disk.5")]
                     PropRow {
                         id: dr
                         required property int index
@@ -336,7 +336,7 @@ Item {
                     visible: root.diskAt(4) > 0 || root.diskAt(5) > 0
                     width: root.cw
                     wrapMode: Text.Wrap
-                    text: "COLLISIONS・EXYZ をオンにするとファイルが非常に大きくなります（イオン数が多いと数 GB になります）"
+                    text: i18n.t1("calc.insp.disk_warning")
                     role: "caption"
                     color: Theme.danger
                 }
@@ -344,17 +344,17 @@ Item {
 
             Section {
                 objectName: "calc.detailSection"
-                title: "詳細"
-                note: "シード・出力先"
+                title: i18n.t1("calc.insp.detail")
+                note: i18n.t1("calc.insp.detail_note")
                 expanded: false
                 PropRow {
                     id: d1
-                    label: "シード"
-                    MixedText { y: d1.textY; width: parent.width; text: "自動（1〜99999、重ならないように割り当て）"; formulas: false; maxWidth: width; muted: true }
+                    label: i18n.t1("calc.insp.seed")
+                    MixedText { y: d1.textY; width: parent.width; text: i18n.t1("calc.insp.seed_auto"); formulas: false; maxWidth: width; muted: true }
                 }
                 PropRow {
                     id: d2
-                    label: "出力先"
+                    label: i18n.t1("calc.insp.out_dir")
                     MixedText {
                         y: d2.textY
                         width: parent.width
@@ -365,7 +365,7 @@ Item {
                 }
                 UiText {
                     x: 96
-                    text: "出力先は設定で変えられます"
+                    text: i18n.t1("calc.insp.out_dir_note")
                     role: "caption"; muted: true
                 }
             }

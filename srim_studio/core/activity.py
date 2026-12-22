@@ -10,31 +10,33 @@ from __future__ import annotations
 
 import math
 
-# 見積もりの段（Runner.status()["phase"]）→ 一言
-ESTIMATE_PHASE_JA = {
-    "check": "描画を止めても結果が同じかを確かめています（初回だけ）",
-    "trial": "速さを測っています（20 個と 200 個を 1 本ずつ）",
-    "ladder": "並列数を試しています",
-    "split": "起動にかかる時間を測っています",
-    "preview": "試し撃ちしています（30 個の飛跡）",
+from srim_studio import i18n
+
+# 見積もりの段（Runner.status()["phase"]）→ 辞書のキー（一言は run_activity が t() で引く。import の時に t() を呼ばない）
+ESTIMATE_PHASE_KEY = {
+    "check": "progress.phase.check",
+    "trial": "progress.phase.trial",
+    "ladder": "progress.phase.ladder",
+    "split": "progress.phase.split",
+    "preview": "progress.phase.preview",
 }
 # 見積もりの段の並び（画面の段の印。check は初回だけなので、あれば先頭に足す）
 ESTIMATE_STEPS = ("trial", "ladder", "preview")
-STEP_JA = {0: "材料を設定中", 1: "ビームを設定中", 2: "計算の分け方を設定中", 3: "シーケンスを組み立て中"}
+STEP_KEY = {0: "progress.step.0", 1: "progress.step.1", 2: "progress.step.2", 3: "progress.step.3"}
 
 
 def fmt_remaining(sec: float | None) -> str:
-    """「3 分 12 秒」「42 秒」「1 時間 3 分 12 秒」。分からなければ「—」。"""
+    """「3 分 12 秒」「42 秒」「1 時間 3 分 12 秒」（English は「3 min 12 s」）。分からなければ「—」。"""
     if sec is None or not math.isfinite(sec):
         return "—"
     s = max(0, int(math.ceil(sec)))
     h, rem = divmod(s, 3600)
     m, s = divmod(rem, 60)
     if h:
-        return f"{h} 時間 {m} 分 {s:02d} 秒"
+        return i18n.t("progress.time.h_m_s", h=h, m=m, s=f"{s:02d}")
     if m:
-        return f"{m} 分 {s:02d} 秒"
-    return f"{s} 秒"
+        return i18n.t("progress.time.m_s", m=m, s=f"{s:02d}")
+    return i18n.t("progress.time.s", s=s)
 
 
 def fmt_duration(sec: float | None) -> str:
@@ -43,13 +45,13 @@ def fmt_duration(sec: float | None) -> str:
         return "—"
     s = max(0, int(round(sec)))
     if s < 60:
-        return f"{max(1, s)} 秒"
+        return i18n.t("progress.time.s", s=max(1, s))
     if s < 600:
-        return f"{s // 60} 分 {s % 60:02d} 秒"
+        return i18n.t("progress.time.m_s", m=s // 60, s=f"{s % 60:02d}")
     if s < 3600:
-        return f"{round(s / 60)} 分"
+        return i18n.t("progress.time.m", m=round(s / 60))
     m = round(s / 60)
-    return f"{m // 60} 時間 {m % 60} 分"
+    return i18n.t("progress.time.h_m", h=m // 60, m=m % 60)
 
 
 class EtaSmoother:
@@ -86,21 +88,21 @@ def run_activity(state: str, *, phase: str = "", ladder_conc: int = 0, checking:
     """RunController の状態から一言。state は idle / estimating / running。"""
     if state == "estimating":
         if phase == "ladder" and ladder_conc > 0:
-            return f"並列数を試しています（同時 {ladder_conc} 本）"
-        return ESTIMATE_PHASE_JA.get(phase, "見積もりを準備しています")
+            return i18n.t("progress.phase.ladder_conc", conc=ladder_conc)
+        return i18n.t(ESTIMATE_PHASE_KEY.get(phase, "progress.phase.prepare"))
     if state != "running":
         return ""
     if checking:
-        return ESTIMATE_PHASE_JA["check"]
+        return i18n.t(ESTIMATE_PHASE_KEY["check"])
     jobs = jobs or []
     if not started or not jobs:
-        return "入力を確かめて、チャンクに分けています"
+        return i18n.t("progress.run.checking_input")
     if any(j.get("stage") == "writing" for j in jobs):
-        return "書き出しています（深さの分布・方法の文・引用）"
+        return i18n.t("progress.run.writing")
     if any(j.get("state") == "merging" for j in jobs):
-        return "チャンクを合算しています"
+        return i18n.t("progress.run.merging")
     done = sum(int(j.get("chunksDone", 0)) for j in jobs)
     total = sum(int(j.get("chunksTotal", 0)) for j in jobs)
     if total > 1:
-        return f"分割して実行中（チャンク {done} / {total} 完了）"
-    return "実行中"
+        return i18n.t("progress.run.chunks", done=done, total=total)
+    return i18n.t("progress.run.running")

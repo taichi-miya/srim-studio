@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIRS = ("docs", "scripts", "srim_studio", "tests", "mockups")
-TOP = ("README.md", "pyproject.toml", "NOTICE", "THIRD_PARTY_NOTICES.md")
+TOP = ("README.md", "README.en.md", "CHANGELOG.md", "pyproject.toml", "NOTICE", "THIRD_PARTY_NOTICES.md")
 EXTS = {".py", ".md", ".json", ".qml", ".js", ".toml", ".txt", ".manifest", ""}
 USER_PATH = re.compile(r"[A-Za-z]:(?:\\\\|\\|/)+Users(?:\\\\|\\|/)+([^\\/\s`\"'…]+)", re.I)
 FAKE_USERS = {"x", "taro", "太郎"}

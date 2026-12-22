@@ -353,7 +353,7 @@ Item {
         visible: root.hasWheel && !root.compact
         x: root.byType ? root.bx + root.bw + root.ddx + 14 : root.bx + root.bw * 0.80 + 10
         y: root.byType ? root.ys1 + (root.by - root.ys1) * 0.30 : 30 + (root.by - root.ddy - 30) * 0.42 - height / 2
-        text: root.byType ? "ディグレーダー：種類ごとのジョブ" : "ディグレーダー（" + root.wheel.length + " スロット）"
+        text: root.byType ? i18n.t1("calc.scene.wheel_type") : i18n.tn("calc.scene.wheel_slots", root.wheel.length, {})
         role: "caption"; muted: true
         maxWidth: root.byType ? root.sideRoom - 20 : 0
     }
@@ -387,7 +387,7 @@ Item {
 
     MixedText {   // ビームの名前（大きいときだけ）
         visible: root.stage >= 2 && !root.compact && root.beamLabel !== ""
-        text: root.beamLabel + "　入射角 " + root.fmt(root.angle) + "°" + (Math.abs(root.angle) < 0.01 ? "（真上から）" : "")
+        text: i18n.t(Math.abs(root.angle) < 0.01 ? "calc.scene.beam_angle_normal" : "calc.scene.beam_angle", { label: root.beamLabel, angle: String(root.fmt(root.angle)) })
         role: "bodyStrong"
         x: root.bx; y: 0
         color: Theme.accent
@@ -398,7 +398,7 @@ Item {
         visible: root.stage >= 2 && !root.compact && root.totalIons > 0
         x: root.bx + root.bw * 0.5 + root.trunkW / 2 - root.tanA * (root.by - (root.beamTop + root.ys0) / 2) + 10
         y: (root.beamTop + root.ys0) / 2 - height / 2
-        text: (root.byType ? "種類ごとに " : "") + root.thousands(root.totalIons) + " 個"
+        text: i18n.tn(root.byType ? "calc.scene.ions_by_type" : "calc.scene.ions", root.totalIons, { total: root.thousands(root.totalIons) })
         role: "body"; medium: true
     }
     // 分かれた束の横：1 列のイオン数（列が十分広いとき）。狭いときは束の右にまとめて 1 行
@@ -422,7 +422,7 @@ Item {
         // 束の右（全部のイオン数の下）：列が狭くて束の横に書けないとき
         x: root.bx + root.bw * 0.5 + root.trunkW / 2 - root.tanA * (root.by - (root.beamTop + root.ys0) / 2) + 10
         y: (root.beamTop + root.ys0) / 2 + 12
-        text: "→ " + Math.max(1, Math.round(root.n)) + " 列に分けて 1 列 " + root.thousands(root.ionsOf(0)) + " 個"
+        text: i18n.tn("calc.scene.lane_ions", Math.max(1, Math.round(root.n)), { ions: root.thousands(root.ionsOf(0)) })
         role: "caption"; medium: true
         maxWidth: root.width - x
     }
@@ -448,7 +448,7 @@ Item {
         visible: !root.compact && root.stage >= 2 && root.rpKnown
         x: root.bx + root.bw + root.ddx + 14
         y: root.depthY(Math.max(0, root.rp)) - root.ddy + 8
-        MixedText { text: "止まる深さ（見積もり）"; role: "caption"; color: Theme.accent }
+        MixedText { text: i18n.t1("calc.scene.stop_depth"); role: "caption"; color: Theme.accent }
         MixedText { text: "R_p " + root.rp.toFixed(2) + " ± " + root.drp.toFixed(2) + " µm"; role: "body"; medium: true; color: Theme.accent; underscores: true }
     }
     // 層の名前（大きいときだけ。右の面の外に引き出す）
@@ -479,10 +479,10 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter; y: 16
             readonly property int k: Math.max(1, Math.round(root.n))
             readonly property int nChunks: root.chunks > 0 ? root.chunks : k * root.rounds
-            text: root.undecided ? "おまかせ：見積もりで速さを測ってから、何本に分けるかを決めます（計 " + root.thousands(root.totalIons) + " 個）"
-                  : root.byType ? "種類ごとのジョブ（それぞれチャンクに分けて並列に）を、重みを付けて 1 つに合成"
-                  : nChunks + " チャンク" + (root.perChunk > 0 && nChunks > 1 ? "（1 チャンク約 " + root.thousands(root.perChunk) + " 個）" : "")
-                    + "を 1 つの結果に合算（計 " + root.thousands(root.totalIons) + " 個）"
+            text: root.undecided ? i18n.tn("calc.scene.sum_undecided", root.totalIons, { total: root.thousands(root.totalIons) })
+                  : root.byType ? i18n.t1("calc.scene.sum_by_type")
+                  : root.perChunk > 0 && nChunks > 1 ? i18n.tn("calc.scene.sum_chunks_per", nChunks, { per: root.thousands(root.perChunk), total: root.thousands(root.totalIons) })
+                  : i18n.tn("calc.scene.sum_chunks", nChunks, { total: root.thousands(root.totalIons) })
             role: "caption"
             maxWidth: root.width - root.bx
         }

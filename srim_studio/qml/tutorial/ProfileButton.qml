@@ -16,8 +16,8 @@ Item {
         for (var j = 0; j < chs.length; j++) if (chs[j].earnedAt === "") return chs[j];
         return chs.length ? chs[0] : ({});
     }
-    readonly property string label: certified ? "SRIM Studio 認定（" + p.certifiedAt + "）"
-                                    : "チュートリアル バッジ " + (p.badges || 0) + " / 4"
+    readonly property string label: certified ? i18n.t("tour.certified_at", {date: p.certifiedAt})
+                                    : i18n.t("tour.profile.badges", {n: p.badges || 0})
     signal clicked()
     width: 28; height: 28
     activeFocusOnTab: true

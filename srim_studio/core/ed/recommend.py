@@ -3,17 +3,30 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from srim_studio import i18n
+
 from srim_studio.core.ed.model import EdRecord, Source, _norm_or_none, rank_key
 from srim_studio.core.elements import parse_formula
 from srim_studio.core.grades import GRADE_RANK, RECOMMENDABLE
+from srim_studio.core.messages import coded
 from srim_studio.core.sources import trace_suffix
 
 # 合金の微量元素（本人決定 2026-12-11）：その元素の E_d の記録が無く、at% がこれ以下なら、母相（いちばん多い元素）の
 # おすすめの値を流用する。おすすめ度は C まで。主成分には使わない。0 にすると使わない（Config.ed_trace_max_at_pct）
 TRACE_MAX_AT_PCT = 1.0
 TRACE_GRADE_CAP = "C"
-TRACE_TAG = "母相の値を流用"
-TRACE_NOTE = "微量元素は母相の値を流用（本人決定 2026-12-11）"
+TRACE_TAG_KEY = "cand.trace.tag"
+TRACE_NOTE_KEY = "cand.trace.note"
+
+
+def trace_tag() -> str:
+    """派生の値の札（今の言語）。"""
+    return i18n.t(TRACE_TAG_KEY)
+
+
+def trace_note() -> str:
+    """流用のきまりの一言（今の言語）。"""
+    return i18n.t(TRACE_NOTE_KEY)
 
 
 def trace_label_suffix(host: str) -> str:
@@ -25,11 +38,11 @@ def borrow_host_record(el: str, host_rec: EdRecord, at_pct: float, threshold: fl
     """母相の記録から、微量元素 el の派生の値を作る（数値は写さず、選ぶたびに母相の記録から作る）。"""
     grade = host_rec.grade if GRADE_RANK.get(host_rec.grade, 9) >= GRADE_RANK[TRACE_GRADE_CAP] else TRACE_GRADE_CAP
     return replace(host_rec, id=f"trace.{el}.from.{host_rec.id}", element=el, recommendable=True, hidden=False,
-                   note=f"{TRACE_NOTE}。{el} は {at_pct:.3g} at%（しきい {threshold:g} at% 以下）で、"
-                        f"{el} の E_d の記録が無いため、母相 {host_rec.element} の値（{host_rec.id}）を使う",
+                   note=i18n.t("cand.trace.record_note", note=trace_note(), el=el, at=f"{at_pct:.3g}",
+                               threshold=f"{threshold:g}", host=host_rec.element, record=host_rec.id),
                    grade=grade,
-                   grade_reason_ja=f"{TRACE_NOTE}。母相 {host_rec.element} の値（おすすめ度 {host_rec.grade}）を"
-                                   f"微量の {el} に流用したもので、{el} そのものの値ではないので {TRACE_GRADE_CAP} まで",
+                   grade_reason=coded("cand.trace.grade_reason", note=coded(TRACE_NOTE_KEY), host=host_rec.element,
+                                      grade=host_rec.grade, el=el, cap=TRACE_GRADE_CAP),
                    grade_override="", grade_override_reason="", same_data_as="",
                    borrowed_from=host_rec.id, borrowed_host=host_rec.element)
 
@@ -38,27 +51,35 @@ ANIONS = frozenset("H B C N O F P S Cl Se Br I".split())
 _FAMILY_ORDER = [("F", "fluoride"), ("O", "oxide"), ("Cl", "chloride"), ("N", "nitride"), ("Br", "bromide"),
                  ("S", "sulfide"), ("I", "iodide"), ("C", "carbide"), ("Se", "selenide"),
                  ("P", "phosphide"), ("B", "boride"), ("H", "hydride")]
-_FAMILY_JA = {"fluoride": "フッ化物", "oxide": "酸化物", "chloride": "塩化物", "nitride": "窒化物",
-              "bromide": "臭化物", "sulfide": "硫化物", "iodide": "ヨウ化物", "carbide": "炭化物",
-              "selenide": "セレン化物", "phosphide": "リン化物", "boride": "ホウ化物", "hydride": "水素化物"}
+FAMILY_KEY = {name: f"cand.family.{name}" for _, name in _FAMILY_ORDER}   # 表示は family_label()
+
+
+def family_label(family: str) -> str:
+    return i18n.t(FAMILY_KEY[family]) if family in FAMILY_KEY else family
 
 
 @dataclass
 class Classification:
     kind: str  # "element" | "alloy" | "compound"
     family: str | None
-    label_ja: str
+
+    @property
+    def label(self) -> str:
+        """分類の名前（今の言語）。"""
+        if self.kind == "compound":
+            return i18n.t("cand.class.compound", family=family_label(self.family or ""))
+        return i18n.t(f"cand.class.{self.kind}")
 
 
 def classify(composition: dict[str, float]) -> Classification:
     if len(composition) == 1:
-        return Classification("element", None, "単体")
+        return Classification("element", None)
     total = sum(composition.values())
     anion = sum(v for k, v in composition.items() if k in ANIONS)
     if total <= 0 or anion / total < 0.2:
-        return Classification("alloy", None, "合金")
+        return Classification("alloy", None)
     family = next(name for sym, name in _FAMILY_ORDER if sym in composition)
-    return Classification("compound", family, f"化合物（{_FAMILY_JA[family]}）")
+    return Classification("compound", family)
 
 
 @dataclass
@@ -66,20 +87,27 @@ class Recommendation:
     element: str
     record: EdRecord | None
     tier: str  # "srim_usage" | "material" | "family" | "element" | "none"
-    reason_ja: str
+    reason: str  # 今の言語の文（表示だけ。保存しない）
     usage_id: str = ""  # tier が srim_usage のとき、値の組（SrimUsage）の id
 
 
-def _cite(r: EdRecord, sources: dict[str, Source]) -> str:
+_CITE_KINDS = ("evaluated", "experiment", "calculation", "srim_usage")
+
+
+def _cite_who(r: EdRecord, sources: dict[str, Source]) -> str:
+    """理由に書く短い出典（例「Zinkle & Kinoshita 1997」）。"""
     s = sources.get(r.source_id)
     first = s.authors.split(";")[0].split(",")[0].strip() if s else r.source_id
     if s and ";" in s.authors:
         if s.authors.count(";") == 1:
             first += " & " + s.authors.split(";")[1].split(",")[0].strip()
-    year = s.year if s else ""
-    kind = {"evaluated": "評価値", "experiment": "実験値", "calculation": "計算値",
-            "srim_usage": "SRIM 計算での使用値"}.get(r.method, r.method)
-    return f"{first} {year}, {r.locator}・{kind}"
+    return f"{first} {s.year if s else ''}"
+
+
+def _cite(r: EdRecord, sources: dict[str, Source]) -> str:
+    who, _, year = _cite_who(r, sources).rpartition(" ")
+    kind = i18n.t(f"cand.kind.{r.method}") if r.method in _CITE_KINDS else r.method
+    return i18n.t("cand.rec.cite", who=who, year=year, locator=r.locator, kind=kind)
 
 
 def _family_of(r: EdRecord) -> str | None:
@@ -122,10 +150,9 @@ def recommend(composition: dict[str, float], records: list[EdRecord], sources: d
     if u is not None:
         recs = {r.element: r for r in usage_ed_records(u) if r.grade in RECOMMENDABLE and r.element in composition}
         if recs:
-            cite = _cite(next(iter(recs.values())), sources)
             used = {el: Recommendation(el, r, "srim_usage", usage_reason(u, _cite(r, sources), composition), u.id)
                     for el, r in recs.items()}
-            note = fallback_note(u, cite.split(",")[0])
+            note = fallback_note(u, _cite_who(next(iter(recs.values())), sources))
     cls = classify(composition)
     target_norm = _norm_or_none("".join(f"{k}{v:g}" for k, v in composition.items()))
     target_elems = set(composition)
@@ -155,14 +182,14 @@ def recommend(composition: dict[str, float], records: list[EdRecord], sources: d
             if r is None:
                 continue
             if tier == "material":
-                reason = f"{r.host_formula} での値（{_cite(r, sources)}）"
+                reason = i18n.t("cand.rec.material", host=r.host_formula, cite=_cite(r, sources))
             elif tier == "family":
-                reason = f"この物質の値が無いため、ほかの{_FAMILY_JA[cls.family]}での値"
+                reason = i18n.t("cand.rec.family", family=family_label(cls.family))
             else:
-                reason = f"元素の値（{_cite(r, sources)}）"
+                reason = i18n.t("cand.rec.element", cite=_cite(r, sources))
             rec = mk(r, tier, reason + note)
             break
-        out.append(rec or mk(None, "none", "登録された値がありません。手で入力してください" + note))
+        out.append(rec or mk(None, "none", i18n.t("cand.rec.none") + note))
     if cls.kind == "alloy":
         _borrow_for_trace(composition, out, sources, TRACE_MAX_AT_PCT if trace_max_at_pct is None else trace_max_at_pct)
     return out
@@ -187,6 +214,6 @@ def _borrow_for_trace(composition: dict[str, float], out: list[Recommendation], 
         if r.record is not None or r.element == host or at > threshold:
             continue
         d = borrow_host_record(r.element, host_rec.record, at, threshold)
-        why = (f"{TRACE_NOTE}：{r.element} は微量（{at:.3g} at%）で E_d の記録が無いため、"
-               f"母相 {host} の値（{_cite(host_rec.record, sources)}）を使う")
+        why = i18n.t("cand.trace.reason", note=trace_note(), el=r.element, at=f"{at:.3g}", host=host,
+                     cite=_cite(host_rec.record, sources))
         out[i] = Recommendation(r.element, d, "trace_host", why, host_rec.usage_id)

@@ -57,13 +57,13 @@ Column {
     UiText {
         width: parent.width; wrapMode: Text.Wrap
         role: "caption"; muted: true
-        text: "相（元素か化合物の化学式）ごとにvol% を入れます。密度は純物質の値で、文献のおすすめを入れます（無ければ入力してください）。"
+        text: i18n.t1("material.volume.intro")
     }
     Row {           // 見出し
         spacing: Theme.space2
-        UiText { width: root.colF; text: "相（化学式）"; role: "caption"; muted: true }
+        UiText { width: root.colF; text: i18n.t1("material.volume.col_formula"); role: "caption"; muted: true }
         UiText { width: root.colV; text: "vol%"; role: "caption"; muted: true }
-        UiText { width: root.colD; text: "密度（純物質）"; role: "caption"; muted: true }
+        UiText { width: root.colD; text: i18n.t1("material.volume.col_density"); role: "caption"; muted: true }
     }
     Repeater {
         model: root.rows.length
@@ -79,7 +79,7 @@ Column {
                     objectName: "material.volume.row." + vr.index + ".formula"
                     width: root.colF
                     value: vr.r.formula || ""
-                    placeholder: "例 Al2O3"
+                    placeholder: i18n.t1("material.example_formula")
                     onEdited: (t) => root.setFormula(vr.index, t)
                 }
                 NumberField {
@@ -110,9 +110,9 @@ Column {
                 role: "caption"
                 color: vr.r.error || !(Number(vr.r.density) > 0) && (vr.r.formula || "") !== "" ? Theme.danger : Theme.textMuted
                 text: vr.r.error ? vr.r.error
-                    : (vr.r.formula || "") === "" ? "化学式を入れると、文献の密度を探します"
-                    : !(Number(vr.r.density) > 0) ? vr.r.formula + " の密度は文献に登録されていません。純物質の密度を入れてください（g/cm³。入れた値は次から使います）"
-                    : "密度の出典：" + (vr.r.phase ? vr.r.phase + "・" : "") + (backend.sourceDisplay(vr.r.source || "") || "出典なし")
+                    : (vr.r.formula || "") === "" ? i18n.t1("material.volume.source_empty")
+                    : !(Number(vr.r.density) > 0) ? i18n.t("material.volume.source_missing", {formula: vr.r.formula})
+                    : i18n.t("material.volume.source_line", {source: (vr.r.phase ? vr.r.phase + i18n.t1("material.sep") : "") + (backend.sourceDisplay(vr.r.source || "") || i18n.t1("material.no_source"))})
             }
         }
     }
@@ -122,13 +122,13 @@ Column {
         AppButton {
             objectName: "material.volume.add"
             compact: true; kind: "quiet"; icon: "plus"
-            text: "相を足す"
+            text: i18n.t1("material.volume.add")
             onClicked: root.addRow()
         }
         AppButton {
             objectName: "material.volume.apply"
             compact: true; kind: "secondary"
-            text: "vol% で組成にする"
+            text: i18n.t1("material.volume.apply")
             enabled: root.rows.length > 0 && !root.missing
             onClicked: root.apply()
         }
@@ -139,7 +139,7 @@ Column {
             verticalAlignment: Text.AlignVCenter
             role: "caption"
             color: Math.abs(root.total - 100) > 0.01 ? Theme.danger : Theme.textMuted
-            text: "合計 " + root.fmt(root.total) + " %" + (Math.abs(root.total - 100) > 0.01 ? "（比として読みます）" : "")
+            text: i18n.t(Math.abs(root.total - 100) > 0.01 ? "material.volume.total_warn" : "material.volume.total", {total: root.fmt(root.total)})
         }
     }
     UiText {
@@ -153,7 +153,6 @@ Column {
         objectName: "material.volume.explain"
         width: parent.width; wrapMode: Text.Wrap
         role: "caption"; muted: true
-        text: "換算：相 j のvol% φ、密度 ρ、式量 M から、式単位の数 ∝ φ·ρ / M。これに化学式の原子の数を掛けて元素ごとに足し、"
-              + "原子比にして保存します（下の表の at%）。層の密度は気孔のない混合則 ρ = Σ φ·ρ にします。測った密度があれば、あとで密度の欄を直してください。"
+        text: i18n.t1("material.volume.explain")
     }
 }

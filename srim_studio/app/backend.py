@@ -18,38 +18,41 @@ from PySide6.QtGui import QGuiApplication
 
 from srim_studio import i18n
 from srim_studio.core.analysis import atomic_density
-from srim_studio.core.cautions import FC_MODE_JA, ed_spread_ja
+from srim_studio.core.cautions import ed_spread, fc_mode_text
 from srim_studio.core.batch import _formula_from_stoich, save_batch, spec_from_trim_in, validate_batch
 from srim_studio.core.config import (Config, config_dir, default_srim_dir, load_config, resolve_srim_dir,
                                      save_config, validate_work_dir)
 from srim_studio.core.ed import classify, load_db, recommend, search
 from srim_studio.core.ed.citations import refresh_all
-from srim_studio.core.beamtext import EXAMPLES as BEAM_LINE_EXAMPLES, BeamLineError, parse_beam_line
+from srim_studio.core.ed.model import _norm_or_none
+from srim_studio.core.beamtext import BeamLineError, parse_beam_line
 from srim_studio.core.elements import SYMBOLS, FormulaError, load_atomdata, parse_formula
 from srim_studio.core.experiment import parse_quantity
 from srim_studio.core.flow import sci_parts
+from srim_studio.core.locator_alias import modern_label, same_cited
 from srim_studio.core.materials import DEFAULT_LATTICE, DEFAULT_SURFACE, Material, _source_label, material_from_formula
-from srim_studio.core.params.model import load_params
-from srim_studio.core.grades import GRADE_CRITERIA_JA, GRADE_JA, RECOMMENDABLE, grade_badge_ja
-from srim_studio.core.candinfo import (ed_info, ed_tags, param_info, param_tags, srim_default_binding_info, srim_default_param_info,
-                                       usage_ref_info, usage_ref_tags)
+from srim_studio.core.params.model import conditions_label, load_params, phase_label
+from srim_studio.core.grades import RECOMMENDABLE, criteria as grade_criteria, grade_badge, label as grade_label, reason_text
+from srim_studio.core.candinfo import (ed_info, ed_tags, info_rows, memo_row, param_info, param_tags, srim_default_binding_info,
+                                       srim_default_param_info, usage_ref_info, usage_ref_tags)
 from srim_studio.core.citeformat import doi_url, format_citation
 from srim_studio.core.ed.srim_usage import (energy_text as usage_energy_text, first_eligible, load_srim_usage, match_usage,
-                                            paper_values_body, paper_values_text, tier_eligible, usage_ed_records)
-from srim_studio.core.params.recommend import METHOD_JA, candidates as param_candidates, cite_param, recommend_param
+                                            paper_values_body, paper_values_text, status_text, tier_eligible,
+                                            usage_ed_records)
+from srim_studio.core.params.recommend import candidates as param_candidates, cite_param, method_label, recommend_param
 from srim_studio.core import nodraw
-from srim_studio.core.messages import render
+from srim_studio.core.messages import coded, render
 from srim_studio.core.platform import check_srim_dir, logical_cores, physical_cores
 from srim_studio.core.scheduler import Runner, _valid_speed
-from srim_studio.core.sources import MANUAL_SOURCE, canonical, is_manual, same_source
+from srim_studio.core.sources import MANUAL_SOURCE, canonical, is_manual
 from srim_studio.core.srimimport import SrimImportError, find_candidates, import_srim, import_target
-from srim_studio.core.workspace import (KINDS, STATE_LABEL_JA, BeamObj, CalcObj, LayerSpec, MaterialObj, Workspace, _now_iso,
+from srim_studio.core.workspace import (KINDS, BeamObj, CalcObj, LayerSpec, MaterialObj, Workspace, _now_iso,
                                         _parse_dt, calc_title,
                                         date_fields, delete_beam, delete_material, duplicate_calc,
                                         duplicate_from_result, energy_text, matches, new_id, scan_results,
                                         sort_rows, state_code, to_jobspec, unique_job_names)
 
-from .analysis_ctl import CALC_LABELS, CompareModel, ProfileCache, ResultAnalysis, register_commands as register_analysis_commands
+from .analysis_ctl import CompareModel, ProfileCache, ResultAnalysis, register_commands as register_analysis_commands
 from .asyncrun import AsyncRunner
 from .commands import Command, CommandRegistry
 from .library_ctl import MaterialLibrary
@@ -58,27 +61,35 @@ from .composition import (atomic_percent, atomic_to_phases, formula_mass, from_a
 from .models import ObjectListModel
 from .qmlcheck import QML_DIR
 from .degrader_ctl import DegraderController
-from .runctl import RunController
+from .runctl import RunController, mode_label
 from .seqctl import SequenceController
-from .sourcetext import MANUAL_JA, source_display
+from .sourcetext import manual_label, source_display
 from .undo import SnapshotCommand, UndoStack
 
-DEFAULT_NAME = "新しい材料"
-NOTICE_ACTIONS = {"undo": "元に戻す", "open_result": "結果を見る", "open_folder": "フォルダを開く"}   # 通知のボタン：コード→表示
-KIND_LABELS = {"material": "材料", "beam": "ビーム", "calc": "計算", "result": "結果"}
+NOTICE_ACTIONS = {"undo": "shell.notice_action.undo", "open_result": "shell.notice_action.open_result",
+                  "open_folder": "shell.notice_action.open_folder",
+                  "practice_reset": "tour.menu.reset_practice"}   # 通知のボタン：コード→辞書のキー（表示する時に t()）
+KIND_LABEL_KEYS = {"material": "calc.kind.material", "beam": "calc.kind.beam", "calc": "calc.kind.calc", "result": "calc.kind.result"}   # 種類 → 辞書のキー
 PEEK_FIELDS = ("density", "e_d", "lattice", "surface", "mass")   # 押すとインスペクターに文献の候補が出る欄
-FIELD_LABELS = {"density": "密度", "width": "厚さ", "formula": "組成", "e_d": "E_d", "lattice": "lattice",
-                "surface": "surface", "stoich": "原子比"}
-MODE_LABELS = {1: "K-P quick", 2: "Full cascade", 3: "表面スパッタリング", 4: "TRIM.DAT の入射（K-P）",
-               5: "TRIM.DAT の入射（Full）", 6: "反跳原子から（K-P）", 7: "反跳原子から（Full）"}
+FIELD_LABEL_KEYS = {"density": "material.field.label.density", "width": "material.field.label.width",
+                    "formula": "material.field.label.formula", "stoich": "material.field.label.stoich"}   # コード → 辞書のキー
+FIELD_LABELS = {"e_d": "E_d", "lattice": "lattice", "surface": "surface"}   # SRIM の項目名（訳さない）
 EDITABLE_STATES = ("draft", "failed", "cancelled")
 FLOW_IONS_DEFAULT = 30000      # ビームの画面のイオン数の既定（CalcObj の既定と同じ）
 FLOW_IONS_MAX = 99_999_999     # 同じく上限（画面の int（32 bit）に収まる。保存した値がこれを超えていたら既定に戻す）
 MAX_SUB_ELEMENTS = 4
-NO_ATOMDATA = "SRIM の場所を設定すると、化学式から元素を展開できます"
 MANUAL = MANUAL_SOURCE   # 手入力の出典の印（保存の形。画面は sourcetext.source_display を通す）
 UNIT_DISPLAY = {"g/cm3": "g/cm³"}
-ORIENTATION_JA = {"resolved": "方位別", "averaged": "方位平均", "minimum": "最小値", "unknown": "方位 不明"}
+ORIENTATION_KEYS = {"resolved": "material.orientation.resolved", "averaged": "material.orientation.averaged",
+                    "minimum": "material.orientation.minimum", "unknown": "material.orientation.unknown"}   # コード → 辞書のキー
+
+
+def no_atomdata() -> str:
+    return coded("material.err.no_atomdata")
+
+
+def _orientation(code: str) -> str:
+    return i18n.t(ORIENTATION_KEYS[code]) if code in ORIENTATION_KEYS else ""
 
 
 def _cite_line(citation: str, src) -> str:
@@ -90,10 +101,10 @@ def _cite_line(citation: str, src) -> str:
     if src.citations_date:
         try:
             dt = datetime.fromisoformat(src.citations_date)
-            d = f"（{dt.month}/{dt.day} 取得）"
+            d = i18n.t("material.cite.date", month=i18n.t(f"material.cite.month_{dt.month}"), day=dt.day)
         except ValueError:
             d = ""
-    return f"{citation}　引用 {n}{d}"
+    return i18n.t("material.cite.line", citation=citation, n=n, date=d)
 SORTS = {"material": "recent", "beam": "energy", "calc": "new", "result": "new"}
 def _spawn_restart(args: list[str]) -> bool:
     """同じ Python で画面を起こし直す（テストでは差し替える）。"""
@@ -107,8 +118,9 @@ THEMES = ("system", "light", "dark")
 
 
 def _load_palettes() -> list:
-    """配色の一覧（遊び要素）。標準の「チェレンコフ光の青」と、scripts/gen_palettes.py が書いた palettes.js の list。"""
-    std = [{"id": "cherenkov", "name": "チェレンコフ光の青（標準）", "source": "SRIM Studio", "colors": ["#E6E8EB", "#15171A", "#2860EA"]}]
+    """配色の id と色（遊び要素）。標準の「チェレンコフ光の青」と、scripts/gen_palettes.py が書いた palettes.js の list。
+    名前と出どころは辞書（palette_list）。"""
+    std = [{"id": "cherenkov", "colors": ["#E6E8EB", "#15171A", "#2860EA"]}]
     try:
         s = (Path(__file__).resolve().parents[1] / "qml" / "Theme" / "palettes.js").read_text(encoding="utf-8")
         return std + json.loads(re.search(r"var list = (\[.*?\]);", s, re.S).group(1))
@@ -118,6 +130,19 @@ def _load_palettes() -> list:
 
 PALETTES = _load_palettes()
 PALETTE_IDS = tuple(p["id"] for p in PALETTES)
+
+
+def palette_name(pid: str) -> str:
+    return i18n.t("commands.view.palette_default") if pid == "cherenkov" else i18n.t(f"palette.{pid}.name")
+
+
+def palette_source(pid: str) -> str:
+    return "SRIM Studio" if pid == "cherenkov" else i18n.t(f"palette.{pid}.source")
+
+
+def palette_list() -> list:
+    """配色の一覧（今の言語の名前と出どころ）。"""
+    return [{**p, "name": palette_name(p["id"]), "source": palette_source(p["id"])} for p in PALETTES]
 POLICIES = ("element_only", "auto")
 
 
@@ -169,8 +194,8 @@ def _dialog_confirm(title: str, text: str) -> bool:
 
 def _grade_fields(r) -> dict:
     """候補の行のおすすめ度（R36）。バッジの文字・理由（ホバー）・読み上げの文。"""
-    return {"grade": r.grade, "gradeReason": r.grade_reason_ja, "gradeName": GRADE_JA.get(r.grade, ""),
-            "gradeAccessible": grade_badge_ja(r.grade, r.grade_reason_ja), "verification": r.verification}
+    return {"grade": r.grade, "gradeReason": reason_text(r.grade_reason), "gradeName": grade_label(r.grade),
+            "gradeAccessible": grade_badge(r.grade, r.grade_reason), "verification": r.verification}
 
 class _Reject(Exception):
     """入力の検査に落ちた（メッセージは日本語）。"""
@@ -196,12 +221,13 @@ def _int(v, msg: str) -> int:
     return int(x)
 
 
-def _text(v, label: str, *, allow_blank: bool = False) -> str:
+def _named_text(v, empty_key: str, quote_key: str, **kw) -> str:
+    """名前の欄の値（空と二重引用符は受けない）。メッセージは辞書のキーで渡す（{name} に入れた値が入る）。"""
     s = str(v if v is not None else "").strip()
-    if not s and not allow_blank:
-        raise _Reject(f"{label}が空です。")
+    if not s:
+        raise _Reject(i18n.t(empty_key, **kw))
     if '"' in s:
-        raise _Reject(f"{label}「{s}」に二重引用符（\"）は使えません。")
+        raise _Reject(i18n.t(quote_key, name=s, **kw))
     return s
 
 
@@ -351,7 +377,7 @@ class Backend(QObject):
     calcs = Property(QObject, lambda s: s._models["calc"], constant=True)
     run = Property(QObject, lambda s: s._run, constant=True)
     seq = Property(QObject, lambda s: s._seq, constant=True)
-    fcModeCaution = Property(str, lambda s: FC_MODE_JA, constant=True)   # Full cascade を選んだときの出典つきの注意
+    fcModeCaution = Property(str, lambda s: fc_mode_text(), constant=True)   # Full cascade を選んだときの出典つきの注意
     analysis = Property(QObject, lambda s: s._analysis, constant=True)
     compare = Property(QObject, lambda s: s._compare, constant=True)
     degraders = Property(QObject, lambda s: s._degraders, constant=True)   # ディグレーダー（R34）。docs/design/degrader.md
@@ -580,7 +606,7 @@ class Backend(QObject):
 
     def _get_latest_result(self) -> dict:
         rid = self._latest_result_id()
-        return {"id": rid, "title": self._results[rid].title, "subtitle": f"{self._results[rid].n_ions:,} イオン"} if rid \
+        return {"id": rid, "title": self._results[rid].title, "subtitle": i18n.tn("analysis.latest_sub", self._results[rid].n_ions, count=f"{self._results[rid].n_ions:,}")} if rid \
             else {"id": "", "title": "", "subtitle": ""}
 
     latestResult = Property("QVariant", _get_latest_result, notify=resultsInfoChanged)
@@ -664,12 +690,13 @@ class Backend(QObject):
     def nextPalette(self) -> None:
         i = PALETTE_IDS.index(self._get_palette())
         self.setPalette(PALETTE_IDS[(i + 1) % len(PALETTE_IDS)])
-        self._notify("配色：" + PALETTES[(i + 1) % len(PALETTES)]["name"], "info")
+        p = PALETTES[(i + 1) % len(PALETTES)]
+        self._notify(i18n.t("commands.view.palette", name=palette_name(p["id"])), "info")
 
     palette = Property(str, _get_palette, notify=paletteChanged)
-    palettes = Property("QVariantList", lambda s: [dict(p) for p in PALETTES], constant=True)
+    palettes = Property("QVariantList", lambda s: palette_list(), constant=True)
     # i の札の「おすすめ度の基準」（S〜F の意味と基準）
-    gradeCriteria = Property("QVariantList", lambda s: [{"grade": g, "name": GRADE_JA[g], "text": t} for g, t in GRADE_CRITERIA_JA],
+    gradeCriteria = Property("QVariantList", lambda s: [{"grade": g, "name": grade_label(g), "text": t} for g, t in grade_criteria()],
                              constant=True)
 
     def _get_workers(self) -> int:
@@ -697,7 +724,7 @@ class Backend(QObject):
         out["motion"] = {"value": c.motion, "problems": []}
         pw = getattr(c, "power_warn_W_cm2", None)
         out["power_warn"] = {"value": "" if pw is None else f"{pw:g}", "problems": []}
-        out["language"] = {"value": c.language or i18n.current(), "problems": []}
+        out["language"] = {"value": i18n.usable(c.language) or i18n.current(), "problems": []}
         return out
 
     settings = Property("QVariant", lambda s: s._settings(), notify=settingsChanged)
@@ -710,11 +737,10 @@ class Backend(QObject):
         st, v = self._no_draw_state()
         text = {
             "off": "",
-            "unavailable": "この PC では使えません（SRIM か 32 ビットの win32u.dll が見つかりません）。通常の速さで計算します",
-            "unchecked": "まだ確かめていません。最初の見積もり・実行の前に、結果が同じになることを約 10 秒で確かめます",
-            "ok": "この PC で、止めても結果がバイト単位で同じことを確かめました" +
-                  (f"（{v.get('checked_at', '')[:10]}）" if v else ""),
-            "failed": "確認で問題があったため使っていません" + (f"（{v.get('reason')}）" if v and v.get("reason") else ""),
+            "unavailable": i18n.t("settings.no_draw.unavailable"),
+            "unchecked": i18n.t("settings.no_draw.unchecked"),
+            "ok": i18n.t("settings.no_draw.ok_date", date=v.get('checked_at', '')[:10]) if v else i18n.t("settings.no_draw.ok"),
+            "failed": i18n.t("settings.no_draw.failed_reason", reason=v.get('reason')) if v and v.get("reason") else i18n.t("settings.no_draw.failed"),
         }[st]
         return {"state": st, "text": text}
 
@@ -726,7 +752,7 @@ class Backend(QObject):
         if action and action not in NOTICE_ACTIONS:
             raise ValueError(f"unknown notice action: {action!r}")
         self._notice = {"text": text, "tone": tone, "action": action,
-                        "actionLabel": NOTICE_ACTIONS.get(action, ""), "anchor": anchor}
+                        "actionLabel": i18n.t(NOTICE_ACTIONS[action]) if action else "", "anchor": anchor}
         self.noticeChanged.emit()
 
     @Slot()
@@ -741,12 +767,17 @@ class Backend(QObject):
         elif a == "open_folder":
             folder = n.get("anchor", "")
             if not folder or not os.path.isdir(folder):
-                self._notify("フォルダが見つかりません（移動か削除されたかもしれません）", "danger")
+                self._notify(i18n.t("backend.folder.moved"), "danger")
                 return
             try:
                 _open_path(folder)
             except OSError as e:
-                self._notify(f"フォルダを開けませんでした（{e.strerror or e}）", "danger")
+                self._notify(i18n.t("backend.folder.open_failed", reason=e.strerror or e), "danger")
+        elif a == "practice_reset":
+            if (reason := self.busy_reason()):        # resetPractice は走っている計算を止めるので、計算中は断る
+                self._notify(reason, "info")
+            elif (reason := self._tour.resetPractice()):
+                self._notify(reason, "danger")
 
     def _notify_ok(self, text: str, tone: str = "info", action: str = "", anchor: str = "") -> None:
         """成功の知らせ。直前の保存が失敗していたら、その危険の知らせを残す。"""
@@ -759,8 +790,7 @@ class Backend(QObject):
             return True
         except OSError as e:
             self._save_failed = True
-            self._notify(f"保存できませんでした（{e.strerror or e.__class__.__name__}）。"
-                         "ディスクの空きと書き込み権限を確かめてください。", "danger")
+            self._notify(i18n.t("backend.save.failed", reason=e.strerror or e.__class__.__name__), "danger")
             return False
 
     def _cmd_language(self) -> str:
@@ -773,7 +803,7 @@ class Backend(QObject):
             # 練習中は出力先を練習用に向けているので、保存するのは本人の出力先（練習の場所を設定に残さない）
             save_config(self._cfg if self._practice is None else replace(self._cfg, out_dir=self._practice["out_dir"]))
         except OSError as e:
-            self._notify(f"設定を保存できませんでした（{e.strerror or e.__class__.__name__}）", "danger")
+            self._notify(i18n.t("backend.config.save_failed", reason=e.strerror or e.__class__.__name__), "danger")
 
     # ---- チュートリアルの練習用の作業（docs/design/tutorial.md §3.5） ----
 
@@ -782,7 +812,7 @@ class Backend(QObject):
 
     def busy_reason(self) -> str:
         if self._run.state != "idle" or self._degraders.busy() or self._seq._queue is not None:
-            return "いまの計算が終わってから始められます。終わったら、もう一度始めてください"
+            return i18n.t("backend.practice.busy")
         return ""
 
     def enter_practice(self, ws, out_dir: str) -> str:
@@ -792,7 +822,7 @@ class Backend(QObject):
         if (reason := self.busy_reason()):
             return reason
         if not self._save():
-            return "いまの作業を保存できませんでした"
+            return i18n.t("settings.restart.save_failed")
         self._practice = {"ws": self.ws, "out_dir": self._cfg.out_dir, "results": self._results,
                           "problems": self._result_problems, "profiles": self._profiles, "undo": self._undo,
                           "sel": self._sel, "anchor": self._anchor, "kind": self._kind, "search": self._search,
@@ -868,7 +898,7 @@ class Backend(QObject):
     def _refresh_srim(self) -> None:
         p = resolve_srim_dir(self._cfg)
         if p is None:
-            ok, text = False, "SRIM の場所が設定されていません"
+            ok, text = False, coded("calc.err.srim_not_set")
         else:
             problems = check_srim_dir(p)
             ok, text = (not problems), (f"SRIM-2013: {p}" if not problems else problems[0])
@@ -920,7 +950,7 @@ class Backend(QObject):
             return "not_estimated"
 
     def _state_label(self, c: CalcObj) -> str:
-        return STATE_LABEL_JA[self._state_code(c)]
+        return i18n.t(f"calc.state.{self._state_code(c)}")
 
     @staticmethod
     def _elements(m: Material) -> list[str]:
@@ -936,23 +966,24 @@ class Backend(QObject):
                 els = list(dict.fromkeys(s for ly in m.layers for s in self._elements(ly.material)))
                 dens = m.layers[0].material.density if m.layers else 0
                 total = sum(ly.width_um for ly in m.layers)
-                shown = ', '.join(els[:MAX_SUB_ELEMENTS]) + (f" 他 {len(els) - MAX_SUB_ELEMENTS}" if len(els) > MAX_SUB_ELEMENTS else "")
-                sub = f"{shown}  ·  {dens:g} g/cm³" if els else "元素が未設定"
+                shown = ', '.join(els[:MAX_SUB_ELEMENTS])
+                if len(els) > MAX_SUB_ELEMENTS:
+                    shown = i18n.t("shell.row.elements_more", shown=shown, n=len(els) - MAX_SUB_ELEMENTS)
+                sub = f"{shown}  ·  {dens:g} g/cm³" if els else i18n.t("shell.row.no_elements")
                 is_formula = any(ly.material.formula == m.name for ly in m.layers)   # 「F82H」のような鋼種名は化学式ではない
                 rows.append({"id": m.id, "kind": kind, "title": m.name, "name": m.name, "used_at": m.used_at,
                              "subtitle": sub, "trailing": f"{total:g}", "trailingUnit": "µm", "titleIsFormula": is_formula,
                              "pickable": pickable, "thumb": {"layers": stack_layers(m)},
-                             "detail": (f"{len(m.layers)} 層　{total:g} µm" if len(m.layers) > 1 else f"{dens:g} g/cm³"),
+                             "detail": (i18n.tn("shell.row.layers_thick", len(m.layers), total=f"{total:g}") if len(m.layers) > 1 else f"{dens:g} g/cm³"),
                              "_fields": [m.name, *[ly.material.formula for ly in m.layers], *els]})
         elif kind == "beam":
             for b in ws.beams.values():
                 title = f"{energy_text(b.energy_keV)} {b.ion}"
-                mass = f"{b.mass:g} amu" if b.mass is not None else "質量は既定"
+                mass = f"{b.mass:g} amu" if b.mass is not None else i18n.t("shell.row.default_mass")
                 rows.append({"id": b.id, "kind": kind, "title": title, "name": title, "used_at": b.used_at,
-                             "energy_keV": b.energy_keV, "subtitle": f"入射角 {b.angle_deg:g}°  ·  {mass}",
-                             "detail": f"入射角 {b.angle_deg:g}°" + (
-                                 f"・ディグレーダー {self.ws.degraders[b.degrader_id].name}"
-                                 if b.degrader_id in self.ws.degraders else ""),
+                             "energy_keV": b.energy_keV, "subtitle": i18n.t("shell.row.beam_sub", angle=f"{b.angle_deg:g}", mass=mass),
+                             "detail": (i18n.t("shell.row.angle_degrader", angle=f"{b.angle_deg:g}", name=self.ws.degraders[b.degrader_id].name)
+                                        if b.degrader_id in self.ws.degraders else i18n.t("shell.row.angle", angle=f"{b.angle_deg:g}")),
                              "thumb": {"stop": max(0.15, min(0.9, 0.25 + 0.12 * math.log10(max(1.0, b.energy_keV) / 100)))},
                              "_fields": [title, b.ion, energy_text(b.energy_keV)]})
         elif kind == "calc":
@@ -961,18 +992,18 @@ class Backend(QObject):
                 if seq is not None and c.id not in seq:   # 部品棚はいまのタブのバッチだけ
                     continue
                 m, b = ws.materials.get(c.material_id), ws.beams.get(c.beam_id)
-                title = calc_title(m, b) if m and b else "（材料かビームが見つかりません）"
+                title = calc_title(m, b) if m and b else i18n.t("shell.row.calc_missing")
                 code = self._state_code(c)
-                state = STATE_LABEL_JA[code]
+                state = i18n.t(f"calc.state.{code}")
                 dt = c.created_at
-                mode = MODE_LABELS.get(c.calc, f"計算モード {c.calc}")
+                mode = mode_label(c.calc)
                 fields = [title, state, *(date_fields(datetime.fromisoformat(dt)) if dt else [])]
                 rows.append({"id": c.id, "kind": kind, "title": title, "name": title, "created_at": dt,
-                             "state": state, "stateCode": code, "material": m.name if m else "", "subtitle": f"{c.n_ions:,} イオン  ·  {mode}",
+                             "state": state, "stateCode": code, "material": m.name if m else "", "subtitle": i18n.tn("shell.row.ions_mode", c.n_ions, count=f"{c.n_ions:,}", mode=mode),
                              "trailing": state, "subtrailing": render(c.error), "subtrailingAccent": c.state == "failed",
                              "thumb": {"layers": stack_layers(m) if m else [], "lanes": (cc := self._conc_shown(c))[0]},
-                             "detail": ("未配置　" if seq is not None and c.id in seq.unplaced else "")
-                                       + f"{c.n_ions:,} 個　{cc[1]}",
+                             "detail": i18n.tn("shell.row.unplaced_ions_conc" if seq is not None and c.id in seq.unplaced else "shell.row.ions_conc",
+                                                 c.n_ions, count=f"{c.n_ions:,}", conc=cc[1]),
                              "_fields": fields})
         else:
             hidden = set(ws.hidden_results)
@@ -982,9 +1013,10 @@ class Backend(QObject):
                 mant, exp = sci_parts(r.summary.get("total_vac_per_ion"))
                 mats = "/".join(ly.name for ly in r.inp.layers)
                 rows.append({"id": r.id, "kind": kind, "title": r.title, "name": r.title, "created_at": r.created_at,
-                             "material": mats, "subtitle": f"{r.n_ions:,} イオン  ·  {MODE_LABELS.get(r.inp.calc, f'計算モード {r.inp.calc}')}",
+                             "material": mats, "subtitle": i18n.tn("shell.row.ions_mode", r.n_ions, count=f"{r.n_ions:,}",
+                                                    mode=mode_label(r.inp.calc)),
                              "trailing": mant,
-                             "trailingUnit": exp, "subtrailing": f"ピーク {r.summary.get('peak_damage_um', 0):.2f} µm",
+                             "trailingUnit": exp, "subtrailing": i18n.t("shell.row.peak", value=f"{r.summary.get('peak_damage_um', 0):.2f}"),
                              "_fields": [r.title, mats, r.inp.beam.symbol, *date_fields(datetime.fromisoformat(r.created_at))]})
         q = self._search[kind]
         if q.strip():
@@ -1154,16 +1186,16 @@ class Backend(QObject):
 
     def _label_tier(self, tier: str) -> str:
         if tier == "element":
-            return "元素の値"
+            return i18n.t("material.tier.element")
         if tier == "family":
-            return "似た物質の値（元素の値なし）" if self._cfg.ed_policy == "element_only" else "似た物質の値"
+            return i18n.t("material.tier.family_none") if self._cfg.ed_policy == "element_only" else i18n.t("material.tier.family")
         if tier == "material":
-            return "この物質の値"
+            return i18n.t("material.tier.material")
         if tier == "srim_usage":
-            return "同じ組成で SRIM を使った論文の値"
+            return i18n.t("material.tier.srim_usage")
         if tier == "trace_host":
-            return "母相の値を流用（微量元素）"
-        return "値なし"
+            return i18n.t("material.tier.trace_host")
+        return i18n.t("material.tier.none")
 
     def _recs(self, m: Material) -> dict:
         comp = {a.symbol: a.stoich for a in m.atoms}
@@ -1184,22 +1216,22 @@ class Backend(QObject):
             if is_rec:
                 label = self._label_tier(rec.tier)
             elif not has:
-                label = "値なし"
+                label = i18n.t("material.tier.none")
             else:
-                label = MANUAL_JA if a.ed_source and is_manual(a.ed_source) else "選んだ値"
+                label = manual_label() if a.ed_source and is_manual(a.ed_source) else i18n.t("material.tier.chosen")
             atoms.append({"symbol": a.symbol, "stoich": a.stoich, "e_d": a.e_d, "lattice": a.lattice,
                           "surface": a.surface, "source": source_display(a.ed_source), "tierLabel": label,
-                          "latticeSource": a.lattice_source or "", "surfaceSource": a.surface_source or "",
+                          "latticeSource": source_display(a.lattice_source), "surfaceSource": source_display(a.surface_source),
                           "latticeDefault": self._binding_default_info(a, "lattice"),
                           "surfaceDefault": self._binding_default_info(a, "surface"),
-                          "reason": rec.reason_ja if rec else "", "recommended": bool(is_rec)})
+                          "reason": rec.reason if rec else "", "recommended": bool(is_rec)})
         for a, w, x in zip(atoms, weight_percent([a.stoich for a in m.atoms], [a.mass for a in m.atoms]),
                            atomic_percent([a.stoich for a in m.atoms])):
             a["wt"], a["atpct"] = w, x
         comp = {a.symbol: a.stoich for a in m.atoms}
         mant, exp = sci_parts(atomic_density(m.density, m.atoms)) if m.atoms else ("—", "")
         return {"formula": m.formula, "name": m.name, "density": m.density, "widthUm": ly.width_um,
-                "densitySource": source_display(m.density_source), "classLabel": classify(comp).label_ja if comp else "",
+                "densitySource": source_display(m.density_source), "classLabel": classify(comp).label if comp else "",
                 "nAtoms": {"m": mant, "e": exp}, "error": self._layer_errors.get((mid, i), ""), "atoms": atoms}
 
     def _srim_default_binding(self, symbol: str, attr: str):
@@ -1219,7 +1251,7 @@ class Backend(QObject):
         （引用リスト・方法の文はいままでどおり）。手で入れた値でも、既定と同じ値なら既定値と書く。"""
         value, rec, label = self._srim_default_binding(a.symbol, attr)
         src = (getattr(a, attr + "_source") or "").strip()
-        if abs(float(getattr(a, attr)) - float(value)) > 1e-9 or src not in ("", label):
+        if abs(float(getattr(a, attr)) - float(value)) > 1e-9 or (src and not same_cited(src, label)):
             return {}
         psrc = self._param_db()[1]
         return srim_default_binding_info(attr, a.symbol, float(value), rec.locator if rec else "",
@@ -1231,7 +1263,7 @@ class Backend(QObject):
 
     def _calc_title(self, c: CalcObj) -> str:
         m, b = self.ws.materials.get(c.material_id), self.ws.beams.get(c.beam_id)
-        return calc_title(m, b) if m and b else "（材料かビームが見つかりません）"
+        return calc_title(m, b) if m and b else i18n.t("shell.row.calc_missing")
 
     def _material_inspector(self, ids: list[str]) -> dict:
         ms = [self.ws.materials[i] for i in ids]
@@ -1243,7 +1275,7 @@ class Backend(QObject):
         m = ms[0]
         layers = [self._layer_info(m.id, i, ly) for i, ly in enumerate(m.layers)]
         first = next((ly for ly in layers if ly["atoms"]), None)
-        cls = layers[0]["classLabel"] if len(layers) == 1 else ("多層" if first else "")
+        cls = layers[0]["classLabel"] if len(layers) == 1 else (i18n.t("material.class_multi") if first else "")
         info = {"kind": "material", "id": m.id, "ids": [m.id], "name": m.name, "note": m.note, "classLabel": cls,
                 "totalUm": sum(ly.width_um for ly in m.layers),
                 "nAtoms": first["nAtoms"] if first else {"m": "—", "e": ""}, "layers": layers,
@@ -1259,10 +1291,10 @@ class Backend(QObject):
     def _breadcrumb(self, m: MaterialObj) -> list[dict]:
         f, out = self._focus, [{"label": m.name, "path": ["material", m.id]}]
         if len(f) >= 3:
-            out.append({"label": f"層 {f[2] + 1}", "path": ["material", m.id, f[2]]})
+            out.append({"label": i18n.t("material.breadcrumb.layer", layer=f[2] + 1), "path": ["material", m.id, f[2]]})
         if len(f) >= 4:
             out.append({"label": f[3], "path": list(f)})
-        label = FIELD_LABELS.get(self._focus_field)
+        label = i18n.t(FIELD_LABEL_KEYS[self._focus_field]) if self._focus_field in FIELD_LABEL_KEYS else FIELD_LABELS.get(self._focus_field)
         if label and len(f) >= 3:
             out.append({"label": label, "path": list(f), "field": self._focus_field})
         return out
@@ -1299,18 +1331,18 @@ class Backend(QObject):
         """部品棚の小さな絵の列の数と「並列数 …」の文（3 計算の分割の図と同じ本数）。"""
         ci = self._run.conc_of(c)
         if ci["basis"] == "nosplit":
-            return 1, "分けずに 1 本"
+            return 1, i18n.t("calc.conc_shown.nosplit")
         if ci["basis"] == "unmeasured":
-            return 1, "並列数 おまかせ（見積もりで決めます）"
-        return ci["conc"], f"並列数 {ci['conc']}" + ("（おまかせ）" if ci["auto"] else "")
+            return 1, i18n.t("calc.conc_shown.unmeasured")
+        return ci["conc"], i18n.t("calc.conc_shown.auto" if ci["auto"] else "calc.conc_shown.manual", n=ci["conc"])
 
     @staticmethod
     def _lock_reason(c: CalcObj) -> str:
         if c.state in EDITABLE_STATES:
             return ""
         if c.state == "done":
-            return "実行済みの計算は変えられません。複製して新しく作ってください"
-        return "実行中は変えられません"
+            return i18n.t("calc.err.locked_done")
+        return i18n.t("calc.err.locked_running")
 
     def _calc_inspector(self, ids: list[str]) -> dict:
         cs = [self.ws.calcs[i] for i in ids]
@@ -1333,7 +1365,7 @@ class Backend(QObject):
                 "concAuto": f(lambda c: not c.threads),
                 "disk": f(lambda c: list(c.disk)),
                 "disk_names": ["Ranges", "Backscatt", "Transmit", "Sputtered", "Collisions", "EXYZ"],
-                "stateLabel": f(lambda c: STATE_LABEL_JA[codes[c.id]]), "stateCode": f(lambda c: codes[c.id]), "editable": not any(locks),
+                "stateLabel": f(lambda c: i18n.t(f"calc.state.{codes[c.id]}")), "stateCode": f(lambda c: codes[c.id]), "editable": not any(locks),
                 "lockReason": next((x for x in locks if x), "")}
         c0 = cs[-1]
         parent = self.ws.calcs.get(c0.parent_id) if c0.parent_id else None
@@ -1345,8 +1377,8 @@ class Backend(QObject):
             code = self._state_code(c)
             rdir = os.path.normcase(str(Path(c.result_dir).absolute())) if c.result_dir else ""
             return {"id": c.id, "title": self._calc_title(c), "n_ions": c.n_ions, "calc": c.calc,
-                    "mode": MODE_LABELS.get(c.calc, f"計算モード {c.calc}"), "split": c.split, "state": c.state,
-                    "stateLabel": STATE_LABEL_JA[code], "stateCode": code,
+                    "mode": mode_label(c.calc), "split": c.split, "state": c.state,
+                    "stateLabel": i18n.t(f"calc.state.{code}"), "stateCode": code,
                     "estimated": code == "estimated", "past": made is not None and made.date() < today,
                     "resultId": rdir if rdir in self._results else "",
                     "degrader": self._degraders.is_degrader_calc(c),
@@ -1359,7 +1391,7 @@ class Backend(QObject):
         seen, ed = set(), []
         for ly in r.inp.layers:
             for a in ly.atoms:
-                key = (a.symbol, a.e_d, canonical(a.ed_source))
+                key = (a.symbol, a.e_d, canonical(modern_label(a.ed_source)))
                 if key not in seen:
                     seen.add(key)
                     ed.append({"symbol": a.symbol, "e_d": a.e_d, "source": source_display(a.ed_source)})
@@ -1367,7 +1399,7 @@ class Backend(QObject):
                 "summary": dict(r.summary), "folder": str(r.path), "methods": r.methods, "ed": ed,
                 "details": self._result_details(r),
                 "beamText": f"{energy_text(r.inp.beam.energy_keV)} {r.inp.beam.symbol}",
-                "calcLabel": CALC_LABELS.get(r.inp.calc, f"計算モード {r.inp.calc}")}
+                "calcLabel": mode_label(r.inp.calc)}
 
     @staticmethod
     def _result_details(r) -> dict:
@@ -1382,7 +1414,7 @@ class Backend(QObject):
         seeds = [c["seed"] for c in rec.get("chunks") or [] if isinstance(c, dict) and isinstance(c.get("seed"), int)]
         if seeds:
             out["seeds"] = seeds
-            out["seedText"] = f"{len(seeds)} 本：" + "、".join(map(str, seeds))
+            out["seedText"] = i18n.tn("analysis.info.seed_text", len(seeds), seeds=i18n.t("analysis.info.seed_sep").join(map(str, seeds)))
         ver = rec.get("versions") if isinstance(rec.get("versions"), dict) else {}
         out["srim"] = str(ver.get("SRIM") or "—")
         out["studio"] = str(ver.get("srim-studio") or ver.get("srim_studio") or "—")
@@ -1439,7 +1471,7 @@ class Backend(QObject):
         self._end_pick()
         text = self._undo.undo()
         if text:
-            self._notify_ok(f"「{text}」を元に戻しました")
+            self._notify_ok(i18n.t("backend.undo.done", text=text))
 
     @Slot()
     def redo(self) -> None:
@@ -1447,7 +1479,7 @@ class Backend(QObject):
         self._end_pick()
         text = self._undo.redo()
         if text:
-            self._notify_ok(f"「{text}」をやり直しました")
+            self._notify_ok(i18n.t("backend.redo.done", text=text))
 
     # ---- 作る・掃引・複製・削除 ----
 
@@ -1456,20 +1488,21 @@ class Backend(QObject):
         ws = self.ws
         if kind == "material":
             mid = new_id("m")
+            name0 = i18n.t("material.default_name")      # 作った時の言語の名前（そのあとは利用者のデータ）
 
             def fn():
-                ws.materials[mid] = MaterialObj(mid, DEFAULT_NAME, [LayerSpec(Material(DEFAULT_NAME, "", 1.0, []), 1.0)],
+                ws.materials[mid] = MaterialObj(mid, name0, [LayerSpec(Material(name0, "", 1.0, []), 1.0)],
                                                 "", _now_iso())
-            self._commit("材料を作る", [("material", mid)], fn)
+            self._commit(i18n.t("material.history.create"), [("material", mid)], fn)
         elif kind == "beam":
             mid = new_id("b")
-            self._commit("ビームを作る", [("beam", mid)],
+            self._commit(i18n.t("beam.history.create"), [("beam", mid)],
                          lambda: ws.beams.__setitem__(mid, BeamObj(mid, "Si", None, 3000.0, 0.0, _now_iso())))
         elif kind == "calc":
             m = next((i for i in self._sel["material"] if i in ws.materials), next(iter(ws.materials), None))
             b = next((i for i in self._sel["beam"] if i in ws.beams), next(iter(ws.beams), None))
             if m is None or b is None:
-                self._notify("計算を作るには、材料とビームが 1 つずつ必要です", "danger")
+                self._notify(i18n.t("calc.err.need_one_each"), "danger")
                 return ""
             out = self.createCalcs([m], [b])
             return out[0] if out else ""
@@ -1511,7 +1544,7 @@ class Backend(QObject):
         ws = self.ws
         ms, bs = [str(i) for i in material_ids], [str(i) for i in beam_ids]
         if not ms or not bs or any(i not in ws.materials for i in ms) or any(i not in ws.beams for i in bs):
-            self._notify("計算を作るには、材料とビームを選んでください", "danger")
+            self._notify(i18n.t("calc.err.pick_both"), "danger")
             return []
         now = _now_iso()
         n = int(n_ions) if int(n_ions or 0) >= 1 else self._flow_ions()     # 既定はビームの画面のイオン数
@@ -1525,7 +1558,7 @@ class Backend(QObject):
                 ws.materials[m].used_at = now
             for b in bs:
                 ws.beams[b].used_at = now
-        self._commit(f"計算を {len(new_ids)} 件作る", [("material", m) for m in ms] + [("beam", b) for b in bs], fn)
+        self._commit(i18n.tn("calc.history.create_n", len(new_ids)), [("material", m) for m in ms] + [("beam", b) for b in bs], fn)
         self._search["calc"] = ""
         self._rebuild_rows()
         self._set_selection("calc", new_ids)
@@ -1537,7 +1570,7 @@ class Backend(QObject):
         c = self.ws.calcs.get(str(calc_id))
         m = self.ws.materials.get(c.material_id) if c else None
         if m is None or not m.layers:
-            return "材料が見つかりません"
+            return i18n.t("material.err.no_material")
         last = len(m.layers) - 1
         self._set_selection("material", [m.id])
         self.currentKind = "material"
@@ -1562,12 +1595,12 @@ class Backend(QObject):
                     for src, dst in pre:
                         if kind == "material":
                             d = asdict(ws.materials[src])
-                            d["id"], d["name"], d["used_at"] = dst, f"{d['name']} のコピー", ""
+                            d["id"], d["name"], d["used_at"] = dst, i18n.t("material.copy_name", name=d["name"]), ""
                         else:
                             d = asdict(ws.beams[src])
                             d["id"], d["used_at"] = dst, ""
                         ws.put_raw(kind, dst, d)
-                self._commit(f"{KIND_LABELS[kind]}を複製", [(kind, d) for _, d in pre], fn)
+                self._commit(i18n.t("calc.history.duplicate", kind=i18n.t(KIND_LABEL_KEYS[kind]).lower()), [(kind, d) for _, d in pre], fn)
                 new_ids = [d for _, d in pre]
                 self._set_selection(kind, new_ids)
                 return new_ids
@@ -1590,13 +1623,13 @@ class Backend(QObject):
                     return [duplicate_from_result(ws, r, now, self._atomdata).id for r in rs]
             else:
                 return []
-            new_ids = self._commit("計算を複製", [], fn)
+            new_ids = self._commit(i18n.t("calc.history.duplicate_calc"), [], fn)
             if kind == "calc" and failed:
-                self._notify("実行時の条件を読めない計算があり、複製できませんでした", "danger")
+                self._notify(i18n.t("calc.notice.duplicate_failed_some"), "danger")
                 if not new_ids:
                     return []
         except (TypeError, KeyError, ValueError, AttributeError):
-            self._notify("この計算は実行時の条件を読めないため、複製できませんでした", "danger")
+            self._notify(i18n.t("calc.notice.duplicate_failed"), "danger")
             return []
         if not new_ids:
             return []
@@ -1604,7 +1637,7 @@ class Backend(QObject):
         self._rebuild_rows()
         self._set_selection("calc", new_ids)
         label = ws.calcs[new_ids[0]].origin_label
-        self._notify_ok(f"{label}から複製しました" if label else "複製しました", "info", "undo")
+        self._notify_ok(i18n.t("calc.notice.duplicated_from", label=label) if label else i18n.t("calc.notice.duplicated"), "info", "undo")
         self.objectCreated.emit("calc", new_ids[0])      # 複製した計算のイオン数の欄へフォーカス
         return new_ids
 
@@ -1625,7 +1658,7 @@ class Backend(QObject):
         elif kind == "calc":
             ok = [i for i in ids if i in ws.calcs and ws.calcs[i].state != "running"]
             if any(i in ws.calcs and ws.calcs[i].state == "running" for i in ids):
-                reasons.append("実行中の計算は削除できません。先に中止してください。")
+                reasons.append(i18n.t("calc.err.running_delete"))
             fn = lambda: [ws.calcs.pop(i, None) for i in ok]  # noqa: E731
         elif kind == "result":
             ok = [i for i in ids if self._exists("result", i)]
@@ -1634,14 +1667,15 @@ class Backend(QObject):
             return ""
         if ok:
             what = self._results[ok[0]].title if kind == "result" else self._label_for(kind, ok[0])
-            text = (f"{KIND_LABELS[kind]}「{what}」を削除" if len(ok) == 1
-                    else f"{KIND_LABELS[kind]} {len(ok)} 件を削除")
+            kind_text = i18n.t(KIND_LABEL_KEYS[kind]).lower()
+            text = (i18n.t("calc.history.remove_one", kind=kind_text, what=what) if len(ok) == 1
+                    else i18n.tn("calc.history.remove_n", len(ok), kind=kind_text))
             before = {k for k in ok}
             self._commit(text, [(kind, i) for i in ok], fn)
             removed = [i for i in before if not self._exists(kind, i)]
             if removed:
-                self._notify_ok("一覧から外しました（フォルダは残ります）" if kind == "result"
-                                else f"{len(removed)} 件を削除しました", "info", "undo")
+                self._notify_ok(i18n.t("calc.notice.result_hidden") if kind == "result"
+                                else i18n.tn("calc.notice.removed", len(removed)), "info", "undo")
         if reasons:
             self._notify(reasons[0], "danger")
             return reasons[0]
@@ -1658,7 +1692,7 @@ class Backend(QObject):
             plan = {"material": self._plan_material, "beam": self._plan_beam, "calc": self._plan_calc}[kind](
                 ids, key, value)
         except KeyError:
-            return "この項目は編集できません"
+            return i18n.t("material.err.not_editable")
         except _Reject as e:
             return str(e)
         keys, fn, text = plan
@@ -1668,13 +1702,15 @@ class Backend(QObject):
     def _objs(self, coll: str, ids: list[str], what: str) -> list:
         bag = getattr(self.ws, coll)
         if any(i not in bag for i in ids):
-            raise _Reject(f"{what}が見つかりません")
+            raise _Reject(i18n.t("calc.err.not_found", what=what))
         return [bag[i] for i in ids]
 
     def _plan_material(self, ids, key, value):
-        ms = self._objs("materials", ids, "材料")
+        if any(i not in self.ws.materials for i in ids):
+            raise _Reject(i18n.t("material.err.no_material"))
+        ms = [self.ws.materials[i] for i in ids]
         if key in ("name", "note"):
-            v = _text(value, "名前") if key == "name" else str(value if value is not None else "")
+            v = _named_text(value, "material.err.name_empty", "material.err.name_quote") if key == "name" else str(value if value is not None else "")
 
             def fn():
                 for m in ms:
@@ -1684,25 +1720,25 @@ class Backend(QObject):
                     if len(m.layers) == 1 and m.layers[0].material.name == m.name:
                         m.layers[0].material.name = v
                     m.name = v
-            return ids, fn, "材料の名前を変える" if key == "name" else "材料のメモを変える"
+            return ids, fn, i18n.t("material.history.rename") if key == "name" else i18n.t("material.history.note")
         mt = re.fullmatch(r"layer(\d+)\.(density|width_um|name)", key)
         if not mt:
             raise KeyError(key)
         i, attr = int(mt.group(1)), mt.group(2)
         for m in ms:
             if i >= len(m.layers):
-                raise _Reject(f"層 {i + 1} がありません")
-        label = f"層 {i + 1}（{ms[0].layers[i].material.name}）"
+                raise _Reject(i18n.t("material.err.layer_missing", layer=i + 1))
+        label = i18n.t("material.err.layer_label", layer=i + 1, name=ms[0].layers[i].material.name)
         if attr == "density":
-            v = _float(value, f"{label}の密度は 0 より大きくしてください。")
+            v = _float(value, i18n.t("material.err.density_positive", label=label))
             if not v > 0:
-                raise _Reject(f"{label}の密度は 0 より大きくしてください。")
+                raise _Reject(i18n.t("material.err.density_positive", label=label))
         elif attr == "width_um":
-            v = _float(value, f"{label}の厚さは 0 より大きくしてください。")
+            v = _float(value, i18n.t("material.err.width_positive", label=label))
             if not v > 0:
-                raise _Reject(f"{label}の厚さは 0 より大きくしてください。")
+                raise _Reject(i18n.t("material.err.width_positive", label=label))
         else:
-            v = _text(value, f"層 {i + 1} の名前")
+            v = _named_text(value, "material.err.layer_name_empty", "material.err.layer_name_quote", layer=i + 1)
 
         def fn():
             for m in ms:
@@ -1713,46 +1749,48 @@ class Backend(QObject):
                     ly.width_um = v
                 else:
                     ly.material.name = v
-        return ids, fn, {"density": "密度を変える", "width_um": "厚さを変える", "name": "層の名前を変える"}[attr]
+        return ids, fn, i18n.t({"density": "material.history.density", "width_um": "material.history.width", "name": "material.history.layer_name"}[attr])
 
     def _plan_beam(self, ids, key, value):
-        bs = self._objs("beams", ids, "ビーム")
+        if any(i not in self.ws.beams for i in ids):
+            raise _Reject(i18n.t("beam.err.not_found"))
+        bs = [self.ws.beams[i] for i in ids]
         if key == "ion":
-            v = unicodedata.normalize("NFKC", _text(value, "イオン"))
+            v = unicodedata.normalize("NFKC", _named_text(value, "beam.err.ion_empty", "beam.err.ion_quote"))
             known = self._atomdata if self._atomdata is not None else SYMBOLS
             if v not in known:
-                raise _Reject(f"未知の元素です（イオン）: {v}")
+                raise _Reject(i18n.t("beam.err.unknown_ion", symbol=v))
 
             def fn():
                 for b in bs:
                     if b.ion != v:
                         b.ion, b.mass, b.mass_source = v, None, ""
-            return ids, fn, "イオンを変える"
+            return ids, fn, i18n.t("beam.history.ion")
         if key == "mass":
-            v = None if value in (None, "") else _float(value, "質量は 0 より大きくしてください。")
+            v = None if value in (None, "") else _float(value, i18n.t("beam.err.mass"))
             if v is not None and not v > 0:
-                raise _Reject("質量は 0 より大きくしてください。")
+                raise _Reject(i18n.t("beam.err.mass"))
             
             def fn():
                 for b in bs:
                     b.mass, b.mass_source = v, ""
-            return ids, fn, "質量を変える"
+            return ids, fn, i18n.t("beam.history.mass")
         if key == "energy_keV":
-            v = _float(value, "エネルギーは 0 より大きくしてください。")
+            v = _float(value, i18n.t("beam.err.energy"))
             if not v > 0:
-                raise _Reject("エネルギーは 0 より大きくしてください。")
-            return ids, lambda: [setattr(b, "energy_keV", v) for b in bs], "エネルギーを変える"
+                raise _Reject(i18n.t("beam.err.energy"))
+            return ids, lambda: [setattr(b, "energy_keV", v) for b in bs], i18n.t("beam.history.energy")
         if key == "angle_deg":
-            v = _float(value, "入射角は 0° 以上 90° 未満にしてください。")
+            v = _float(value, i18n.t("beam.err.angle"))
             if not 0 <= v < 90:
-                raise _Reject("入射角は 0° 以上 90° 未満にしてください。")
-            return ids, lambda: [setattr(b, "angle_deg", v) for b in bs], "入射角を変える"
+                raise _Reject(i18n.t("beam.err.angle"))
+            return ids, lambda: [setattr(b, "angle_deg", v) for b in bs], i18n.t("beam.history.angle")
         if key == "charge":       # 空なら未指定。「3+」「３＋」も受ける
             t = "" if value is None else unicodedata.normalize("NFKC", str(value)).strip().rstrip("+").strip()
-            v = None if t == "" else _int(t, "価数は 1 以上の整数にしてください。")
+            v = None if t == "" else _int(t, i18n.t("beam.err.charge"))
             if v is not None and v < 1:
-                raise _Reject("価数は 1 以上の整数にしてください。")
-            return ids, lambda: [setattr(b, "charge", v) for b in bs], "価数を変える"
+                raise _Reject(i18n.t("beam.err.charge"))
+            return ids, lambda: [setattr(b, "charge", v) for b in bs], i18n.t("beam.history.charge")
         raise KeyError(key)
 
     def _beam_charge_for_result(self, rid: str, r) -> int | None:
@@ -1768,25 +1806,25 @@ class Backend(QObject):
     def _beam_line(self, bid: str, text: str):
         """1 行を読み、入射角・質量数の検査も済ませた BeamLine を返す。読めなければ _Reject（日本語の一言）。"""
         if bid not in self.ws.beams:
-            raise _Reject("ビームが見つかりません")
+            raise _Reject(i18n.t("beam.err.not_found"))
         known = self._atomdata if self._atomdata is not None else SYMBOLS
         try:
             bl = parse_beam_line(text, known)
         except BeamLineError as e:
             raise _Reject(str(e)) from None
         if bl.angle_deg is not None and not 0 <= bl.angle_deg < 90:
-            raise _Reject("入射角は 0° 以上 90° 未満にしてください。")
+            raise _Reject(i18n.t("beam.err.angle"))
         if bl.mass_number is not None:      # 質量数は既定（最多同位体）と同じときだけ受ける。ほかの同位体の質量は欄で
             d = self._atomdata.get(bl.ion) if self._atomdata else None
             if d is None or round(d.mai_mass) != bl.mass_number:
-                raise _Reject(f"質量数 {bl.mass_number} の {bl.ion} は 1 行では入れられません（質量の欄で入れてください）")
+                raise _Reject(i18n.t("beam.err.mass_number", number=bl.mass_number, ion=bl.ion))
         return bl
 
     @Slot(str, str, result="QVariant")
     def parseBeamLine(self, bid: str, text: str) -> dict:
         """1 行入力のプレビュー（何も変えない）。state：empty・error・same・ok。text は欄の横に出す一言。"""
         if not (text or "").strip():
-            return {"state": "empty", "text": "Enter で下の値がまとめて変わります。" + BEAM_LINE_EXAMPLES}   # 名前の欄の使い方（空のとき）
+            return {"state": "empty", "text": i18n.t("beam.line.empty")}   # 名前の欄の使い方（空のとき。例の行は core/beamtext.py の EXAMPLES と同じ）
         try:
             bl = self._beam_line(bid, text)
         except _Reject as e:
@@ -1795,16 +1833,17 @@ class Backend(QObject):
         after = _beam_after_line(b, bl)
         parts = [f"{energy_text(bl.energy_keV)} {bl.ion}"]
         if bl.charge is not None:
-            parts.append(f"価数 {bl.charge}+")
+            parts.append(i18n.t("beam.line.charge", charge=bl.charge))
         elif after[4] is not None:
-            parts.append(f"価数 {after[4]}+（今のまま）")
+            parts.append(i18n.t("beam.line.charge_keep", charge=after[4]))
         elif b.charge is not None:
-            parts.append("価数は空に")
-        parts.append(f"入射角 {bl.angle_deg:g}°" if bl.angle_deg is not None else f"入射角 {b.angle_deg:g}°（今のまま）")
+            parts.append(i18n.t("beam.line.charge_clear"))
+        parts.append(i18n.t("beam.line.angle", angle=f"{bl.angle_deg:g}") if bl.angle_deg is not None
+                     else i18n.t("beam.line.angle_keep", angle=f"{b.angle_deg:g}"))
         if b.mass is not None and after[1] is None:
-            parts.append("質量は既定に戻す")
+            parts.append(i18n.t("beam.line.mass_reset"))
         same = after == (b.ion, b.mass, b.mass_source, b.energy_keV, b.charge, b.angle_deg)
-        return {"state": "same" if same else "ok", "text": "・".join(parts) + ("　いまと同じです" if same else "　Enter で入れる"),
+        return {"state": "same" if same else "ok", "text": i18n.t("beam.line.sep").join(parts) + i18n.t("beam.line.same" if same else "beam.line.apply"),
                 "ion": bl.ion, "energyKeV": bl.energy_keV, "charge": after[4], "angle": after[5]}
 
     @Slot(str, str, result=str)
@@ -1818,43 +1857,43 @@ class Backend(QObject):
 
         def fn():
             b.ion, b.mass, b.mass_source, b.energy_keV, b.charge, b.angle_deg = _beam_after_line(b, bl)
-        self._commit("ビームを 1 行で入れる", [("beam", bid)], fn)
+        self._commit(i18n.t("beam.history.line"), [("beam", bid)], fn)
         return ""
 
     def _plan_calc(self, ids, key, value):
-        cs = self._objs("calcs", ids, "計算")
+        cs = self._objs("calcs", ids, i18n.t("calc.kind.calc"))
         for c in cs:
             if (r := self._lock_reason(c)):
                 raise _Reject(r)
         if key in ("material_id", "beam_id"):
             v = str(value)
             if v not in (self.ws.materials if key == "material_id" else self.ws.beams):
-                raise _Reject("材料が見つかりません" if key == "material_id" else "ビームが見つかりません")
-            return ids, lambda: [setattr(c, key, v) for c in cs], "材料を変える" if key == "material_id" else "ビームを変える"
+                raise _Reject(i18n.t("material.err.no_material") if key == "material_id" else i18n.t("beam.err.not_found"))
+            return ids, lambda: [setattr(c, key, v) for c in cs], i18n.t("calc.history.material" if key == "material_id" else "calc.history.beam")
         if key == "n_ions":
-            v = _int(value, "イオン数は 1 以上の整数にしてください。")
+            v = _int(value, i18n.t("beam.err.ions_int"))
             if v < 1:
-                raise _Reject("イオン数は 1 以上にしてください。")
-            return ids, lambda: [setattr(c, "n_ions", v) for c in cs], "イオン数を変える"
+                raise _Reject(i18n.t("beam.err.ions_min"))
+            return ids, lambda: [setattr(c, "n_ions", v) for c in cs], i18n.t("calc.history.ions")
         if key == "calc":
-            v = _int(value, "モードは整数で指定してください。")
+            v = _int(value, i18n.t("calc.err.mode_int"))
             if not 1 <= v <= 7:
-                raise _Reject("モードは 1〜7 のどれかにしてください。")
-            return ids, lambda: [setattr(c, "calc", v) for c in cs], "モードを変える"
+                raise _Reject(i18n.t("calc.err.mode_range"))
+            return ids, lambda: [setattr(c, "calc", v) for c in cs], i18n.t("calc.history.mode")
         if key == "split":
             if isinstance(value, str):
-                value = value.strip().lower() in ("1", "true", "yes", "はい")
+                value = value.strip().lower() in ("1", "true", "yes", "はい")   # i18n: keep 入力として受ける言葉（表示文ではない）
             v = bool(value)
-            return ids, lambda: [setattr(c, "split", v) for c in cs], "分割の設定を変える"
+            return ids, lambda: [setattr(c, "split", v) for c in cs], i18n.t("calc.history.split")
         if key == "disk":
             if hasattr(value, "toVariant"):      # QML の配列は QJSValue で届く
                 value = value.toVariant()
             if not isinstance(value, (list, tuple)) or len(value) != 6:
-                raise _Reject("出力ファイルの指定は 6 つの数にしてください。")
-            v = [_int(x, "出力ファイルの指定は 0〜2 の整数にしてください。") for x in value]
+                raise _Reject(i18n.t("calc.err.disk_six"))
+            v = [_int(x, i18n.t("calc.err.disk_range")) for x in value]
             if any(not 0 <= x <= 2 for x in v):
-                raise _Reject("出力ファイルの指定は 0〜2 の整数にしてください。")
-            return ids, lambda: [setattr(c, "disk", list(v)) for c in cs], "出力ファイルを変える"
+                raise _Reject(i18n.t("calc.err.disk_range"))
+            return ids, lambda: [setattr(c, "disk", list(v)) for c in cs], i18n.t("calc.history.disk")
         raise KeyError(key)
 
     # ---- 層・元素・E_d ----
@@ -1873,7 +1912,7 @@ class Backend(QObject):
     def setLayerFormula(self, material_id: str, layer: int, formula: str) -> str:
         m, ly = self._layer(material_id, layer)
         if ly is None:
-            return "層が見つかりません"
+            return i18n.t("material.err.no_layer")
         key = (material_id, int(layer))
         f = unicodedata.normalize("NFKC", str(formula)).strip()
         try:
@@ -1883,9 +1922,9 @@ class Backend(QObject):
             self._sync_selection()
             return self._layer_errors[key]
         if self._atomdata is None:
-            self._layer_errors[key] = NO_ATOMDATA
+            self._layer_errors[key] = no_atomdata()
             self._sync_selection()
-            return NO_ATOMDATA
+            return no_atomdata()
         cur = ly.material
         density, source = cur.density, cur.density_source
         if not cur.atoms:
@@ -1909,7 +1948,7 @@ class Backend(QObject):
 
         def fn():
             ly.material = new
-        self._commit("化学式を入れる", [("material", material_id)], fn)
+        self._commit(i18n.t("material.history.formula"), [("material", material_id)], fn)
         return ""
 
     def _stamp_binding(self, mat: Material) -> None:
@@ -1925,9 +1964,9 @@ class Backend(QObject):
     def addLayer(self, material_id: str) -> str:
         m = self.ws.materials.get(material_id)
         if m is None:
-            return "材料が見つかりません"
-        name = f"層 {len(m.layers) + 1}"
-        self._commit("層を足す", [("material", material_id)],
+            return i18n.t("material.err.no_material")
+        name = i18n.t("material.default_layer_name", layer=len(m.layers) + 1)
+        self._commit(i18n.t("material.history.add_layer"), [("material", material_id)],
                      lambda: m.layers.append(LayerSpec(Material(name, "", 1.0, []), 1.0)))
         return ""
 
@@ -1935,22 +1974,22 @@ class Backend(QObject):
     def removeLayer(self, material_id: str, layer: int) -> str:
         m, ly = self._layer(material_id, layer)
         if ly is None:
-            return "層が見つかりません"
+            return i18n.t("material.err.no_layer")
         if len(m.layers) == 1:
-            return "最後の 1 層は削除できません"
+            return i18n.t("material.err.last_layer")
         self._end_pick()
         self._layer_errors = {k: v for k, v in self._layer_errors.items() if k[0] != material_id}
-        self._commit("層を消す", [("material", material_id)], lambda: m.layers.pop(int(layer)))
+        self._commit(i18n.t("material.history.remove_layer"), [("material", material_id)], lambda: m.layers.pop(int(layer)))
         return ""
 
     @Slot(str, int, int, result=str)
     def moveLayer(self, material_id: str, layer: int, to: int) -> str:
         m, ly = self._layer(material_id, layer)
         if ly is None or not 0 <= int(to) < len(m.layers):
-            return "層が見つかりません"
+            return i18n.t("material.err.no_layer")
         self._end_pick()
         self._layer_errors = {k: v for k, v in self._layer_errors.items() if k[0] != material_id}
-        self._commit("層を動かす", [("material", material_id)], lambda: m.layers.insert(int(to), m.layers.pop(int(layer))))
+        self._commit(i18n.t("material.history.move_layer"), [("material", material_id)], lambda: m.layers.insert(int(to), m.layers.pop(int(layer))))
         return ""
 
     def _atom(self, mid: str, layer: int, symbol: str):
@@ -1963,17 +2002,17 @@ class Backend(QObject):
     def setAtom(self, material_id: str, layer: int, symbol: str, key: str, value) -> str:
         m, atom = self._atom(material_id, layer, symbol)
         if atom is None:
-            return "元素が見つかりません"
+            return i18n.t("material.err.no_atom")
         if key not in ("e_d", "lattice", "surface", "stoich"):
-            return "この項目は編集できません"
-        name = {"e_d": "E_d", "lattice": "lattice", "surface": "surface", "stoich": "組成比"}[key]
+            return i18n.t("material.err.not_editable")
+        name = i18n.t("material.stoich_name") if key == "stoich" else key if key != "e_d" else "E_d"
         try:
-            v = _float(value, f"{symbol} の {name} は数で入力してください。")
+            v = _float(value, i18n.t("material.err.atom_nan", symbol=symbol, name=name))
         except _Reject as e:
             return str(e)
         if (key in ("e_d", "stoich") and not v > 0) or v < 0:
-            return (f"{symbol} の {name} は 0 より大きくしてください。" if key in ("e_d", "stoich")
-                    else f"{symbol} の {name} は 0 以上にしてください。")
+            return (i18n.t("material.err.atom_positive", symbol=symbol, name=name) if key in ("e_d", "stoich")
+                    else i18n.t("material.err.atom_nonneg", symbol=symbol, name=name))
         ly = m.layers[int(layer)].material
 
         def fn():
@@ -1986,7 +2025,7 @@ class Backend(QObject):
                 atom.surface_source = None
             else:
                 ly.formula = _formula_from_stoich([a.stoich for a in ly.atoms], [a.symbol for a in ly.atoms])
-        self._commit(f"{symbol} の {name} を変える", [("material", material_id)], fn)
+        self._commit(i18n.t("material.history.set_atom", symbol=symbol, name=name), [("material", material_id)], fn)
         return ""
 
     @Slot(str, int, str, str, str, result="QVariantList")
@@ -2002,7 +2041,7 @@ class Backend(QObject):
         out, applied = [], False
         for r in hits:
             src = self._sources.get(r.source_id)
-            is_applied = (not applied and atom.e_d == r.value_eV and same_source(atom.ed_source, _source_label(r, self._sources)))
+            is_applied = (not applied and atom.e_d == r.value_eV and same_cited(atom.ed_source, _source_label(r, self._sources)))
             applied = applied or is_applied
             out.append({"id": r.id, "value": r.value_eV, "uncertainty": r.uncertainty_eV,
                         "host": r.host_formula or r.element, "hostKind": r.host_kind, "method": r.method,
@@ -2012,10 +2051,10 @@ class Backend(QObject):
                         "citationsDate": src.citations_date if src else None, "locator": r.locator, "note": r.note,
                         "recommended": r.id == rec_id, "applied": is_applied, "unit": "eV",
                         **_grade_fields(r),
-                        "label": (f"母相 {r.borrowed_host} の値を流用" if r.borrowed_host else
-                                  "元素の値" if r.host_kind == "element" else f"{r.host_formula or r.element} での値"),
-                        "methodLabel": METHOD_JA.get(r.method, r.method),
-                        "detail": f"{METHOD_JA.get(r.method, r.method)}　{ORIENTATION_JA.get(r.orientation, '')}".strip(),
+                        "label": (i18n.t("material.cand.label_host", host=r.borrowed_host) if r.borrowed_host else
+                                  i18n.t("material.cand.label_element") if r.host_kind == "element" else i18n.t("material.cand.label_in_host", host=r.host_formula or r.element)),
+                        "methodLabel": method_label(r.method),
+                        "detail": f"{method_label(r.method)}　{_orientation(r.orientation)}".strip(),
                         "citationLine": _cite_line(source_display(_source_label(replace(r, host_kind="element"), self._sources)), src),
                         "citationFull": format_citation(src) if src else "", "tags": ed_tags(r, src),
                         "info": ed_info(r, src, via_src=self._sources.get(r.via_source_id))})
@@ -2024,7 +2063,7 @@ class Backend(QObject):
     @Slot(str, result=str)
     def edSpreadNote(self, symbol: str) -> str:
         """文献の E_d の平均値に幅がある元素（W・Fe など）の出典つきの注意。無ければ空。"""
-        return ed_spread_ja(symbol, self._records, self._sources)
+        return ed_spread(symbol, self._records, self._sources)
 
     @Slot(str, int, str, str, result=str)
     def applyEdRecord(self, material_id: str, layer: int, symbol: str, record_id: str) -> str:
@@ -2034,12 +2073,12 @@ class Backend(QObject):
             rec = self._recs(m.layers[int(layer)].material).get(symbol)
             r = rec.record if rec and rec.record and rec.record.id == record_id else None
         if atom is None or r is None or r.element != symbol:
-            return "この値は適用できません"
+            return i18n.t("material.err.cannot_apply")
         label = _source_label(r, self._sources)
 
         def fn():
             atom.e_d, atom.ed_source = r.value_eV, label
-        self._commit(f"{symbol} の E_d を文献の値にする", [("material", material_id)], fn)
+        self._commit(i18n.t("material.history.apply_ed", symbol=symbol), [("material", material_id)], fn)
         return ""
 
     def _param_rows(self, param: str, cands: list, rec, is_applied) -> list[dict]:
@@ -2053,16 +2092,16 @@ class Backend(QObject):
             default = r.method == "srim_default" and r.param in ("e_lattice", "e_surface")
             info = param_info(r, src, psrc.get(r.via_source_id))
             grade = ({"grade": "", "gradeReason": "", "gradeName": "", "verification": r.verification,
-                      "gradeAccessible": "おすすめ度なし（SRIM の既定値）"} if default else _grade_fields(r))
+                      "gradeAccessible": i18n.t("material.cand.no_grade")} if default else _grade_fields(r))
             out.append({"id": r.id, "param": r.param, "value": r.value, "unit": UNIT_DISPLAY.get(r.unit, r.unit), "uncertainty": r.uncertainty,
-                        "phase": r.phase_ja or "", "conditions": r.conditions, "method": r.method,
-                        "methodLabel": METHOD_JA.get(r.method, r.method), "citation": cite_param(r, psrc),
+                        "phase": r.phase_ja or "", "conditions": conditions_label(r), "method": r.method,   # phase は照合用（言語に依らない）
+                        "methodLabel": method_label(r.method), "citation": cite_param(r, psrc),
                         "year": (src.year or None) if src else None, "citations": src.citations if src else None,
                         "citationsDate": src.citations_date if src else None, "locator": r.locator, "note": r.note,
                         "recommended": rec is not None and r.id == rec.id, "applied": hit,
                         **grade,
-                        "label": r.phase_ja or "元素の値" if r.element else (r.phase_ja or "標準"),
-                        "detail": f"{METHOD_JA.get(r.method, r.method)}　{r.conditions}".strip(),
+                        "label": phase_label(r) or i18n.t("material.cand.label_element") if r.element else (phase_label(r) or i18n.t("material.cand.label_default")),
+                        "detail": f"{method_label(r.method)}　{conditions_label(r)}".strip(),
                         "citationLine": _cite_line(cite_param(r, psrc), src),
                         "citationFull": format_citation(src) if src else "", "tags": param_tags(r, src),
                         "info": srim_default_param_info(info, r.param[2:], r.locator) if default else info})
@@ -2090,7 +2129,7 @@ class Backend(QObject):
         rec, _ = recommend_param(param, records=precs, sources=psrc, **kw)
         if param == "density" and self._usage_recommended(mat) is not None:
             rec = None      # おすすめは上の「同じ組成で SRIM を使った論文」の組（R37）
-        return self._param_rows(param, cands, rec, lambda r: r.value == cur and cur_src == cite_param(r, psrc))
+        return self._param_rows(param, cands, rec, lambda r: r.value == cur and same_cited(cur_src, cite_param(r, psrc)))
 
     @Slot(str, int, str, str, str, result=str)
     def applyParamRecord(self, material_id: str, layer: int, param: str, symbol: str, record_id: str) -> str:
@@ -2098,23 +2137,23 @@ class Backend(QObject):
         precs, psrc = self._param_db()
         r = next((x for x in precs if x.id == record_id), None)
         if ly is None or r is None or r.param != param or param not in ("density", "e_lattice", "e_surface"):
-            return "この値は適用できません"
+            return i18n.t("material.err.cannot_apply")
         label = cite_param(r, psrc)
         mat = ly.material
         if param == "density":
             def fn():
                 mat.density, mat.density_source = r.value, label
-            text = "密度を文献の値にする"
+            text = i18n.t("material.history.apply_density")
         else:
             atom = next((a for a in mat.atoms if a.symbol == symbol), None)
             if atom is None or r.element != symbol:
-                return "この値は適用できません"
+                return i18n.t("material.err.cannot_apply")
             attr = "lattice" if param == "e_lattice" else "surface"
 
             def fn():
                 setattr(atom, attr, r.value)
                 setattr(atom, attr + "_source", label)
-            text = f"{symbol} の {attr} を文献の値にする"
+            text = i18n.t("material.history.apply_param", symbol=symbol, attr=attr)
         self._commit(text, [("material", material_id)], fn)
         return ""
 
@@ -2127,7 +2166,7 @@ class Backend(QObject):
         cands = param_candidates("ion_mass", element=b.ion, records=precs, sources=psrc)
         rec, _ = recommend_param("ion_mass", element=b.ion, records=precs, sources=psrc)
         return self._param_rows("ion_mass", cands, rec,
-                                lambda r: b.mass is not None and b.mass == r.value and b.mass_source == cite_param(r, psrc))
+                                lambda r: b.mass is not None and b.mass == r.value and same_cited(b.mass_source, cite_param(r, psrc)))
 
     @Slot(str, str, result=str)
     def applyMassRecord(self, beam_id: str, record_id: str) -> str:
@@ -2135,19 +2174,19 @@ class Backend(QObject):
         precs, psrc = self._param_db()
         r = next((x for x in precs if x.id == record_id), None)
         if b is None or r is None or r.param != "ion_mass" or r.element != b.ion:
-            return "この値は適用できません"
+            return i18n.t("material.err.cannot_apply")
         label = cite_param(r, psrc)
 
         def fn():
             b.mass, b.mass_source = r.value, label
-        self._commit("質量を文献の値にする", [("beam", beam_id)], fn)
+        self._commit(i18n.t("beam.history.mass_lit"), [("beam", beam_id)], fn)
         return ""
 
     @Slot(str, result=str)
     def applyRecommendations(self, material_id: str) -> str:
         m = self.ws.materials.get(material_id)
         if m is None:
-            return "材料が見つかりません"
+            return i18n.t("material.err.no_material")
         todo, sets = [], []
         for ly in m.layers:
             recs = self._recs(ly.material)
@@ -2166,7 +2205,7 @@ class Backend(QObject):
                 a.e_d, a.ed_source = v, label
             for mat, u in sets:
                 self._put_usage(mat, u)
-        self._commit("E_d のおすすめを適用", [("material", material_id)], fn)
+        self._commit(i18n.t("material.history.apply_recommended"), [("material", material_id)], fn)
         return ""
 
     # ---- 同じ組成で SRIM を使った論文の値の組（R37）・リンク・引用リスト ----
@@ -2225,53 +2264,53 @@ class Backend(QObject):
         for u in self._usage_hits(mat):
             src = self._sources.get(u.source_id)
             full = format_citation(src) if src else u.source_id
-            rows = [("密度", f"{u.density:g} g/cm³" if u.density else u.status.get("density", "記載なし")),
-                    ("イオン", usage_energy_text(u)),
-                    ("計算モード", u.srim_mode or u.status.get("srim_mode", "記載なし")),
-                    ("SRIM の版", u.srim_version or u.status.get("srim_version", "記載なし")),
-                    ("dpa の定義", u.dpa_definition or "記載なし"),
-                    ("標的", u.target_name + "（" + "、".join(f"{k} {v:.2f}" for k, v in u.composition_at_pct.items())
-                     + " at%）"),
-                    ("論文の組成", u.composition_text or "—"),
-                    ("論文の場所", u.locator or "—")] + ([("注記", u.note)] if u.note else [])
+            not_stated = i18n.t("material.usage.not_stated")
+            rows = [(i18n.t("material.usage.density"), f"{u.density:g} g/cm³" if u.density else status_text(u, "density")),
+                    (i18n.t("material.usage.ion"), usage_energy_text(u)),
+                    (i18n.t("material.usage.mode"), u.srim_mode or status_text(u, "srim_mode")),
+                    (i18n.t("material.usage.version"), u.srim_version or status_text(u, "srim_version")),
+                    # 論文の読み取りメモ（dpa の定義・標的の呼び名・組成の書き方・場所・注記）は訳さない（memo_row）
+                    memo_row(i18n.t("material.usage.dpa_def"), u.dpa_definition) if u.dpa_definition else (i18n.t("material.usage.dpa_def"), not_stated),
+                    memo_row(i18n.t("material.usage.target"), i18n.t("material.usage.target_value", name=u.target_name, comp=i18n.t("material.comma").join(f"{k} {v:.2f}" for k, v in u.composition_at_pct.items()))),
+                    memo_row(i18n.t("material.usage.paper_comp"), u.composition_text or "—"),
+                    memo_row(i18n.t("material.usage.locator"), u.locator or "—")] + ([memo_row(i18n.t("material.usage.note"), u.note)] if u.note else [])
             if not tier_eligible(u):   # E_d を書いていない論文：参考に並べるだけ（適用しない）
                 if u.ed_all_eV is not None:   # 化合物で 1 値（どの元素の値か書かれていないので参考だけ）
-                    why = f"E_d 化合物で 1 値 {u.ed_all_eV:g} eV（論文の書き方）"
-                    ref_rows = [("E_d", why), ("E_d の書き方", u.status.get("ed", ""))]
+                    why = i18n.t("material.usage.ed_all", value=f"{u.ed_all_eV:g}")
+                    ref_rows = [("E_d", why), (i18n.t("material.usage.ed_how"), status_text(u, "ed", ""))]
                 else:
-                    why = "E_d " + u.status.get("ed", "記載なし")
+                    why = i18n.t("material.usage.ed_status", status=status_text(u, "ed"))
                     ref_rows = [("E_d", why)]
                 info = usage_ref_info(ref_rows + rows, src)
                 out.append({"id": u.id, "recommended": False, "applied": False, "referenceOnly": True, "values": [],
-                            "density": u.density, "title": f"{u.target_name}・{usage_energy_text(u)}",
+                            "density": u.density, "title": i18n.t("material.usage.title", target=u.target_name, energy=usage_energy_text(u)),
                             "citation": full, "citationFull": full, "tags": usage_ref_tags(src), "info": info,
-                            "valueText": why + (f"、{u.density:g} g/cm³" if u.density else ""),
-                            "label": "SRIM 使用例（参考）", "applyText": "", "citationLine": full,
-                            "reason": f"同じ組成で SRIM を計算した論文（{full}）。E_d が書かれていないので参考に並べるだけ"})
+                            "valueText": why + (i18n.t("material.usage.density_part", value=f"{u.density:g}") if u.density else ""),
+                            "label": i18n.t("material.usage.ref_label"), "applyText": "", "citationLine": full,
+                            "reason": i18n.t("material.usage.ref_reason", full=full)})
                 continue
             recs = [r for r in usage_ed_records(u) if r.element in comp]
             label = _source_label(recs[0], self._sources) if recs else ""
             by = {a.symbol: a for a in mat.atoms}
             applied = bool(recs) and all(r.element in by and by[r.element].e_d == r.value_eV
-                                         and same_source(by[r.element].ed_source, label) for r in recs) and (
-                u.density is None or (mat.density == u.density and same_source(mat.density_source, label)))
+                                         and same_cited(by[r.element].ed_source, label) for r in recs) and (
+                u.density is None or (mat.density == u.density and same_cited(mat.density_source, label)))
             values = [{"symbol": r.element, "e_d": r.value_eV} for r in recs]
-            info = ed_info(recs[0], src, "同じ組成で SRIM 計算した論文の入力値") if recs else {}
+            info = ed_info(recs[0], src, i18n.t("material.usage.input_values")) if recs else {}
             if info:
-                ed_text = "、".join(f"{v['symbol']} {v['e_d']:g} eV" for v in values)
-                info["rows"] = ([{"label": "E_d", "text": ed_text},
-                                 {"label": "論文にある値", "text": paper_values_body(u, comp)}]
-                                + [{"label": k, "text": v} for k, v in rows])
+                ed_text = i18n.t("material.comma").join(f"{v['symbol']} {v['e_d']:g} eV" for v in values)
+                info.update(info_rows([("E_d", ed_text), (i18n.t("material.usage.paper_values"), paper_values_body(u, comp))]
+                                      + rows))
             out.append({"id": u.id, "recommended": u is rec_u, "applied": applied, "referenceOnly": False,
                         "values": values,
-                        "density": u.density, "title": f"{u.target_name}・{usage_energy_text(u)}",
+                        "density": u.density, "title": i18n.t("material.usage.title", target=u.target_name, energy=usage_energy_text(u)),
                         "citation": label, "citationFull": full,
                         "tags": ed_tags(recs[0], src) if recs else [], "info": info,
-                        "valueText": "E_d " + "・".join(f"{v['symbol']} {v['e_d']:g}" for v in values) + " eV"
-                                     + (f"、{u.density:g} g/cm³" if u.density else ""),
-                        "label": "論文の値の組", "applyText": "組を適用", "citationLine": label,
+                        "valueText": i18n.t("material.usage.value_text", values=i18n.t("material.sep").join(f"{v['symbol']} {v['e_d']:g}" for v in values))
+                                     + (i18n.t("material.usage.density_part", value=f"{u.density:g}") if u.density else ""),
+                        "label": i18n.t("material.usage.set_label"), "applyText": i18n.t("material.usage.set_apply"), "citationLine": label,
                         **(_grade_fields(recs[0]) if recs else {}),
-                        "reason": f"同じ組成で SRIM 計算した論文の値（{full}）。{paper_values_text(u, comp)}"})
+                        "reason": i18n.t("material.usage.set_reason", full=full, text=paper_values_text(u, comp))})
         return out
 
     @Slot(str, int, str, result=str)
@@ -2280,16 +2319,16 @@ class Backend(QObject):
         m, ly = self._layer(material_id, layer)
         u = next((x for x in self._usages if x.id == usage_id), None)
         if ly is None or u is None:
-            return "この値の組は適用できません"
+            return i18n.t("material.err.set_cannot_apply")
         mat = ly.material
         if u not in self._usage_hits(mat):
-            return "この層の組成と論文の組成が合いません"
+            return i18n.t("material.err.usage_mismatch")
         if not tier_eligible(u):
-            return "この論文は E_d を書いていないので、参考に並べるだけです"
+            return i18n.t("material.err.usage_reference_only")
 
         def fn():
             self._put_usage(mat, u)
-        self._commit("SRIM を使った論文の値の組を適用", [("material", material_id)], fn)
+        self._commit(i18n.t("material.history.apply_usage"), [("material", material_id)], fn)
         return ""
 
     @Slot(str, result=str)
@@ -2299,22 +2338,21 @@ class Backend(QObject):
         if u.lower().startswith("doi:") or u.startswith("10."):
             u = doi_url(u)
         if not (u.startswith("https://") or u.startswith("http://")):
-            return "開けるのは https・http のリンクだけです"
+            return i18n.t("backend.link.scheme")
         try:
             _open_url(u)
         except Exception as e:  # noqa: BLE001
-            return f"リンクを開けませんでした（{e}）"
+            return i18n.t("backend.link.open_failed", reason=e)
         return ""
 
-    def _rule_sources(self, rid: str) -> list[str]:
-        """解析のきまりの根拠（その結果を分析したときだけ。仮の既定値でない、出典の書かれたもの）。"""
+    def _rule_sources(self, rid: str, lang: str) -> list[str]:
+        """解析のきまりの根拠（lang の言語。その結果を分析したときだけ。仮の既定値でない、出典の書かれたもの）。"""
         if rid not in self.ws.analyses:
             return []
-        from srim_studio.core.analysis import load_rules, with_overrides
+        from srim_studio.core.analysis import load_rules, rule_source_lines, with_overrides
         from .analysis_ctl import parse_state
         st = parse_state(self.ws.analyses.get(rid))
-        rules = with_overrides(load_rules(), st["rules"])
-        return [f"{r.label_ja}: {r.source}" for r in rules.values() if r.source and not r.provisional]
+        return rule_source_lines(with_overrides(load_rules(), st["rules"]), lang)
 
     def _ask_save(self, title: str, name_filter: str, start: str = "") -> str:
         return _dialog_save(title, name_filter, start)
@@ -2327,38 +2365,61 @@ class Backend(QObject):
         ed = self._records + [x for u in self._usages for x in usage_ed_records(u)]
         return ed, precs, {**psrc, **self._sources}
 
+    @staticmethod
+    def _degrader_block(r) -> dict | None:
+        """ディグレーダーの結果なら recipe.json の degrader の欄、ちがえば None。旧い形の結果（recipe.json が無い）も None。
+        読めなければ、ディグレーダーの結果かどうか分からないので OSError か ValueError。"""
+        if r.legacy:
+            return None
+        recipe = json.loads((Path(r.path) / "recipe.json").read_text(encoding="utf-8"))
+        if not isinstance(recipe, dict):
+            raise ValueError("recipe.json")
+        return recipe.get("degrader") or None
+
     def _references_for(self, r) -> tuple:
-        """(References, None)。ディグレーダーの結果は (None, 計算時の references.txt の本文)：
-        結果からは箔の入力を作り直せないので、箔＋試料で作った計算時の一覧をそのまま使う。"""
+        """(今の画面の言語の References, None)。ディグレーダーの結果は (None, 計算時の references.txt の本文)：
+        r.inp に箔は無いので、箔＋試料で作った計算時の一覧をそのまま使う（書き出しは saved_references_input で作り直す）。
+        recipe.json が読めない結果も、箔があったかもしれないので同じ。"""
         from srim_studio.core.references import collect
         try:
-            recipe = json.loads((Path(r.path) / "recipe.json").read_text(encoding="utf-8"))
+            stored = bool(self._degrader_block(r))
         except (OSError, ValueError):
-            recipe = {}
-        if isinstance(recipe, dict) and recipe.get("degrader"):
+            stored = True
+        if stored:
             try:
                 return None, (Path(r.path) / "references.txt").read_text(encoding="utf-8")
             except OSError:
                 pass
         ed, precs, src = self._references_db()
-        return collect(r.inp, ed, precs, src, self._rule_sources(r.id), self._cfg.software_credit), None
+        lang = i18n.current()
+        return collect(r.inp, ed, precs, src, self._rule_sources(r.id, lang), self._cfg.software_credit, lang), None
 
     @Slot(result=str)
     def exportReferences(self) -> str:
-        """選んだ結果のフォルダに references.txt と references.bib を書き直す（解析のきまりの根拠も入れる）。"""
+        """選んだ結果のフォルダに references.txt と references.bib を今の画面の言語で書き直す（解析のきまりの根拠も入れる）。
+        ディグレーダーの結果は箔と遮蔽の材料の出典も入れる（r.inp は試料だけ）。作り直せなければ、計算時のファイルを残して知らせる。"""
+        from srim_studio.core.degrader import DegraderError, saved_references_input
         from srim_studio.core.references import write_references
         ids = [i for i in self._sel["result"] if i in self._results]
         if not ids:
-            return "結果を選んでください"
+            return i18n.t("backend.refs.pick")
         r = self._results[ids[-1]]
+        lang = i18n.current()
         try:
-            refs = write_references(Path(r.path), r.inp, self._rule_sources(r.id), self._cfg.software_credit,
-                                    db=self._references_db())
+            block = self._degrader_block(r)
+            inp = saved_references_input(block, r.inp) if block else r.inp
         except OSError as e:
-            return f"引用文献を書き出せませんでした（{e.strerror or e}）"
+            return i18n.t("backend.refs.export_failed", reason=e.strerror or e)
+        except (DegraderError, ValueError, KeyError, TypeError, AttributeError) as e:
+            return i18n.t("backend.refs.export_failed", reason=e)
+        try:
+            refs = write_references(Path(r.path), inp, self._rule_sources(r.id, lang), self._cfg.software_credit,
+                                    db=self._references_db(), lang=lang)
+        except OSError as e:
+            return i18n.t("backend.refs.export_failed", reason=e.strerror or e)
         n = len(refs.entries)
-        miss = f"。出典を特定できなかった値が {len(refs.unresolved)} 件あります（文字のまま書きました）" if refs.unresolved else ""
-        self._notify(f"引用文献（{n} 件）を書き出しました：references.txt・references.bib{miss}", "success")
+        miss = i18n.t("backend.refs.unresolved", unresolved=len(refs.unresolved)) if refs.unresolved else ""
+        self._notify(i18n.t("backend.refs.exported", count=n, note=miss), "success")
         return ""
 
     # ---- 導線（材料 → ビーム → 計算 → 結果）・押した欄・層に材料を入れる・元素と比 ----
@@ -2400,13 +2461,13 @@ class Backend(QObject):
         ワークスペースの ui に覚える（元に戻すの対象ではない：物は変えないので）。3 桁区切りの , と空白は読み飛ばす。"""
         s = unicodedata.normalize("NFKC", str(text or "")).replace(",", "").replace(" ", "").strip()
         try:
-            v = _int(s, "イオン数は 1 以上の整数にしてください。")
+            v = _int(s, i18n.t("beam.err.ions_int"))
         except _Reject as e:
             return str(e)
         if v < 1:
-            return "イオン数は 1 以上にしてください。"
+            return i18n.t("beam.err.ions_min")
         if v > FLOW_IONS_MAX:
-            return f"イオン数は {FLOW_IONS_MAX:,} 以下にしてください。"
+            return i18n.t("beam.err.ions_max", max=f"{FLOW_IONS_MAX:,}")
         if v != self._flow_ions():
             self.ws.ui["flowIons"] = v
             self._save()
@@ -2426,14 +2487,14 @@ class Backend(QObject):
         ms = [i for i in self._sel["material"] if i in self.ws.materials]
         bs = [i for i in self._sel["beam"] if i in self.ws.beams]
         if not ms:
-            self._notify("先に材料を選んでください", "danger")
+            self._notify(i18n.t("beam.err.pick_material"), "danger")
             return []
         if not bs:
-            self._notify("ビームを 1 つ以上選んでください", "danger")
+            self._notify(i18n.t("beam.err.pick_beam"), "danger")
             return []
         out = self.createCalcs(ms, bs)
         if out:
-            self._notify_ok(f"計算を {len(out)} 件作りました", "info", "undo")
+            self._notify_ok(i18n.tn("beam.created", len(out)), "info", "undo")
         return out
 
     def _end_pick(self) -> None:
@@ -2448,7 +2509,7 @@ class Backend(QObject):
         m, ly = self._layer(material_id, layer)
         if ly is None:
             return
-        self._pick = {"mid": material_id, "layer": int(layer), "label": f"層 {int(layer) + 1}"}
+        self._pick = {"mid": material_id, "layer": int(layer), "label": i18n.t("material.breadcrumb.layer", layer=int(layer) + 1)}
         self.leftCollapsed = False          # 選ぶ一覧が閉じていたら開く
         self._search["material"] = ""
         self._models["material"].set_rows(self._rows("material"))
@@ -2466,11 +2527,11 @@ class Backend(QObject):
         m, ly = self._layer(material_id, layer)
         src = self.ws.materials.get(str(source_id))
         if ly is None:
-            return "層が見つかりません"
+            return i18n.t("material.err.no_layer")
         if src is None or len(src.layers) != 1 or not src.layers[0].material.atoms:
-            return "入れられるのは、組成のある 1 層の材料だけです"
+            return i18n.t("material.err.not_fillable")
         if src.id == material_id:
-            return "同じ材料は入れられません"
+            return i18n.t("material.err.same_material")
         new = Material.from_dict(json.loads(json.dumps(src.layers[0].material.to_dict())))
         new.name = src.name
         i = int(layer)
@@ -2479,10 +2540,10 @@ class Backend(QObject):
 
         def fn():
             m.layers[i].material = new
-        self._commit(f"層 {i + 1} に {src.name} を入れる", [("material", material_id)], fn)
+        self._commit(i18n.t("material.history.fill", layer=i + 1, name=src.name), [("material", material_id)], fn)
         if self._kind == "material" and self._sel["material"] == [material_id]:
             self.setFocusField(["material", material_id, i], "layer")
-        self._notify_ok(f"層 {i + 1} に {src.name} を入れました", "info", "undo")
+        self._notify_ok(i18n.t("material.notice.filled", layer=i + 1, name=src.name), "info", "undo")
         return ""
 
     @Slot(result="QVariantList")
@@ -2496,30 +2557,31 @@ class Backend(QObject):
         return self._set_composition(material_id, layer, symbols, values, basis)
 
     def _set_composition(self, material_id: str, layer: int, symbols: list, values: list, basis: str,
-                         set_density: tuple[float, str] | None = None, what_done: str = "組成を入れる") -> str:
+                         set_density: tuple[float, str] | None = None, what_done: str = "") -> str:
         """set_density=(値, 出典) を渡すと、層の密度もその値にする（vol% の混合則）。"""
         m, ly = self._layer(material_id, layer)
         if ly is None:
-            return "層が見つかりません"
+            return i18n.t("material.err.no_layer")
         if self._atomdata is None:
-            return NO_ATOMDATA
+            return no_atomdata()
+        what_done = what_done or i18n.t("material.history.composition")
         syms = [unicodedata.normalize("NFKC", str(s)).strip() for s in symbols]
         if not syms:
-            return "元素を 1 つ以上選んでください"
+            return i18n.t("material.err.no_elements")
         if len(set(syms)) != len(syms):
-            return "同じ元素が 2 回あります"
+            return i18n.t("material.err.no_elements_dup")
         unknown = [s for s in syms if s not in self._atomdata]
         if unknown:
-            return f"SRIM の原子データに無い元素です: {', '.join(unknown)}"
+            return i18n.t("material.err.unknown_element", symbols=', '.join(unknown))
         if basis not in ("at", "atpct", "wt"):
-            return "知らない入れ方です"
-        what = {"wt": "wt%", "atpct": "at%"}.get(basis, "原子比")
+            return i18n.t("material.err.unknown_basis")
+        what = {"wt": "wt%", "atpct": "at%"}.get(basis) or i18n.t("material.ratio_in_sentence")
         try:
-            vals = [_float(v, f"{s} の{what}は数で入力してください。") for s, v in zip(syms, values)]
+            vals = [_float(v, i18n.t("material.err.ratio_num", symbol=s, what=what)) for s, v in zip(syms, values)]
         except _Reject as e:
             return str(e)
         if len(vals) != len(syms) or any(not v > 0 for v in vals):
-            return f"{what}は 0 より大きくしてください。"
+            return i18n.t("material.err.ratio_positive", what=what)
         cur = ly.material
         # 原子量は、層にある元素はその値（画面のwt% と同じ）、新しい元素は SRIM の原子データの値。行き来しても値がずれない
         have = {a.symbol: a.mass for a in cur.atoms}
@@ -2562,11 +2624,20 @@ class Backend(QObject):
         precs, psrc = self._param_db()
         rec, _ = recommend_param("density", formula=formula, records=precs, sources=psrc)
         if rec is not None:
-            return {"value": float(rec.value), "source": cite_param(rec, psrc), "phase": rec.phase_ja or "", "found": True}
+            # phase は画面の名前（今の言語）、phase_ja は保存する名前（言語に依らない。ws.ui["volumePhases"]）
+            return {"value": float(rec.value), "source": cite_param(rec, psrc), "phase": phase_label(rec),
+                    "phase_ja": rec.phase_ja or "", "found": True}
         mine = (self.ws.ui.get("pureDensity") or {}).get(formula)
         if mine:
             return {"value": float(mine), "source": MANUAL, "phase": "", "found": True}
         return {"value": None, "source": "", "phase": "", "found": False}
+
+    def _phase_display(self, name: str, formula: str) -> str:
+        """保存した相の名前（phase_ja）を今の言語の名前に（同じ化学式の密度の記録から）。文献の記録に無い名前はそのまま。"""
+        host = _norm_or_none(formula)
+        rec = next((r for r in self._param_db()[0] if name and r.param == "density" and r.phase_ja == name
+                    and (_norm_or_none(r.host_formula) == host or r.element == formula)), None)
+        return phase_label(rec) if rec is not None else (name or "")
 
     def _phase_comp(self, formula: str) -> dict[str, float]:
         f = unicodedata.normalize("NFKC", str(formula)).strip()
@@ -2574,7 +2645,7 @@ class Backend(QObject):
         if self._atomdata is not None:
             unknown = [el for el in comp if el not in self._atomdata]
             if unknown:
-                raise FormulaError(f"SRIM の原子データに無い元素です: {', '.join(unknown)}")
+                raise FormulaError(i18n.t("material.err.unknown_element", symbols=', '.join(unknown)))
         return comp
 
     @Slot(str, result=str)
@@ -2611,7 +2682,8 @@ class Backend(QObject):
             except (ValueError, FormulaError, KeyError, TypeError):
                 vols = None
             if vols is not None:
-                return [{**r, "found": True, "vol": v} for r, v in zip(saved, vols)]
+                return [{**r, "phase": self._phase_display(r.get("phase", ""), r.get("formula", "")), "found": True, "vol": v}
+                        for r, v in zip(saved, vols)]
         f = mat.formula or _formula_from_stoich([a.stoich for a in mat.atoms], [a.symbol for a in mat.atoms])
         known = self._pure_density(f)["found"]
         if len(mat.atoms) > 1 and not known:
@@ -2628,25 +2700,25 @@ class Backend(QObject):
         """相（化学式）ごとのvol% と純物質の密度で層の組成を入れる。保存するのは原子比（phases_to_atomic）。
         層の密度は気孔のない混合則 Σφρ にする。文献に無い相に本人が入れた密度は覚えておく（次から聞かない）。"""
         if self._atomdata is None:
-            return NO_ATOMDATA
+            return no_atomdata()
         fs = [unicodedata.normalize("NFKC", str(f or "")).strip() for f in formulas]
         if not fs or len(fs) != len(vols) or len(fs) != len(densities):
-            return "相を 1 つ以上入れてください"
+            return i18n.t("material.err.phases_none")
         if len(set(fs)) != len(fs):
-            return "同じ相が 2 回あります"
+            return i18n.t("material.err.phase_dup")
         try:
             comps = [self._phase_comp(f) for f in fs]
         except (ValueError, FormulaError) as e:
             return str(e)
         try:
-            vs = [_float(v, f"{f} のvol% は数で入力してください。") for f, v in zip(fs, vols)]
-            rs = [_float(r, f"{f} の密度を入れてください（純物質の密度 g/cm³）。") for f, r in zip(fs, densities)]
+            vs = [_float(v, i18n.t("material.err.vol_nan", formula=f)) for f, v in zip(fs, vols)]
+            rs = [_float(r, i18n.t("material.err.vol_density", formula=f)) for f, r in zip(fs, densities)]
         except _Reject as e:
             return str(e)
         if any(not v > 0 for v in vs):
-            return "vol% は 0 より大きくしてください。"
+            return i18n.t("material.err.vol_positive")
         if any(not r > 0 for r in rs):
-            return "密度は 0 より大きくしてください。"
+            return i18n.t("material.err.density_positive_plain")
         masses = {el: self._atomdata[el].natural_weight for c in comps for el in c}
         frac = phases_to_atomic(comps, [formula_mass(c, masses) for c in comps], vs, rs)
         syms = list(frac)
@@ -2658,15 +2730,16 @@ class Backend(QObject):
             if is_manual(d["source"]):
                 mine[f] = r
             same = d["found"] and d["value"] == r            # 文献（または前に入れた）値のまま
-            rows.append({"formula": f, "value": r, "source": d["source"] if same else MANUAL, "phase": d["phase"] if same else ""})
-        what = "・".join(f"{f} {v:g}" for f, v in zip(fs, vs))
+            rows.append({"formula": f, "value": r, "source": d["source"] if same else MANUAL,
+                         "phase": d.get("phase_ja", "") if same else ""})
+        what = "・".join(f"{f} {v:g}" for f, v in zip(fs, vs))   # i18n: keep 保存される出典の文字列の一部
         reason = self._set_composition(material_id, layer, syms, [frac[s] for s in syms], "at",
-                                       set_density=(rho, f"混合則（vol% {what}・各相の密度から、気孔なし）"),
-                                       what_done="vol% で組成を入れる")
+                                       set_density=(rho, f"混合則（vol% {what}・各相の密度から、気孔なし）"),   # i18n: keep 保存される出典の文字列
+                                       what_done=i18n.t("material.history.volume"))
         if not reason:
             self.ws.ui.setdefault("volumePhases", {})[f"{material_id}:{int(layer)}"] = rows   # 次に開いたとき同じ相で見せる
             self._save()
-            self._notify_ok(f"vol% から原子比にしました。密度も混合則で {rho:.4g} g/cm³ にしました", "info", "undo")
+            self._notify_ok(i18n.t("material.notice.vol_applied", rho=f"{rho:.4g}"), "info", "undo")
         return reason
 
     # ---- 設定・フォルダ・ファイル ----
@@ -2676,19 +2749,19 @@ class Backend(QObject):
         if key == "srim_dir":
             return check_srim_dir(Path(v)) if v else []
         if key == "work_dir":
-            return validate_work_dir(v) if v else ["作業フォルダが決められません。フォルダを選んでください。"]
+            return validate_work_dir(v) if v else [i18n.t("settings.err.work_dir_empty")]
         if key == "out_dir":
             if not v:
-                return ["出力先が空です。フォルダを選んでください。"]
-            return ["出力先がフォルダではありません。"] if Path(v).exists() and not Path(v).is_dir() else []
+                return [i18n.t("settings.err.out_dir_empty")]
+            return [i18n.t("settings.err.out_dir_not_folder")] if Path(v).exists() and not Path(v).is_dir() else []
         if key == "theme":
-            return [] if v in THEMES else ["表示の設定は「システムに合わせる」「明るい」「暗い」のどれかです。"]
+            return [] if v in THEMES else [i18n.t("settings.err.theme")]
         if key == "ed_policy":
-            return [] if v in POLICIES else ["E_d の優先は「元素の値を先」「この物質の値を先」のどちらかです。"]
+            return [] if v in POLICIES else [i18n.t("settings.err.ed_policy")]
         if key == "no_draw":
-            return [] if v.lower() in ("true", "false") else ["描画の停止はオンかオフです。"]
+            return [] if v.lower() in ("true", "false") else [i18n.t("settings.err.no_draw")]
         if key == "motion":
-            return [] if v in MOTIONS else ["動きは「動かす」「減らす」のどちらかです。"]
+            return [] if v in MOTIONS else [i18n.t("settings.err.motion")]
         if key == "power_warn":
             if not v:
                 return []
@@ -2696,19 +2769,19 @@ class Backend(QObject):
                 x = _float(v, "")
             except _Reject:
                 x = float("nan")
-            return [] if x == x and 0 < x < 1e6 else ["出力密度の目安は 0 より大きい数（W/cm²）にしてください。空なら比べません。"]
-        return ["この設定は変えられません"]
+            return [] if x == x and 0 < x < 1e6 else [i18n.t("settings.err.power_warn")]
+        return [i18n.t("settings.err.unchangeable")]
 
     @Slot(str, "QVariant", result="QVariantList")
     def setSetting(self, key: str, value) -> list:
         v = str(value if value is not None else "").strip()
         if key not in SETTING_KEYS:
-            return ["この設定は変えられません"]
+            return [i18n.t("settings.err.unchangeable")]
         if key == "out_dir" and self._practice is not None:
-            return ["練習中は出力先を変えられません。練習を終えてから変えてください"]
+            return [i18n.t("settings.err.out_dir_practice")]
         if key == "language":        # 画面の言語は再起動まで変えない（保存だけ）
-            if v not in i18n.LANGUAGES:
-                return ["この言語は選べません"]
+            if v not in i18n.offered():
+                return [i18n.t("settings.err.language")]
             self._cfg.language = v
             self._save_config()
             self.languagePendingChanged.emit()
@@ -2754,7 +2827,7 @@ class Backend(QObject):
         self.settingsChanged.emit()
         return []
 
-    languagePending = Property(bool, lambda s: bool(s._cfg.language) and s._cfg.language != i18n.current(),
+    languagePending = Property(bool, lambda s: i18n.usable(s._cfg.language) not in ("", i18n.current()),
                                notify=languagePendingChanged)
 
     @Slot(result=str)
@@ -2763,12 +2836,12 @@ class Backend(QObject):
         if (reason := self.busy_reason()):
             return reason
         if self.practice_active():
-            return "練習を終えてから再起動してください"
+            return i18n.t("settings.restart.practice")
         if not self._save():
-            return "いまの作業を保存できませんでした"
+            return i18n.t("settings.restart.save_failed")
         # -P：作業フォルダを sys.path の先頭に入れない（同名の srim_studio を読み込ませない）
         if not _spawn_restart(["-P", "-m", "srim_studio.cli", *sys.argv[1:]]):
-            return "再起動できませんでした。いったん閉じてから、もう一度開いてください"
+            return i18n.t("settings.restart.failed")
         QCoreApplication.quit()
         return ""
 
@@ -2795,12 +2868,12 @@ class Backend(QObject):
         if not path:
             return ""
         if self._import["state"] == "running":
-            return "取り込みの最中です"
+            return i18n.t("settings.import.busy")
         if self._run._state != "idle":
-            msg = "見積もり・計算の最中は取り込めません。終わってからもう一度試してください"
+            msg = i18n.t("settings.import.run_busy")
             self._set_import(state="failed", text=msg)
             return msg
-        self._set_import(state="running", text=f"取り込んでいます：{path}", done=0, total=0)
+        self._set_import(state="running", text=i18n.t("settings.import.running", path=path), done=0, total=0)
         self._async.submit(import_srim, path, lambda d, t: self._importProgress.emit(d, t),
                            on_done=self._import_done, on_error=self._import_failed)
         return ""
@@ -2812,13 +2885,13 @@ class Backend(QObject):
     def _import_done(self, res: dict) -> None:
         problems = self.setSetting("srim_dir", res["path"])
         if problems:
-            self._set_import(state="failed", text="取り込みましたが使えません：" + " / ".join(problems))
+            self._set_import(state="failed", text=i18n.t("settings.import.unusable", problems=" / ".join(problems)))
             return
-        self._set_import(state="done", text=f"取り込みました（{res['files']} ファイル）。これからはこの SRIM を使います")
+        self._set_import(state="done", text=i18n.tn("settings.import.done", res["files"]))
         self.refreshSrimCandidates()
 
     def _import_failed(self, e) -> None:
-        text = str(e) if isinstance(e, SrimImportError) else f"取り込めませんでした（{e}）"
+        text = str(e) if isinstance(e, SrimImportError) else i18n.t("settings.import.failed", reason=e)
         self._set_import(state="failed", text=text)
 
     @Slot(str, str, result=str)
@@ -2843,16 +2916,16 @@ class Backend(QObject):
     @Slot(str, result=str)
     def openFolder(self, path: str) -> str:
         if not path:
-            return "フォルダが指定されていません"
+            return i18n.t("backend.folder.none")
         real = os.path.realpath(path)
         if not any(self._inside(real, r) for r in self._allowed_roots()):
-            return "出力先と結果のフォルダの中だけ開けます"
+            return i18n.t("backend.folder.outside")
         if not os.path.isdir(real):
-            return "フォルダが見つかりません"
+            return i18n.t("backend.folder.not_found")
         try:
             _open_path(real)
         except OSError as e:
-            return f"フォルダを開けませんでした（{e.strerror or e}）"
+            return i18n.t("backend.folder.open_failed", reason=e.strerror or e)
         return ""
 
     @Slot(str)
@@ -2865,14 +2938,14 @@ class Backend(QObject):
     @Slot(str, result=str)
     def importTrimIn(self, path: str) -> str:
         if self._atomdata is None:
-            return "SRIM の場所を設定すると、TRIM.IN を読み込めます"
+            return i18n.t("calc.err.trim_in_needs_srim")
         try:
             text = Path(path).read_text(encoding="cp932", errors="replace")
             spec = spec_from_trim_in(text, self._atomdata)
         except OSError as e:
-            return f"TRIM.IN を開けません（{e.strerror or e}）"
+            return i18n.t("calc.err.trim_in_open", error=e.strerror or e)
         except (ValueError, KeyError) as e:
-            return f"TRIM.IN を読めません（{e}）"
+            return i18n.t("calc.err.trim_in_read", error=e)
         ws, now = self.ws, _now_iso()
         mid, bid, cid = new_id("m"), new_id("b"), new_id("c")
         layers = [LayerSpec(Material.from_dict(ly["material"]), float(ly["width_A"]) / 1e4) for ly in spec.layers]
@@ -2883,11 +2956,11 @@ class Backend(QObject):
             ws.beams[bid] = BeamObj(bid, spec.ion, spec.ion_mass, spec.energy_keV, spec.angle_deg, now)
             ws.calcs[cid] = CalcObj(cid, mid, bid, spec.n_ions, spec.calc, list(spec.disk), spec.split, "draft", now,
                                     None, "TRIM.IN")
-        self._commit("TRIM.IN を読み込む", [], fn)
+        self._commit(i18n.t("calc.history.import"), [], fn)
         self._search["calc"] = ""
         self._rebuild_rows()
         self._set_selection("calc", [cid])
-        self._notify_ok("TRIM.IN を読み込みました（材料・ビーム・計算を 1 つずつ作りました）", "success", "undo")
+        self._notify_ok(i18n.t("calc.notice.trim_in_done"), "success", "undo")
         return ""
 
     @Slot(str, "QVariantList", result=str)
@@ -2895,11 +2968,11 @@ class Backend(QObject):
         ws = self.ws
         calcs = [ws.calcs[str(i)] for i in calc_ids if str(i) in ws.calcs]
         if not calcs:
-            return "書き出す計算を選んでください"
+            return i18n.t("calc.err.export_none")
         try:
             specs = [to_jobspec(c, ws, n) for c, n in zip(calcs, unique_job_names(calcs, ws))]
         except KeyError:
-            return "材料かビームが見つからない計算があります"
+            return i18n.t("calc.err.missing")
         if self._atomdata is not None:
             errs = validate_batch(specs, self._atomdata)
             if errs:
@@ -2907,8 +2980,8 @@ class Backend(QObject):
         try:
             save_batch(path, specs)
         except OSError as e:
-            return f"書き出せませんでした（{e.strerror or e}）"
-        self._notify(f"{len(specs)} 件の計算をバッチとして書き出しました", "success")
+            return i18n.t("calc.err.export", error=e.strerror or e)
+        self._notify(i18n.tn("calc.notice.exported", len(specs)), "success")
         return ""
 
     # ---- 非同期の更新 ----
@@ -2938,11 +3011,11 @@ class Backend(QObject):
             self._rebuild_rows()
             self._sync_selection()
             if problems:
-                self._notify(f"{len(problems)} 件の結果を読めませんでした（{problems[0]}）", "danger")
+                self._notify(i18n.tn("backend.results.unreadable", len(problems), reason=problems[0]), "danger")
             self.resultsRefreshed.emit()
 
         def failed(e):
-            self._notify(f"結果フォルダを読めませんでした（{e}）", "danger")
+            self._notify(i18n.t("backend.results.folder_failed", reason=e), "danger")
             self.resultsRefreshed.emit()
         self._async.submit(scan_results, dirs, self._atomdata, on_done=done, on_error=failed)
 
@@ -2954,16 +3027,16 @@ class Backend(QObject):
             n = sum(1 for k, v in out.items() if v is not subset[k])
             self._sources.update(out)
             if n:
-                self._notify(f"文献 {n} 件の引用数を更新しました", "success")
+                self._notify(i18n.tn("backend.citations.updated", n), "success")
             else:
-                self._notify("引用数を取得できませんでした。ネットワークを確かめてください", "danger")
+                self._notify(i18n.t("backend.citations.none"), "danger")
             self._sync_selection()
             self.citationsRefreshed.emit(n)
 
         def failed(e):
-            self._notify(f"引用数を更新できませんでした（{e}）", "danger")
+            self._notify(i18n.t("backend.citations.failed", reason=e), "danger")
             self.citationsRefreshed.emit(0)
-        self._notify("引用数を取得しています…")
+        self._notify(i18n.t("backend.citations.fetching"))
         self._async.submit(refresh_all, subset, on_done=done, on_error=failed)
 
     @Slot()
@@ -2985,7 +3058,7 @@ class Backend(QObject):
         if not ids:
             return ""
         if len(ids) > 1:
-            return f"選んだ {len(ids)} 件"
+            return i18n.tn("commands.selected_count", len(ids))
         if self._kind == "result":
             return self._results[ids[0]].title
         return self._label_for(self._kind, ids[0])
@@ -3018,19 +3091,19 @@ class Backend(QObject):
     def _cmd_create_calcs(self) -> str:
         ms, bs = self._first_selected("material"), self._first_selected("beam")
         if not ms or not bs:
-            return "計算を作るには、材料とビームが必要です"
-        return "" if self.createCalcs(ms, bs) else "計算を作れませんでした"
+            return i18n.t("calc.err.need_both")
+        return "" if self.createCalcs(ms, bs) else i18n.t("calc.err.create_failed")
 
     def _cmd_import(self) -> str:
-        p = _dialog_file("TRIM.IN を選んでください", "TRIM.IN (TRIM.IN *.in);;すべてのファイル (*)")
+        p = _dialog_file(i18n.t("calc.dialog.trim_in_title"), i18n.t("calc.dialog.trim_in_filter"))
         return self.importTrimIn(p) if p else ""
 
     def _cmd_export(self) -> str:
-        p = _dialog_save("バッチの保存先", "バッチ (*.json)")
+        p = _dialog_save(i18n.t("calc.dialog.batch_title"), i18n.t("calc.dialog.batch_filter"))
         return self.exportBatch(p, self._sel_ids()) if p else ""
 
     def _cmd_load_results(self) -> str:
-        p = _dialog_folder("結果が入っているフォルダを選んでください", self._cfg.out_dir)
+        p = _dialog_folder(i18n.t("commands.result.load_title"), self._cfg.out_dir)
         if not p:
             return ""
         if p not in self.ws.result_dirs:
@@ -3061,84 +3134,85 @@ class Backend(QObject):
 
     def _register_commands(self) -> None:
         R = self.registry.register
+        T = i18n.t
         has_sel = lambda s: bool(s._sel_ids())  # noqa: E731
         sel_title = lambda s: s._sel_title()  # noqa: E731
-        R(Command("sel.duplicate", "複製", "selection", ("Ctrl", "D")), has_sel,
-          lambda: "" if self.duplicate(self._kind, self._sel_ids()) else "複製できませんでした",
-          label=lambda s: f"{sel_title(s)} を複製" if s._kind in ("material", "beam") else "複製して新しく作る")
-        R(Command("sel.createCalc", "この材料で計算を作る", "selection"),
+        R(Command("sel.duplicate", T("commands.sel.duplicate"), "selection", ("Ctrl", "D")), has_sel,
+          lambda: "" if self.duplicate(self._kind, self._sel_ids()) else T("commands.sel.duplicate_failed"),
+          label=lambda s: T("commands.sel.duplicate_named", title=sel_title(s)) if s._kind in ("material", "beam") else T("commands.sel.duplicate_as_new"))
+        R(Command("sel.createCalc", T("commands.sel.create_calc"), "selection"),
           lambda s: s._kind == "material" and has_sel(s), self._cmd_create_calcs)
-        R(Command("sel.createCalcBeam", "このビームで計算を作る", "selection"),
+        R(Command("sel.createCalcBeam", T("commands.sel.create_calc_beam"), "selection"),
           lambda s: s._kind == "beam" and has_sel(s), self._cmd_create_calcs)
-        R(Command("sel.applyRec", "E_d のおすすめを適用", "selection"), lambda s: s._has_unapplied_rec(),
+        R(Command("sel.applyRec", T("commands.sel.apply_rec"), "selection"), lambda s: s._has_unapplied_rec(),
           lambda: self.applyRecommendations(self._sel_ids()[0]))
-        R(Command("sel.pickEd", "E_d を文献から選ぶ", "selection"), lambda s: s._atom_focus() is not None,
-          self._cmd_pick_ed, label=lambda s: f"{s._atom_focus()[2]} の E_d を文献から選ぶ")
-        R(Command("sel.delete", "削除", "selection", ("Delete",), danger=True), has_sel,
+        R(Command("sel.pickEd", T("commands.sel.pick_ed"), "selection"), lambda s: s._atom_focus() is not None,
+          self._cmd_pick_ed, label=lambda s: T("commands.sel.pick_ed_named", atom=s._atom_focus()[2]))
+        R(Command("sel.delete", T("commands.sel.delete"), "selection", ("Delete",), danger=True), has_sel,
           lambda: self.remove(self._kind, self._sel_ids()),
-          label=lambda s: (f"{sel_title(s)} を削除" if s._kind != "result" else f"{sel_title(s)} を一覧から外す"))
-        R(Command("run.estimate", "選んだバッチを見積もる", "calc", hint="20・200 個で短く走らせて測ります"),
+          label=lambda s: (T("commands.sel.delete_named", title=sel_title(s)) if s._kind != "result" else T("commands.sel.remove_result", title=sel_title(s))))
+        R(Command("run.estimate", T("commands.run.estimate"), "calc", hint=T("commands.run.estimate_hint")),
           lambda s: s._kind == "calc" and has_sel(s) and s._run.state == "idle",
           lambda: self._run.estimate(self._sel_ids()),     # 断られた理由も知らせる（Ctrl+E で黙って何も起きない、を作らない）
-          label=lambda s: f"選んだ {len(s._sel_ids())} 件を見積もる")
-        R(Command("run.start", "選んだバッチを実行", "calc", ("Ctrl", "Enter"), hint="シーケンスに足して実行。未見積もりなら先に見積もる"),
+          label=lambda s: i18n.tn("commands.run.estimate_n", len(s._sel_ids())))
+        R(Command("run.start", T("commands.run.start"), "calc", ("Ctrl", "Enter"), hint=T("commands.run.start_hint")),
           lambda s: s._kind == "calc" and has_sel(s) and (s._run.state == "idle" or s._seq._queue is not None),
-          lambda: self._seq.runBatches(self._sel_ids()), label=lambda s: f"選んだ {len(s._sel_ids())} 件を実行")
-        R(Command("seq.runAll", "シーケンスをすべて実行", "calc", ("Ctrl", "R"), hint="上から 1 バッチずつ"),
+          lambda: self._seq.runBatches(self._sel_ids()), label=lambda s: i18n.tn("commands.run.start_n", len(s._sel_ids())))
+        R(Command("seq.runAll", T("commands.seq.run_all"), "calc", ("Ctrl", "R"), hint=T("commands.seq.run_all_hint")),
           lambda s: s._run.state == "idle" or s._seq._queue is not None, lambda: self._seq.runAll())
-        R(Command("seq.estimate", "シーケンスを見積もり直す", "calc", ("Ctrl", "E"), hint="未実行のバッチを見積もる"),
+        R(Command("seq.estimate", T("commands.seq.estimate"), "calc", ("Ctrl", "E"), hint=T("commands.seq.estimate_hint")),
           lambda s: s._run.state == "idle", lambda: self._seq.estimateAll())
-        R(Command("seq.new", "新しいシーケンス", "create", ("Ctrl", "N")), lambda s: True,
-          lambda: "" if self.newSequence() else "作れませんでした")
-        R(Command("seq.add", "選んだバッチをシーケンスに足す", "calc"),
+        R(Command("seq.new", T("commands.seq.new"), "create", ("Ctrl", "N")), lambda s: True,
+          lambda: "" if self.newSequence() else T("commands.create_failed"))
+        R(Command("seq.add", T("commands.seq.add"), "calc"),
           lambda s: s._kind == "calc" and has_sel(s), lambda: self._seq.addToSequence(self._sel_ids()) or "")
-        R(Command("seq.group", "選んだバッチをグループにまとめる", "calc", ("Ctrl", "G")),
-          lambda s: s._kind == "calc" and has_sel(s), lambda: "" if self._seq.groupBatches(self._sel_ids()) else "まとめられませんでした")
-        R(Command("run.cancel", "実行中の計算を中止", "calc", danger=True, confirm=True), lambda s: s._run.state == "running",
+        R(Command("seq.group", T("commands.seq.group"), "calc", ("Ctrl", "G")),
+          lambda s: s._kind == "calc" and has_sel(s), lambda: "" if self._seq.groupBatches(self._sel_ids()) else T("commands.seq.group_failed"))
+        R(Command("run.cancel", T("commands.run.cancel"), "calc", danger=True, confirm=True), lambda s: s._run.state == "running",
           lambda: self._run.cancel() or "")
-        R(Command("calc.export", "選んだ計算をバッチとして書き出す", "calc", hint="srim-studio run に渡せる JSON"),
+        R(Command("calc.export", T("commands.calc.export"), "calc", hint=T("commands.calc.export_hint")),
           lambda s: s._kind == "calc" and has_sel(s), self._cmd_export)
-        R(Command("create.material", "新しい材料（化学式から）", "create"), lambda s: True,
-          lambda: "" if self.create("material") else "作れませんでした")
-        R(Command("create.beam", "新しいビーム", "create"), lambda s: True,
-          lambda: "" if self.create("beam") else "作れませんでした")
-        R(Command("create.calc", "計算を作る（選んだ材料 × ビーム）", "create"), lambda s: True, self._cmd_create_calcs)
-        R(Command("create.import", "TRIM.IN を読み込む", "create"), lambda s: True, self._cmd_import)
-        R(Command("result.load", "フォルダから結果を読み込む", "result"), lambda s: True, self._cmd_load_results)
-        for n, (k, label) in enumerate([("material", "1 材料"), ("beam", "2 ビーム"), ("calc", "3 計算"),
-                                        ("sequence", "4 シーケンス")]):
-            R(Command(f"nav.{k}", label, "nav", ("Alt", str(n + 1)), hint="準備の段"), lambda s: True,
+        R(Command("create.material", T("commands.create.material"), "create"), lambda s: True,
+          lambda: "" if self.create("material") else T("commands.create_failed"))
+        R(Command("create.beam", T("commands.create.beam"), "create"), lambda s: True,
+          lambda: "" if self.create("beam") else T("commands.create_failed"))
+        R(Command("create.calc", T("commands.create.calc"), "create"), lambda s: True, self._cmd_create_calcs)
+        R(Command("create.import", T("commands.create.import"), "create"), lambda s: True, self._cmd_import)
+        R(Command("result.load", T("commands.result.load"), "result"), lambda s: True, self._cmd_load_results)
+        for n, k in enumerate(("material", "beam", "calc", "sequence")):
+            R(Command(f"nav.{k}", T(f"commands.nav.{k}"), "nav", ("Alt", str(n + 1)), hint=T("commands.nav.step_hint")), lambda s: True,
               lambda n=n: setattr(self, "step", n) or "")
-        R(Command("mode.setup", "準備", "nav", ("Ctrl", "1"), hint="モード"), lambda s: True,
+        R(Command("mode.setup", T("commands.mode.setup"), "nav", ("Ctrl", "1"), hint=T("commands.mode.hint")), lambda s: True,
           lambda: setattr(self, "mode", "setup") or "")
-        R(Command("nav.result", "結果の分析", "nav", ("Ctrl", "2"), hint="モード"), lambda s: True,
+        R(Command("nav.result", T("commands.mode.analysis"), "nav", ("Ctrl", "2"), hint=T("commands.mode.hint")), lambda s: True,
           lambda: setattr(self, "mode", "analysis") or "")
-        R(Command("view.inspector", "インスペクターを開く・閉じる", "view", ("Ctrl", "I")), lambda s: True,
+        R(Command("view.inspector", T("commands.view.inspector"), "view", ("Ctrl", "I")), lambda s: True,
           lambda: self.toggleInspector() or "")
-        R(Command("view.settings", "設定を開く", "settings", ("Ctrl", ",")), lambda s: True,
+        R(Command("view.settings", T("commands.view.settings"), "settings", ("Ctrl", ",")), lambda s: True,
           lambda: self.settingsRequested.emit() or "")
-        R(Command("settings.language", "Language / 言語", "settings"), lambda s: i18n.choice_open(), self._cmd_language)
-        R(Command("view.nextPalette", "配色を次へ", "view", hint="遊び：22 の配色を順に"), lambda s: True,
+        R(Command("settings.language", "Language / 言語", "settings"),  # i18n: keep 2 言語を並べた固定の名前。訳さない
+          lambda s: i18n.choice_open(), self._cmd_language)
+        R(Command("view.nextPalette", T("commands.view.next_palette"), "view", hint=T("commands.view.next_palette_hint")), lambda s: True,
           lambda: self.nextPalette() or "")
         for p in PALETTES:
-            R(Command("view.palette." + p["id"], "配色：" + p["name"], "view", hint=p["source"]), lambda s: True,
+            R(Command("view.palette." + p["id"], T("commands.view.palette", name=palette_name(p["id"])), "view", hint=palette_source(p["id"])), lambda s: True,
               lambda pid=p["id"]: self.setPalette(pid) or "")
-        R(Command("view.toggleTheme", "テーマを切り替える", "view", hint="明るい ⇄ 暗い"), lambda s: True,
+        R(Command("view.toggleTheme", T("commands.view.toggle_theme"), "view", hint=T("commands.view.toggle_theme_hint")), lambda s: True,
           self._cmd_toggle_theme)
-        R(Command("view.togglePane", "左のペインを閉じる", "view", ("Ctrl", "B")), lambda s: True,
+        R(Command("view.togglePane", T("commands.view.close_pane"), "view", ("Ctrl", "B")), lambda s: True,
           lambda: setattr(self, "leftCollapsed", not self.leftCollapsed) or "",
-          label=lambda s: "左のペインを開く" if s.leftCollapsed else "左のペインを閉じる")
-        R(Command("settings.srim", "SRIM の場所を設定", "settings"), lambda s: True,
-          lambda: self._cmd_folder_setting("srim_dir", "SRIM のフォルダを選んでください"))
-        R(Command("settings.out", "出力先を変える", "settings"), lambda s: True,
-          lambda: self._cmd_folder_setting("out_dir", "結果の出力先を選んでください"))
+          label=lambda s: T("commands.view.open_pane") if s.leftCollapsed else T("commands.view.close_pane"))
+        R(Command("settings.srim", T("commands.settings.srim"), "settings"), lambda s: True,
+          lambda: self._cmd_folder_setting("srim_dir", T("commands.settings.srim_title")))
+        R(Command("settings.out", T("commands.settings.out"), "settings"), lambda s: True,
+          lambda: self._cmd_folder_setting("out_dir", T("commands.settings.out_title")))
         register_analysis_commands(self)
-        R(Command("settings.citations", "E_d の引用数を更新", "settings", hint="OpenAlex に DOI だけを送ります"),
+        R(Command("settings.citations", T("commands.settings.citations"), "settings", hint=T("commands.settings.citations_hint")),
           lambda s: True, lambda: self.refreshCitations() or "")
         # チュートリアル（docs/design/tutorial.md）。入り口は右上の札・設定・ここ
-        R(Command("tutorial.resume", "チュートリアル", "settings", hint="チュートリアルを続ける・始める（練習用の作業で）"),
+        R(Command("tutorial.resume", T("commands.tutorial.resume"), "settings", hint=T("commands.tutorial.resume_hint")),
           lambda s: not s._tour._active, lambda: self._tour.resume())
-        R(Command("tutorial.suspend", "チュートリアルを中断", "settings", hint="本人の作業に戻る。次は同じ段から"),
+        R(Command("tutorial.suspend", T("commands.tutorial.suspend"), "settings", hint=T("commands.tutorial.suspend_hint")),
           lambda s: s._tour._active, lambda: self._tour.suspend() or "")
 
     def _titles(self, kind: str) -> list[tuple[str, str]]:
@@ -3152,12 +3226,12 @@ class Backend(QObject):
         return [(r.id, r.title) for r in self._results.values() if r.id not in ws.hidden_results]
 
     def _object_items(self, query: str, limit: int = 8) -> list[dict]:
-        out = [{"id": f"open|{kind}|{i}", "text": f"{title} を開く", "keys": [], "hint": KIND_LABELS[kind],
-                "danger": False, "confirm": False}
+        out = [{"id": f"open|{kind}|{i}", "text": i18n.t("commands.found.open", title=title), "keys": [],
+                "hint": i18n.t(f"shell.kind.{kind}"), "danger": False, "confirm": False}
                for kind in KINDS for i, title in self._titles(kind) if matches([title], query)]
-        out += [{"id": f"seqopen|{s.id}", "text": f"シーケンス「{s.title}」を開く", "keys": [], "hint": "シーケンス",
-                 "danger": False, "confirm": False}
-                for s in self.ws.sequences.values() if matches([s.title, "シーケンス"], query)]
+        out += [{"id": f"seqopen|{s.id}", "text": i18n.t("commands.found.open_sequence", title=s.title), "keys": [],
+                 "hint": i18n.t("commands.found.sequence_kind"), "danger": False, "confirm": False}
+                for s in self.ws.sequences.values() if matches([s.title, i18n.t("commands.found.sequence_kind")], query)]
         return out[:limit]
 
     def _recent_items(self) -> list[dict]:
@@ -3170,21 +3244,21 @@ class Backend(QObject):
                 dt = (self.ws.calcs[i].created_at if kind == "calc" else self._results[i].created_at)
                 try:
                     d = datetime.fromisoformat(dt)
-                    stamp = f"（{d.month}/{d.day}）"
+                    stamp = i18n.t("commands.found.stamp", month=d.month, day=d.day)
                 except ValueError:
                     stamp = ""
-                out.append({"id": f"dup|{kind}|{i}", "text": f"{title}{stamp}を複製して新しく作る", "keys": [],
-                            "hint": KIND_LABELS[kind], "danger": False, "confirm": False})
+                out.append({"id": f"dup|{kind}|{i}", "text": i18n.t("commands.found.duplicate", title=title, stamp=stamp), "keys": [],
+                            "hint": i18n.t(f"shell.kind.{kind}"), "danger": False, "confirm": False})
             else:
-                out.append({"id": f"open|{kind}|{i}", "text": f"{title} を開く", "keys": [],
-                            "hint": KIND_LABELS[kind], "danger": False, "confirm": False})
+                out.append({"id": f"open|{kind}|{i}", "text": i18n.t("commands.found.open", title=title), "keys": [],
+                            "hint": i18n.t(f"shell.kind.{kind}"), "danger": False, "confirm": False})
             if len(out) >= 5:
                 break
         return out
 
     @Slot(str, result="QVariantList")
     def commands(self, query: str) -> list:
-        return self.registry.available(self, query, selection_title=f"{self._sel_title()} に" if self._sel_ids() else "",
+        return self.registry.available(self, query, selection_title=i18n.t("commands.selection_title", title=self._sel_title()) if self._sel_ids() else "",
                                        extra={"recent": self._recent_items(),
                                               "found": self._object_items(query) if query.strip() else []})
 
@@ -3192,21 +3266,21 @@ class Backend(QObject):
     def runCommand(self, command_id: str) -> str:
         if command_id.startswith("seqopen|"):
             sid = command_id.split("|", 1)[1]
-            reason = "" if sid in self.ws.sequences else "見つかりませんでした"
+            reason = "" if sid in self.ws.sequences else i18n.t("commands.not_found")
             if not reason:
                 self.mode = "setup"
                 self._seq.openTab(sid)
         elif command_id.startswith(("open|", "dup|")):
             op, kind, id_ = command_id.split("|", 2)
             if kind not in KINDS or not self._exists(kind, id_):
-                reason = "見つかりませんでした"
+                reason = i18n.t("commands.not_found")
             elif op == "open":
                 self._search[kind] = ""
                 self._rebuild_rows()
                 self._set_selection(kind, [id_])
                 reason = ""
             else:
-                reason = "" if self.duplicate(kind, [id_]) else "複製できませんでした"
+                reason = "" if self.duplicate(kind, [id_]) else i18n.t("commands.sel.duplicate_failed")
         else:
             reason = self.registry.run(self, command_id)
         if reason:

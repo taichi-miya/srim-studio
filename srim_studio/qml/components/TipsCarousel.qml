@@ -63,7 +63,7 @@ FocusScope {
             x: Theme.space4; y: Theme.space3
             spacing: Theme.space2
             Rectangle { width: 8; height: 8; radius: 4; color: Theme.signal; anchors.verticalCenter: parent.verticalCenter }
-            UiText { text: "待つ間に：照射の Tips"; role: "caption"; medium: true; color: Theme.signal; anchors.verticalCenter: parent.verticalCenter }
+            UiText { text: i18n.t1("tour.tips.head"); role: "caption"; medium: true; color: Theme.signal; anchors.verticalCenter: parent.verticalCenter }
         }
         Row {        // 前／次・枚数・止める（狭いカードでは中身の下）
             id: nav
@@ -83,7 +83,7 @@ FocusScope {
                     HoverHandler { id: nh; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: { if (modelData.flip) root.prev(); else root.next() } }
                     Accessible.role: Accessible.Button
-                    Accessible.name: modelData.flip ? "前の Tips" : "次の Tips"
+                    Accessible.name: modelData.flip ? i18n.t1("tour.tips.prev") : i18n.t1("tour.tips.next")
                 }
             }
             UiText {
@@ -98,11 +98,11 @@ FocusScope {
                 visible: root.count > 1
                 width: pauseText.implicitWidth + 20; height: 28; radius: 14
                 color: ph.hovered ? Theme.hover : "transparent"
-                UiText { id: pauseText; anchors.centerIn: parent; text: root.held ? "再開" : "止める"; role: "caption"; muted: true }
+                UiText { id: pauseText; anchors.centerIn: parent; text: root.held ? i18n.t1("tour.tips.resume") : i18n.t1("tour.tips.pause"); role: "caption"; muted: true }
                 HoverHandler { id: ph; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: root.held = !root.held }
                 Accessible.role: Accessible.Button
-                Accessible.name: root.held ? "Tips の自動の切り替えを再開" : "Tips の自動の切り替えを止める"
+                Accessible.name: root.held ? i18n.t1("tour.tips.resume_label") : i18n.t1("tour.tips.pause_label")
             }
         }
 

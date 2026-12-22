@@ -8,6 +8,7 @@ import components
 // （チュートリアルを見ての修正点 24：どこで突き抜けたかを 1 個ずつの図で一目に）。ヒストグラムにも同じ帯に赤い棒。
 Item {
     id: root
+    objectName: "previewPanel." + index
     property int index: 0
     property string calcId: ""
     property string title: ""
@@ -17,7 +18,7 @@ Item {
     readonly property real span: target * 1.08          // 横軸の右端（底の線の右に突き抜けの帯）
     readonly property int outCount: hasData ? (pv.transmitted || 0) : 0
     readonly property bool counted: !hasData || pv.counted !== false
-    readonly property string outLabel: (counted ? "突き抜け " : "止まらなかった ") + outCount
+    readonly property string outLabel: i18n.t(counted ? "beam.preview.transmitted" : "beam.preview.not_stopped", {n: outCount})
     function fateOf(p) { return p.fate !== undefined ? p.fate : (p.depth[p.depth.length - 1] <= target ? "stopped" : "transmitted") }
     readonly property real latMax: {
         var m = 0.1;
@@ -74,7 +75,7 @@ Item {
             UiText {
                 visible: root.hasData
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.hasData ? root.pv.nIons + " 個のうち " + root.pv.paths.length + " 本の飛跡" : ""
+                text: root.hasData ? i18n.t("beam.preview.tracks", {ions: root.pv.nIons, paths: root.pv.paths.length}) : ""
                 role: "caption"; muted: true
             }
         }
@@ -93,7 +94,7 @@ Item {
             UiText {
                 objectName: "calc.preview.fix." + root.index
                 visible: root.hasData && !root.pv.ok
-                text: "標的を厚くする"
+                text: i18n.t1("beam.preview.thicken")
                 color: Theme.accent
                 medium: true
                 MouseArea {
@@ -105,7 +106,7 @@ Item {
             UiText {
                 objectName: "calc.preview.error." + root.index
                 visible: !root.hasData
-                text: "見積もりの飛跡を出せませんでした（" + (root.pv && root.pv.error ? root.pv.error : "") + "）"
+                text: i18n.t("beam.preview.failed", {error: root.pv && root.pv.error ? root.pv.error : ""})
                 muted: true
             }
         }
@@ -114,7 +115,7 @@ Item {
             visible: root.hasData
             width: parent.width
             height: 176
-            UiText { x: 0; y: 0; text: "横方向 [µm]"; role: "caption"; muted: true }
+            UiText { x: 0; y: 0; text: i18n.t1("beam.preview.lateral"); role: "caption"; muted: true }
             Canvas {
                 id: traj
                 objectName: "calc.preview.canvas." + root.index
@@ -202,7 +203,7 @@ Item {
             visible: root.hasData
             width: parent.width
             height: 100
-            UiText { x: 0; y: 0; text: "止まった数"; role: "caption"; muted: true }
+            UiText { x: 0; y: 0; text: i18n.t1("beam.preview.stopped"); role: "caption"; muted: true }
             Canvas {
                 id: hist
                 objectName: "calc.preview.hist." + root.index
@@ -255,7 +256,7 @@ Item {
         UiText {
             visible: root.hasData
             x: root.padL
-            text: "深さ [µm]（標的の底 " + root.fmtTick(root.target) + " µm）"
+            text: i18n.t("beam.preview.depth", {bottom: root.fmtTick(root.target)})
             role: "caption"; muted: true
         }
     }

@@ -9,6 +9,7 @@ import test_outputs
 from srim_studio.core import config, materials, outputs, scheduler
 from srim_studio.core.batch import JobSpec, load_batch, save_batch, spec_from_trim_in, sweep, to_job, validate, validate_batch
 from srim_studio.core.ed.model import load_db
+from srim_studio.core.messages import render
 from srim_studio.core.elements import load_atomdata
 from srim_studio.core.materials import Material, builtin_presets, material_from_formula
 from srim_studio.core.scheduler import Chunk, Job, Runner
@@ -246,6 +247,6 @@ def test_finalize_failure_fails_job_not_runner(tmp_path, monkeypatch):
     rec = scheduler._JobRec(_job(), "k", [Chunk("j", 1, 100, 1, "done")], jd, next_seed=2)
     r._recs = [rec]
     r._merge(rec)
-    assert rec.state == "failed" and "合算後" in rec.error
+    assert rec.state == "failed" and "合算後" in render(rec.error)
     r._finish([])
     assert r.summary_path is None

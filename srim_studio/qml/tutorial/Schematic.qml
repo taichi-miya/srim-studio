@@ -56,11 +56,11 @@ Item {
                 }
                 c.fillStyle = mute;
                 c.font = "11px '" + Theme.fontSans + "'";
-                c.fillText("ビーム", x1 + 12, 20);
-                c.fillText("箔のホイール", x1 + 12, 42);
-                c.fillText("（右端は遮蔽）", x1 + 12, 56);
-                c.fillText("止まる深さが", x1 + 12, sy + 34);
-                c.fillText("箔ごとに違う", x1 + 12, sy + 50);
+                c.fillText(i18n.t1("tour.fig.beam"), x1 + 12, 20);
+                c.fillText(i18n.t1("tour.fig.wheel"), x1 + 12, 42);
+                c.fillText(i18n.t1("tour.fig.shield"), x1 + 12, 56);
+                c.fillText(i18n.t1("tour.fig.depth1"), x1 + 12, sy + 34);
+                c.fillText(i18n.t1("tour.fig.depth2"), x1 + 12, sy + 50);
             } else {
                 // 2 枚：h が小さい・h が大きい
                 for (var pnl = 0; pnl < 2; pnl++) {
@@ -89,10 +89,12 @@ Item {
                     c.beginPath(); c.moveTo(cxp - 12, top - 18); c.lineTo(cxp + 12, top - 18); c.lineTo(cxp, top + hh * 0.6); c.closePath(); c.fill();
                     c.fillStyle = mute;
                     c.font = "11px '" + Theme.fontSans + "'";
-                    c.fillText(pnl === 0 ? "h が小さい：塑性域は損傷層の中" : "h が大きい：塑性域が未照射部に入る", px0, h - 6);
-                    c.fillText("損傷層 t", px0 + 2, top + t - 5);
+                    var cap = (pnl === 0 ? i18n.t1("tour.fig.h_small") : i18n.t1("tour.fig.h_large")).split("\n");      // 長い文は 2 行（下の行が底）
+                    for (var ci = 0; ci < cap.length; ci++) c.fillText(cap[ci], px0, h - 6 - (cap.length - 1 - ci) * 13);
+                    c.fillText(i18n.t1("tour.fig.layer"), px0 + 2, top + t - 5);
                     c.fillStyle = pnl === 0 ? acc : Theme.danger;
-                    c.fillText("塑性域（約 5h）", px0 + pw - 86, top + t + 16);
+                    var zt = i18n.t1("tour.fig.zone");
+                    c.fillText(zt, Math.min(px0 + pw - 86, px0 + pw - 2 - c.measureText(zt).width), top + t + 16);
                 }
             }
         }

@@ -1,0 +1,23 @@
+{
+  "tips.sep": ", ",
+  "tips.card_n": "{n}번째 카드",
+  "tips.load.unreadable": "{name} 파일을 읽을 수 없습니다({error})",
+  "tips.load.no_list": "{name} 파일에 tips 목록이 없습니다",
+  "tips.load.version": "{name} 파일의 version {version}은(는) 읽을 수 없습니다({supported}만 지원)",
+  "tips.load.wrong_shape": "{where}: 형식이 맞지 않습니다",
+  "tips.load.missing": "{where}: {fields} 항목이 없습니다",
+  "tips.load.duplicate_id": "{where}: id {id}이(가) 중복됩니다",
+  "tips.load.image_format": "{where}: 이미지 {image}의 형식은 사용할 수 없습니다({formats})",
+  "tips.load.image_missing": "{where}: 이미지 {image}이(가) 없습니다",
+  "tips.check.title_long": "제목이 {max}자를 넘습니다({len}자)",
+  "tips.check.body_long": "본문이 기준인 약 {max}자를 넘습니다({len}자)",
+  "tips.reject.json": "JSON을 읽을 수 없습니다({error}, {line}번째 줄)",
+  "tips.reject.no_list": "tips 목록이 없습니다",
+  "tips.reject.wrong_shape": "형식이 맞지 않습니다",
+  "tips.reject.no_source": "출처가 없습니다",
+  "tips.reject.no_title_or_body": "제목 또는 본문이 없습니다",
+  "tips.reject.untitled": "(제목 없음)",
+  "tips.reject.no_title": "제목이 없습니다",
+  "tips.reject.no_source_line": "출처 줄(‘출처: …’)이 없습니다",
+  "tips.reject.no_body": "본문이 없습니다"
+}

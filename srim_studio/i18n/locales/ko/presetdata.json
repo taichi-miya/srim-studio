@@ -1,0 +1,14 @@
+{
+  "presetdata.material.F82H.note": "density: Shiba 1997 4.2.1절 밀도(p. 29) / 격자 결합 에너지 3.0 eV(Fe, Cr, W, C, V, Mn, N, Ni, Ta)는 출처가 없는 기본값. N의 표면 결합 에너지 2.0 eV는 출처가 없는 기본값(ATOMDATA는 0.00).",
+  "presetdata.material.W.note": "density: Particle Data Group 2024 tungsten (W) / 격자 결합 에너지 3.0 eV(W)는 출처가 없는 기본값.",
+  "presetdata.material.SiC.note": "density: Snead 2017 Density, porosity, and fiber volume fraction / 격자 결합 에너지 3.0 eV(C)는 출처가 없는 기본값.",
+  "presetdata.material.MA956.note": "composition: Special Metals SMC-008 Table 1 limiting range, mid-range (Cr 20, Al 4.75, Ti 0.4, Y2O3 0.5 wt%), at% calculated / density 7.25 (Special Metals SMC-008). Al-rich: ideal mixing underestimates density by about 3%.",
+  "presetdata.material.PM2000.note": "composition: Walker et al. 2009 Table 1 nominal (Cr 19.0, Al 5.5, Ti 0.5, Y2O3 0.5 wt%; doi:10.1002/adem.200800407) / density 7.18 (Plansee specification quoted in the same paper). Bhadeshia 1997 lists Cr 20.0 instead.",
+  "presetdata.material.MA957.note": "composition: Bhadeshia 1997 nominal (C 0.01, Cr 14.0, Mo 0.3, Ti 1.0, N 0.012, Y2O3 0.27 wt%; doi:10.1016/S0921-5093(96)10507-4) / density 7.62 (Regle 1994 thesis, quoted in Bhadeshia 1997).",
+  "presetdata.material.EUROFER97.note": "조성의 추천 등급 D: V는 가정한 값(조달 사양의 V는 0.15–0.25 wt%이며 목푯값 없음. 중앙인 0.20 wt%를 임시로 넣음). 실제 히트 분석(EUROFER97-2 히트 993402, V 0.20 wt%, Tan et al. 2016 Table 1)과는 다른 것. composition: Gaganidze et al. 2018 Table 1 procurement specification (doi:10.1016/j.fusengdes.2018.06.027), C 0.11, Cr 9.0, W 1.1, Mn 0.40, V 0.20 (assumed mid-range; target not given), Ta 0.12, N 0.030, Fe bal; at% calculated in the earlier study / density 7.75 (design-data value, original Tavassoli DISDC 2004 not read; 1.5% below F82H).",
+  "presetdata.material.EUROFER97.grade_reason": "V는 가정한 값(사양 0.15–0.25 wt%의 중앙 0.20 wt%, 목푯값 없음)",
+  "presetdata.material.W-3Re.note": "composition: Re 3 wt% (A.L.M.T. W-3%Re, Nogami et al. 2026 Table 1, doi:10.1585/pfr.21.1405047) / density 19.4 (Nanmac data sheet Rev. 10-19-09).",
+  "presetdata.degrader.kasada-18.name": "Kasada 연구실 18구멍 휠",
+  "presetdata.degrader.kasada-18.note": "개방 3·Al 5.0 µm ×4·Al 5.5 µm ×4·Al 6.0 µm ×4·두꺼운 Ta(차폐) ×3. 슬롯은 12시 위치를 0번으로 하여 시계 방향으로 20°씩(사진과 손으로 그린 그림을 바탕으로 함). Ta의 두께는 불명(차폐이므로 빔을 막는 것으로 취급).",
+  "presetdata.degrader.kasada-18.thick_ta": "두꺼운 Ta 차폐"
+}

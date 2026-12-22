@@ -1,0 +1,14 @@
+{
+  "refs.heading": "引用文献（SRIM Studio が書き出した一覧。SRIM の論文と、計算に使った値の出典）",
+  "refs.used": "    使った値: ",
+  "refs.use_sep": "、",
+  "refs.use.srim": "SRIM-2013 による計算",
+  "refs.use.mass": "イオン質量: {symbol}",
+  "refs.use.density": "密度: {name}",
+  "refs.use.atom": "{what}: {symbol}（{name}）",
+  "refs.use.layer": "層 {i}",
+  "refs.use.trace": "（母相 {host} の値を流用）",
+  "refs.unresolved_head": "出典を一覧から特定できなかった値（記録された出典の文字のまま）:",
+  "refs.rules_head": "解析のきまりの根拠（入力された文字のまま）:",
+  "refs.software_head": "ソフトウェア（Software credit）:"
+}

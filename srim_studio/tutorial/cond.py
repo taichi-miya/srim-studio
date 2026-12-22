@@ -41,7 +41,7 @@ def tokenize(s: str) -> list[Tok]:
     while pos < len(s):
         m = _TOKEN.match(s, pos)
         if not m:
-            raise CondError(f"読めない文字: {s[pos:pos + 12]!r}")
+            raise CondError(f"読めない文字: {s[pos:pos + 12]!r}")  # i18n: keep 開発者向け
         pos = m.end()
         kind = m.lastgroup
         if kind == "ws":
@@ -64,7 +64,7 @@ class _Parser:
     def take(self, text: str | None = None) -> Tok:
         tok = self.peek()
         if tok is None or (text is not None and tok.text != text):
-            raise CondError(f"{text!r} が要ります（{tok.text if tok else '終わり'}）")
+            raise CondError(f"{text!r} が要ります（{tok.text if tok else '終わり'}）")  # i18n: keep 開発者向け
         self.i += 1
         return tok
 
@@ -75,7 +75,7 @@ class _Parser:
     def parse(self):
         node = self.or_()
         if self.peek() is not None:
-            raise CondError(f"余分な語: {self.peek().text!r}")
+            raise CondError(f"余分な語: {self.peek().text!r}")  # i18n: keep 開発者向け
         return node
 
     def or_(self):
@@ -119,7 +119,7 @@ class _Parser:
     def value(self):
         tok = self.peek()
         if tok is None:
-            raise CondError("値がありません")
+            raise CondError("値がありません")  # i18n: keep 開発者向け
         if tok.kind == "num":
             self.take()
             return ("lit", float(tok.text))
@@ -146,7 +146,7 @@ class _Parser:
             return ("list" if close == "]" else "set", items)
         if tok.kind == "name":
             return self.path()
-        raise CondError(f"値として読めない: {tok.text!r}")
+        raise CondError(f"値として読めない: {tok.text!r}")  # i18n: keep 開発者向け
 
     def path(self):
         parts = [self.take().text]
@@ -155,7 +155,7 @@ class _Parser:
                 self.take()
                 tok = self.take()
                 if tok.kind not in ("name", "kw"):
-                    raise CondError(f"道の名前が要ります: {tok.text!r}")
+                    raise CondError(f"道の名前が要ります: {tok.text!r}")  # i18n: keep 開発者向け
                 parts.append(tok.text)
             elif self.at("["):
                 self.take()
@@ -165,7 +165,7 @@ class _Parser:
                 elif tok.kind == "str":
                     parts.append(tok.text[1:-1])
                 else:
-                    raise CondError(f"添字が読めない: {tok.text!r}")
+                    raise CondError(f"添字が読めない: {tok.text!r}")  # i18n: keep 開発者向け
                 self.take("]")
             else:
                 return ("path", tuple(parts))

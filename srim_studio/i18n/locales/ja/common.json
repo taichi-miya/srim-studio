@@ -2,8 +2,6 @@
   "common.language": "言語",
   "common.language_prompt": "言語を選んでください",
   "common.language_later": "あとで設定から変えられます",
-  "common.ok": "決定",
-  "common.test_value": "値 {value:.3g}",
-  "common.test_batches": "{n} バッチ",
-  "common.test_only_ja": "日本語だけ"
+  "common.language_review": "確認中",
+  "common.ok": "決定"
 }

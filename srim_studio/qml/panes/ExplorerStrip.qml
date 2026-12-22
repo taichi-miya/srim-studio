@@ -25,12 +25,12 @@ Item {
     readonly property bool picking: kind === "material" && pick.mid !== undefined
     readonly property var listModel: kind === "material" ? backend.materials : kind === "beam" ? backend.beams : backend.calcs
     readonly property var presets: isPreset ? backend.seq.calcPresets() : []
-    readonly property var titles: ({ "material": "材料", "beam": "ビーム", "preset": "計算の設定", "calc": "このタブのバッチ" })
-    readonly property var newLabels: ({ "material": "新しい材料", "beam": "新しいビーム", "preset": "", "calc": "新しいバッチ" })
+    readonly property var titles: ({ "material": i18n.t1("shell.title.material"), "beam": i18n.t1("shell.title.beam"), "preset": i18n.t1("shell.title.preset"), "calc": i18n.t1("shell.title.calc") })
+    readonly property var newLabels: ({ "material": i18n.t1("shell.new.material"), "beam": i18n.t1("shell.new.beam"), "preset": "", "calc": i18n.t1("shell.new.batch") })
     readonly property var sortChoices: ({
-        "material": [["recent", "最近使った順"], ["name", "名前順"]],
-        "beam": [["energy", "エネルギー順"], ["recent", "最近使った順"]],
-        "calc": [["new", "新しい順"], ["state", "状態順"]]
+        "material": [["recent", i18n.t1("shell.sort.recent")], ["name", i18n.t1("shell.sort.name")]],
+        "beam": [["energy", i18n.t1("shell.sort.energy")], ["recent", i18n.t1("shell.sort.recent")]],
+        "calc": [["new", i18n.t1("shell.sort.newest")], ["state", i18n.t1("shell.sort.state")]]
     })
     readonly property var createCommand: ({ "material": "create.material", "beam": "create.beam", "calc": "create.calc" })
     readonly property int count: isPreset ? presets.length : listModel.count
@@ -49,7 +49,7 @@ Item {
         return c !== null && c.calc === p.calc && c.n_ions === p.n_ions;
     }
     function applyPreset(p) {
-        if (calcInfo === null) { backend.notifyText("先にバッチを選んでください（2 ビームで「次へ：計算」）", "danger"); return }
+        if (calcInfo === null) { backend.notifyText(i18n.t1("shell.explorer.pick_first"), "danger"); return }
         backend.seq.applyPreset(p.id, calcInfo.ids);
     }
     onKindChanged: { syncFromBackend(); sortMenu.visible = false }
@@ -70,7 +70,7 @@ Item {
             clip: true
             spacing: 8
             UiText { id: ttl; text: root.titles[root.kind]; role: "bodyStrong" }
-            UiText { objectName: "countText"; text: root.count + " 件"; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
+            UiText { objectName: "countText"; text: i18n.tn("shell.count_items", root.count, {}); role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
         }
         Row {
             id: rightRow
@@ -83,7 +83,7 @@ Item {
                 visible: !root.isPreset
                 height: 28
                 width: root.width < 640 ? 100 : (root.kind === "material" ? 130 : 150)
-                placeholder: root.kind === "calc" ? "検索" : root.titles[root.kind] + "を検索"
+                placeholder: (root.kind === "calc" || root.isPreset) ? i18n.t1("shell.search.placeholder") : i18n.t1("shell.search." + root.kind)
                 text: root.search
                 onTextEdited: (t) => { root.search = t; backend.setSearch(root.listKind, t) }
             }
@@ -134,12 +134,12 @@ Item {
         height: visible ? 36 : 0
         radius: Theme.radiusS
         color: Theme.selection
-        MixedText { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; text: (root.pick.label || "") + " に入れる材料を選ぶ（組成のある 1 層の材料だけ）"; medium: true; color: Theme.accent; maxWidth: parent.width - 100 }
+        MixedText { x: Theme.space3; anchors.verticalCenter: parent.verticalCenter; text: i18n.t("shell.explorer.picking", {"label": root.pick.label || ""}); medium: true; color: Theme.accent; maxWidth: parent.width - 100 }
         AppButton {
             objectName: "pickCancel"
             anchors.right: parent.right; anchors.rightMargin: Theme.space2
             anchors.verticalCenter: parent.verticalCenter
-            compact: true; kind: "quiet"; text: "やめる"
+            compact: true; kind: "quiet"; text: i18n.t1("shell.cancel")
             onClicked: backend.cancelLayerPick()
         }
     }
@@ -195,7 +195,7 @@ Item {
                 }
                 MixedText {
                     x: 56; y: 36
-                    text: root.isPreset ? root.thousands(tile.d.n_ions) + " 個" + (tile.d.detail ? "　" + tile.d.detail : "") : tile.d.detail
+                    text: root.isPreset ? root.ionsText(tile.d.n_ions, tile.d.detail) : tile.d.detail
                     role: "caption"; muted: true; maxWidth: tile.width - 72; formulas: false
                 }
             }
@@ -254,7 +254,7 @@ Item {
             width: list.width
             title: root.isPreset ? d.name : d.title
             titleIsFormula: root.isPreset ? false : d.titleIsFormula
-            subtitle: root.isPreset ? root.thousands(d.n_ions) + " 個　" + (d.detail || "") : d.subtitle
+            subtitle: root.isPreset ? root.ionsText(d.n_ions, d.detail) : d.subtitle
             trailing: root.isPreset || root.kind === "calc" ? "" : d.trailing
             trailingUnit: root.isPreset || root.kind === "calc" ? "" : d.trailingUnit
             subtrailing: root.isPreset ? "" : (root.kind === "calc" ? d.state : d.subtrailing)
@@ -282,14 +282,14 @@ Item {
         visible: root.viewMode === "icons" && root.count > 6
         anchors.right: parent.right
         y: grid.y + grid.height + 2
-        text: "ほか " + (root.count - 6) + " 件（スクロールか検索で）"
+        text: i18n.t("shell.explorer.more", {"n": root.count - 6})
         role: "caption"; muted: true
     }
     UiText {
         visible: root.count === 0 && !root.picking
         y: root.bodyY + 12
         width: parent.width; wrapMode: Text.Wrap
-        text: root.kind === "calc" ? "このタブにはまだバッチがありません。2 ビームで「次へ：計算」と、ここに並びます。" : "見つかりません"
+        text: root.kind === "calc" ? i18n.t1("shell.explorer.empty_calc") : i18n.t1("shell.explorer.empty")
         role: "caption"; muted: true
     }
 
@@ -297,6 +297,9 @@ Item {
     // design/reel：材料ライブラリ・マイ材料は右の欄（LibraryPanel）へ移した。中央の棚は、この作業の材料だけ
 
     function thousands(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") }
+    function ionsText(n, detail) {
+        return detail ? i18n.tn("shell.explorer.ions_detail", n, {"count": thousands(n), "detail": detail}) : i18n.tn("shell.explorer.ions", n, {"count": thousands(n)})
+    }
 
     // 並べ替えの選択肢（外を押すと閉じる）
     MouseArea {

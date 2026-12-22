@@ -71,7 +71,7 @@ Window {
         target: backend
         function onCurrentKindChanged() { win.settingsOpen = false }
         function onShellChanged() { win.settingsOpen = false }
-        function onNoticeChanged() { win.noticeShown = backend.notice.text !== ""; noticeTimer.restart() }
+        function onNoticeChanged() { win.noticeShown = backend.notice.text !== ""; if (notice.practice) noticeTimer.stop(); else noticeTimer.restart() }
         function onSettingsRequested() { win.openSettings() }
     }
 
@@ -81,12 +81,12 @@ Window {
         if (analysis) {
             var at = backend.analysisTabs, sel = backend.selection;
             for (var i = 0; i < at.length; i++) t.push({ "id": at[i].id, "title": at[i].title, "icon": "chart" });
-            if (sel.length > 1) t.push({ "id": "compare", "title": sel.length + " 件を比べる", "icon": "chart" });
+            if (sel.length > 1) t.push({ "id": "compare", "title": i18n.t("shell.tab.compare", {"n": sel.length}), "icon": "chart" });
         } else {
             var st = backend.seq.tabs;
             for (var j = 0; j < st.length; j++) t.push({ "id": st[j].id, "title": st[j].title, "icon": "queue", "running": st[j].running });
         }
-        if (settingsTab) t.push({ "id": "settings", "title": "設定", "icon": "gear" });
+        if (settingsTab) t.push({ "id": "settings", "title": i18n.t1("shell.settings"), "icon": "gear" });
         return t;
     }
     readonly property string currentTab: settingsOpen ? "settings"
@@ -132,11 +132,11 @@ Window {
                         id: bandRow
                         anchors.centerIn: parent
                         spacing: Theme.space2
-                        UiText { anchors.verticalCenter: parent.verticalCenter; text: "練習中（チュートリアル）"; role: "caption"; medium: true }
+                        UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("tour.practice_band"); role: "caption"; medium: true }
                         UiText {
                             objectName: "tour.leavePractice"
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "練習を終える"; role: "caption"; medium: true; font.underline: true
+                            text: i18n.t1("tour.leave_practice"); role: "caption"; medium: true; font.underline: true
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.tour.suspend() }
                         }
                     }
@@ -265,7 +265,7 @@ Window {
     // ---- ペインの幅を変えるつまみ（左＝履歴の右の縁、右＝右の欄の左の縁）----
     PaneSplitter {
         objectName: "leftSplitter"
-        label: "左のペイン（実行の履歴）"
+        label: i18n.t1("shell.splitter.left")
         visible: !backend.leftCollapsed
         z: 40
         x: win.paneW - width / 2; y: win.topH; height: win.mainH
@@ -276,7 +276,7 @@ Window {
     }
     PaneSplitter {
         objectName: "rightSplitter"
-        label: "右の欄"
+        label: i18n.t1("shell.splitter.right")
         visible: win.inspectorOn
         z: 40
         x: insp.x - (win.overlay ? 0 : Theme.gutter / 2 + 1) - width / 2
@@ -288,6 +288,7 @@ Window {
     }
 
     AppStatusBar {
+        objectName: "statusBar"
         y: win.height - Theme.statusBarHeight
         width: win.width
         onSettingsRequested: win.openSettings()
@@ -323,14 +324,18 @@ Window {
         objectName: "notice"
         // 「元に戻す」つきの一言は、チュートリアルの目印（切り抜き）に重なる間は出さない（押すと練習の操作を消してしまうため）。
         // 失敗などの知らせ（元に戻すなし）はいつも出す
+        // 「練習を最初からにする」つきの一言は、組ごとに 1 回しか出ないので時間では消さず、重ね表示（z 90）の上に出して押せるようにする。
+        // 吹き出しと目印に重なる間だけ隠す
+        readonly property bool practice: backend.notice.action === "practice_reset"
         visible: win.noticeShown && backend.notice.text !== ""
-                 && !(backend.notice.action === "undo" && tourOverlay.covers(x, y, width, height))
-        z: 50
+                 && !((backend.notice.action === "undo" || practice) && tourOverlay.covers(x, y, width, height))
+                 && !(practice && tourOverlay.coversCard(x, y, width, height))
+        z: practice ? 90.5 : 50
         x: center.x + Math.round((center.width - width) / 2)
         // 準備の段の下端の帯（主ボタン）があれば、その上に出す（ボタンを覆わない）
-        y: win.height - Theme.statusBarHeight - win.barH - height - Theme.space4
+        y: win.height - Theme.statusBarHeight - (practice ? 0 : win.barH) - height - Theme.space4
         width: Math.min(center.width - 2 * Theme.space4, noteRow.implicitWidth + 2 * Theme.space4)
-        height: 40
+        height: practice ? Math.max(40, noteRow.implicitHeight + 2 * Theme.space2) : 40
         radius: Theme.radiusS
         color: Theme.dark ? Theme.surfaceRaised : Theme.surface
         border.width: Theme.lineWidth
@@ -341,11 +346,14 @@ Window {
             text: backend.notice.text
             tone: backend.notice.tone
             actionLabel: backend.notice.actionLabel
+            wrapWidth: notice.practice ? Math.min(center.width - 4 * Theme.space4, 720) : 0
         }
         MouseArea {
             anchors.fill: parent
-            onClicked: {
+            onClicked: (m) => {
                 var a = backend.notice.action;
+                var p = mapToItem(noteRow, m.x, m.y);
+                if (a === "practice_reset" && !noteRow.onAction(p.x, p.y)) a = "";   // 練習を作り直すのは、ボタンを押した時だけ
                 win.noticeShown = false;
                 if (a !== "") backend.runNoticeAction();   // 失敗の知らせが出たら onNoticeChanged が出し直す
             }
@@ -361,7 +369,7 @@ Window {
         return groups.map(function (g) {
             return { "title": g.title, "items": g.items.map(function (it) {
                 if (it.id !== win.armedId) return it;
-                return { "id": it.id, "text": it.id.indexOf("cancel") >= 0 ? "もう一度 Enter で中止" : "もう一度 Enter で実行",
+                return { "id": it.id, "text": it.id.indexOf("cancel") >= 0 ? i18n.t1("commands.confirm_cancel") : i18n.t1("commands.confirm_run"),
                          "keys": [], "hint": "", "danger": it.danger, "confirm": it.confirm, "current": true };
             }) };
         });
@@ -443,7 +451,7 @@ Window {
         height: profilePanel.implicitHeight + 2 * Theme.space4
         Keys.onEscapePressed: win.profileOpen = false
         Accessible.role: Accessible.Dialog
-        Accessible.name: "チュートリアルと認定"
+        Accessible.name: i18n.t1("tour.profile_name")
         onVisibleChanged: if (visible) forceActiveFocus()
         Rectangle { anchors.fill: parent; radius: Theme.radiusL; color: Theme.dark ? Theme.surfaceRaised : Theme.surface; border.width: Theme.lineWidth; border.color: Theme.line }
         MouseArea { anchors.fill: parent }

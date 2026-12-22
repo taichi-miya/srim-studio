@@ -69,7 +69,7 @@ Item {
                 height: 40
                 MixedText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.cmp.series.length + " 件を比べる"
+                    text: i18n.tn("analysis.compare.title", root.cmp.series.length, {})
                     role: "heading"
                 }
                 Row {
@@ -78,14 +78,14 @@ Item {
                     spacing: Theme.space2
                     Segmented {
                         objectName: "compare.mode"
-                        width: 200
-                        model: ["損傷", "注入イオン"]
+                        width: (parseInt(i18n.t1("analysis.layout.compare_seg_w")) || 200)   // 英語は長いので広げる（数字だけの辞書の値）
+                        model: [i18n.t1("analysis.compare.damage"), i18n.t1("analysis.compare.implant")]
                         currentIndex: root.implant ? 1 : 0
                         onActivated: (i) => root.cmp.mode = i === 0 ? "damage" : "implant"
                     }
                     AppButton {
                         objectName: "compare.export"
-                        text: "図と表を書き出す"
+                        text: i18n.t1("analysis.compare.export")
                         onClicked: backend.runCommand("result.exportCompare")
                     }
                 }
@@ -94,8 +94,9 @@ Item {
                 objectName: "compare.sub"
                 visible: root.info !== undefined && root.info.kind === "result"
                 text: root.info && root.info.kind === "result"
-                      ? root.info.beamText + "　" + root.info.calcLabel + "　" + String(root.info.n_ions).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " 個　"
-                        + String(root.info.created).slice(0, 10) + "（強調：" + root.info.title + "）"
+                      ? i18n.tn("analysis.compare.sub", root.info.n_ions, { beam: root.info.beamText, calc: root.info.calcLabel,
+                                ions: String(root.info.n_ions).replace(/\B(?=(\d{3})+(?!\d))/g, ","),
+                                date: String(root.info.created).slice(0, 10), title: root.info.title })
                       : ""
                 muted: true
             }
@@ -132,7 +133,7 @@ Item {
             Column {
                 width: parent.width
                 spacing: Theme.space3
-                UiText { text: "数値で比べる"; role: "bodyStrong" }
+                UiText { text: i18n.t1("analysis.compare.table_title"); role: "bodyStrong" }
                 DataTable {
                     objectName: "compare.table"
                     width: parent.width

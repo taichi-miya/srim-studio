@@ -163,8 +163,10 @@ Item {
     readonly property var alwaysOpen: ["tour.practiceBand", "tour.profile"]     // 練習中の帯と右上の札は、いつも押せる
     property var _scrolled: ({})
     property real _wheelAt: 0
+    property real _pressAt: -1e9
     function _userScrolling(t) {
         if (Date.now() - _wheelAt < 1500) return true;
+        if (Date.now() - _pressAt < 600) return true;      // 押している間とその直後（離す所まで）は動かさない（押した先がずれてクリックが外れる）
         for (var fl = t ? t.parent : null; fl; fl = fl.parent) if (fl.moving === true || fl.dragging === true) return true;
         return false;
     }
@@ -185,6 +187,9 @@ Item {
             if (x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h) return true;
         }
         return false;
+    }
+    function coversCard(x, y, w, h) {   // この矩形が吹き出し（序章・章の入口なども）に重なるか
+        return on && x < card.x + card.width && card.x < x + w && y < card.y + card.height && card.y < y + h;
     }
     function inHole(x, y) {
         var all = holes.concat(passHoles);
@@ -236,7 +241,7 @@ Item {
             else if (ov._focusInCard && ov.on) Qt.callLater(function () { if (!ov.cardFocusInside()) card.forceActiveFocus() });
         }
         function onPrepareRequested(p) { ov._prep = p; ov.moreOpen = false; prepTimer.restart() }
-        function onAwarded(c) { try { card.Accessible.announce(ov.badgeName(c) + "を手に入れました。4 つのうち " + ov.progress.badges + " つ目です") } catch (e) { } }
+        function onAwarded(c) { try { card.Accessible.announce(i18n.t("tour.award_announce", {badge: ov.badgeName(c), count: ov.progress.badges})) } catch (e) { } }
     }
     function focusNext() {          // 吹き出しの〔次へ〕へ（重ね表示の中の部品は find では探さない）
         if (body.item && body.item.focusNext) body.item.focusNext();
@@ -252,7 +257,7 @@ Item {
     }
     function announce() {
         if (!on) return;
-        try { card.Accessible.announce(card.Accessible.name + "。" + (ov.st.title || ov.cd.title || "")) } catch (e) { }
+        try { card.Accessible.announce(i18n.t("tour.announce", {name: card.Accessible.name, title: ov.st.title || ov.cd.title || ""})) } catch (e) { }
     }
     function toggleFocus() {
         if (!on) return;
@@ -272,7 +277,7 @@ Item {
     function badgeName(c) {
         var cs = progress.chapters || [];
         for (var i = 0; i < cs.length; i++) if (cs[i].id === c) return cs[i].badgeName;
-        return "バッジ";
+        return i18n.t1("tour.badge");
     }
     function chapterOf(c) {
         var cs = progress.chapters || [];
@@ -319,7 +324,7 @@ Item {
         objectName: "tour.scrimBlocker"
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
-        onPressed: (m) => { ov.discover(false); m.accepted = !ov.inHole(m.x, m.y); ov.menuOpen = false }
+        onPressed: (m) => { ov._pressAt = Date.now(); ov.discover(false); m.accepted = !ov.inHole(m.x, m.y); ov.menuOpen = false }
         onWheel: (w) => { w.accepted = !ov.inHole(w.x, w.y); if (!w.accepted) ov._wheelAt = Date.now() }
     }
     Repeater {       // 目印の縁（いまの段の印だけ signal の色）。暗幕の切り抜きと同じ holes を読む
@@ -401,7 +406,7 @@ Item {
         height: ov.placement.h
         activeFocusOnTab: true
         Accessible.role: Accessible.Dialog
-        Accessible.name: ov.stepMode ? (ov.st.counter || "チュートリアル") : (ov.cd.title || "チュートリアル")
+        Accessible.name: ov.stepMode ? (ov.st.counter || i18n.t1("tour.title")) : (ov.cd.title || i18n.t1("tour.title"))
         Accessible.description: ov.st.title || ""
         Keys.onReturnPressed: ov.goNext()
         Keys.onEnterPressed: ov.goNext()
@@ -455,10 +460,10 @@ Item {
                     HoverHandler { id: mh }
                     TapHandler { onTapped: { ov.menuOpen = false; mi.triggered() } }
                 }
-                MenuItem { objectName: "tour.delegate"; visible: ov.kind === "operate" && ov.st.completed !== true; text: "この段を代わりにやる"; onTriggered: backend.tour.delegate() }
-                MenuItem { objectName: "tour.revealMenu"; visible: ov.names.length > 0; text: "ここへ移る"; onTriggered: backend.tour.reveal() }
-                MenuItem { objectName: "tour.suspend"; text: "中断する（次は同じ段から）"; onTriggered: backend.tour.suspend() }
-                MenuItem { objectName: "tour.resetPractice"; text: "練習を最初からにする"; onTriggered: backend.tour.resetPractice() }
+                MenuItem { objectName: "tour.delegate"; visible: ov.kind === "operate" && ov.st.completed !== true; text: i18n.t1("tour.menu.delegate"); onTriggered: backend.tour.delegate() }
+                MenuItem { objectName: "tour.revealMenu"; visible: ov.names.length > 0; text: i18n.t1("tour.reveal"); onTriggered: backend.tour.reveal() }
+                MenuItem { objectName: "tour.suspend"; text: i18n.t1("tour.menu.suspend"); onTriggered: backend.tour.suspend() }
+                MenuItem { objectName: "tour.resetPractice"; text: i18n.t1("tour.menu.reset_practice"); onTriggered: backend.tour.resetPractice() }
             }
         }
     }
@@ -469,6 +474,7 @@ Item {
         property string counter: ""
         property string sub: ""
         property bool menu: true
+        property bool subIsData: false      // sub が章の題（データの文）のとき
         width: parent ? parent.width : 400
         height: 24
         Row {
@@ -483,21 +489,21 @@ Item {
             }
             Rectangle { visible: !backend.tour.busy; width: 6; height: 6; radius: 3; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
             UiText { objectName: "tour.counter"; text: hd.counter; role: "caption"; medium: true }
-            UiText { text: hd.sub; role: "caption"; muted: true }
+            UiText { objectName: hd.subIsData ? "tour.chapterTitle" : ""; text: hd.sub; role: "caption"; muted: true }
         }
         AppButton {
             objectName: "tour.menu"
             visible: hd.menu
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: 32; kind: "quiet"; compact: true; text: "…"
-            Accessible.name: "チュートリアルのメニュー"
+            Accessible.name: i18n.t1("tour.menu.label")
             onClicked: ov.menuOpen = !ov.menuOpen
         }
     }
     component Bullets: Column {
         id: bl
         property var items: []
-        property string mark: "・"
+        property string mark: i18n.t1("tour.bullet")
         property bool muted: false
         property string role: "body"
         spacing: 2
@@ -508,7 +514,7 @@ Item {
                 width: bl.width
                 spacing: 2
                 UiText { text: bl.mark; role: bl.role; muted: bl.muted }
-                UiText { width: bl.width - 18; wrapMode: Text.Wrap; textFormat: Text.RichText; text: Rich.html(modelData); role: bl.role; muted: bl.muted }
+                UiText { objectName: bl.objectName !== "" ? bl.objectName + ".item" : ""; width: bl.width - 18; wrapMode: Text.Wrap; textFormat: Text.RichText; text: Rich.html(modelData); role: bl.role; muted: bl.muted }
             }
         }
     }
@@ -535,7 +541,7 @@ Item {
                         role: "caption"; color: Theme.accent; font.underline: nh.hovered
                         activeFocusOnTab: visible
                         Accessible.role: Accessible.Link
-                        Accessible.name: "文献をブラウザで開く：" + text
+                        Accessible.name: i18n.t("tour.open_reference", {link: text})
                         Keys.onReturnPressed: backend.openLink(nr.modelData.link)
                         HoverHandler { id: nh; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: backend.openLink(nr.modelData.link) }
@@ -557,7 +563,7 @@ Item {
                 id: topCol
                 width: sc.width
                 spacing: Theme.space2
-                Header { counter: ov.st.counter || ""; sub: ov.st.chapterTitle || "" }
+                Header { counter: ov.st.counter || ""; sub: ov.st.chapterTitle || ""; subIsData: true }
                 Row {
                     width: parent.width
                     spacing: Theme.space2
@@ -567,7 +573,7 @@ Item {
                         width: doneText.implicitWidth + 16; height: 22; radius: 11
                         color: Theme.alpha(Theme.success, 0.15)
                         anchors.top: parent.top; anchors.topMargin: 3
-                        UiText { id: doneText; anchors.centerIn: parent; text: backend.tour.message || "できました"; role: "caption"; medium: true; color: Theme.success }
+                        UiText { id: doneText; anchors.centerIn: parent; text: backend.tour.message || i18n.t1("tour.done"); role: "caption"; medium: true; color: Theme.success }
                     }
                     UiText {
                         objectName: "tour.title"
@@ -601,8 +607,8 @@ Item {
                         height: visible ? prepText.implicitHeight + 2 * Theme.space2 : 0
                         radius: Theme.radiusS
                         color: Theme.selection
-                        UiText { id: prepText; x: Theme.space2; y: Theme.space2; width: parent.width - 2 * Theme.space2; wrapMode: Text.Wrap
-                                 text: (ov.st.prepared || []).join("。") + "。"; role: "caption" }
+                        UiText { id: prepText; objectName: "tour.prepared"; x: Theme.space2; y: Theme.space2; width: parent.width - 2 * Theme.space2; wrapMode: Text.Wrap
+                                 text: (ov.st.prepared || []).join(i18n.t1("tour.sentence_sep")) + i18n.t1("tour.sentence_end"); role: "caption" }
                     }
                     UiText {
                         objectName: "tour.text"
@@ -619,7 +625,7 @@ Item {
                         visible: (ov.st.more || "") !== ""
                         UiText {
                             objectName: "tour.moreLink"
-                            text: ov.moreOpen ? "もっと読むを閉じる" : "もっと読む（式と出典）"
+                            text: ov.moreOpen ? i18n.t1("tour.more.close") : i18n.t1("tour.more.open")
                             role: "caption"; medium: true; color: Theme.accent
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
@@ -640,8 +646,8 @@ Item {
                     Row {      // 目印が見えないとき
                         visible: ov.lost
                         spacing: Theme.space2
-                        UiText { anchors.verticalCenter: parent.verticalCenter; text: "目印が見えません"; role: "caption"; muted: true }
-                        AppButton { objectName: "tour.reveal"; compact: true; kind: "secondary"; text: "ここへ移る"; onClicked: backend.tour.reveal() }
+                        UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("tour.lost"); role: "caption"; muted: true }
+                        AppButton { objectName: "tour.reveal"; compact: true; kind: "secondary"; text: i18n.t1("tour.reveal"); onClicked: backend.tour.reveal() }
                     }
                 }
             }
@@ -680,14 +686,14 @@ Item {
                                 text: Rich.html(ck.modelData.text)
                                 medium: ck.modelData.done
                                 color: ck.modelData.done ? Theme.success : Theme.text
-                                Accessible.name: (ck.modelData.done ? "できた：" : "まだ：") + ck.modelData.text
+                                Accessible.name: i18n.t(ck.modelData.done ? "tour.check.done" : "tour.check.todo", {text: ck.modelData.text})
                             }
                         }
                         UiText {
                             visible: !ck.modelData.done && ck.modelData.enter && ov.pendingEnter
                             objectName: "tour.enterHint." + ck.index
                             x: 16 + Theme.space2
-                            text: "Enter で決まります"; role: "caption"; color: Theme.signal
+                            text: i18n.t1("tour.enter_hint"); role: "caption"; color: Theme.signal
                         }
                         UiText {
                             visible: !ck.modelData.done && (ck.modelData.warn || "") !== ""
@@ -702,7 +708,7 @@ Item {
                     objectName: "tour.look"
                     width: parent.width
                     visible: (ov.st.look || []).length > 0
-                    items: (ov.st.look || []).map(function (x) { return "見るところ：" + x })
+                    items: (ov.st.look || []).map(function (x) { return i18n.t("tour.look", {text: x}) })
                     role: "caption"; muted: true
                 }
                 Item {
@@ -714,7 +720,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - nextBtn.width - backBtn.width - 2 * Theme.space2
                         wrapMode: Text.Wrap
-                        text: "上のやること（□）がすべて済むと〔次へ〕が押せます"; role: "caption"; muted: true
+                        text: i18n.t1("tour.next_hint"); role: "caption"; muted: true
                     }
                     AppButton {
                         id: nextBtn
@@ -722,7 +728,7 @@ Item {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         enabled: ov.nextEnabled
                         kind: "primary"; compact: true
-                        text: "次へ"
+                        text: i18n.t1("tour.next")
                         keys: ["Enter"]
                         onClicked: ov.goNext()
                     }
@@ -732,7 +738,7 @@ Item {
                         visible: ov.st.canBack === true
                         anchors.right: nextBtn.left; anchors.rightMargin: Theme.space2; anchors.verticalCenter: parent.verticalCenter
                         kind: "quiet"; compact: true
-                        text: "戻る"
+                        text: i18n.t1("tour.back")
                         onClicked: backend.tour.back()
                     }
                 }
@@ -751,7 +757,7 @@ Item {
                 id: qtop
                 width: qc.width
                 spacing: Theme.space2
-                Header { counter: (ov.st.counter || ""); sub: ov.st.chapterTitle || "" }
+                Header { counter: (ov.st.counter || ""); sub: ov.st.chapterTitle || ""; subIsData: true }
             }
             Flickable {
                 id: qscroll
@@ -774,20 +780,18 @@ Item {
                         width: parent.width
                         spacing: Theme.space3
                         UiText { objectName: "quiz.announce"; width: parent.width; wrapMode: Text.Wrap; role: "title"
-                                 text: "ここで確認問題です（全 " + (ov.qz.total || 0) + " 問）" }
-                        UiText { width: parent.width; wrapMode: Text.Wrap; text: ov.qz.note || "" }
+                                 text: i18n.tn("tour.quiz.announce", ov.qz.total || 0, {}) }
+                        UiText { objectName: "quiz.note"; width: parent.width; wrapMode: Text.Wrap; text: ov.qz.note || "" }
                         Bullets {
                             width: parent.width
                             role: "caption"; muted: true
-                            items: ["選ぶ問は選んでから〔答える〕。答えると選択肢は固まり、正解は緑、まちがいは赤、正しい選択肢は緑の枠で出ます。",
-                                    "数値の問は、1・0.34・9.6e22・9.6×10^22 のどの書き方でも入ります。電卓を使ってかまいません。",
-                                    "まちがえた問は、解説を読んだあと、この組の最後にもう一度出ます。時間の制限はありません。"]
+                            items: [i18n.t1("tour.quiz.rule_choose"), i18n.t1("tour.quiz.rule_number"), i18n.t1("tour.quiz.rule_retry")]
                         }
                         Row {
                             spacing: Theme.space2
                             layoutDirection: Qt.RightToLeft
                             width: parent.width
-                            AppButton { objectName: "tour.quizBegin"; kind: "primary"; compact: true; text: "始める"; keys: ["Enter"]; onClicked: backend.tour.quizBegin() }
+                            AppButton { objectName: "tour.quizBegin"; kind: "primary"; compact: true; text: i18n.t1("tour.start"); keys: ["Enter"]; onClicked: backend.tour.quizBegin() }
                         }
                     }
                     QuizBlock {
@@ -803,13 +807,13 @@ Item {
                         Row {
                             spacing: Theme.space2
                             Icon { name: "check"; color: Theme.success; stroke: 2; anchors.verticalCenter: parent.verticalCenter }
-                            UiText { objectName: "quiz.done"; text: "確認問題は全問合格です（" + (ov.qz.total || 0) + " 問）"; role: "bodyStrong"; color: Theme.success }
+                            UiText { objectName: "quiz.done"; text: i18n.tn("tour.quiz.passed", ov.qz.total || 0, {}); role: "bodyStrong"; color: Theme.success }
                         }
                         Row {
                             spacing: Theme.space2
                             layoutDirection: Qt.RightToLeft
                             width: parent.width
-                            AppButton { id: quizNextBtn; objectName: "tour.next"; kind: "primary"; compact: true; text: "次へ"; keys: ["Enter"]; onClicked: ov.goNext() }
+                            AppButton { id: quizNextBtn; objectName: "tour.next"; kind: "primary"; compact: true; text: i18n.t1("tour.next"); keys: ["Enter"]; onClicked: ov.goNext() }
                         }
                     }
                 }
@@ -830,9 +834,9 @@ Item {
         id: openingComp
         Column {
             spacing: Theme.space4
-            Header { counter: "序章"; sub: "チュートリアル（約 " + (ov.cd.minutes || 0) + " 分）"; menu: false }
+            Header { counter: i18n.t1("tour.opening.counter"); sub: i18n.t("tour.opening.sub", {minutes: ov.cd.minutes || 0}); menu: false }
             UiText { objectName: "tour.openingTitle"; width: parent.width; wrapMode: Text.Wrap; text: ov.cd.title || ""; role: "heading" }
-            UiText { width: parent.width; wrapMode: Text.Wrap; text: ov.cd.lead || "" }
+            UiText { objectName: "tour.openingLead"; width: parent.width; wrapMode: Text.Wrap; text: ov.cd.lead || "" }
             Row {
                 spacing: Theme.space2
                 Repeater {
@@ -859,24 +863,24 @@ Item {
                                     earned: (ov.chapterOf(bxr.modelData.chapter).earnedAt || "") !== ""
                                     label: ov.badgeName(bxr.modelData.chapter)
                                 }
-                                UiText { text: bxr.modelData.chapter + "  " + bxr.modelData.title; role: "bodyStrong" }
-                                UiText { width: parent.width; wrapMode: Text.Wrap; text: bxr.modelData.text; role: "caption"; muted: true }
-                                UiText { text: "約 " + bxr.modelData.minutes + " 分"; role: "caption"; numeric: false }
+                                UiText { objectName: "tour.openingBoxTitle"; text: bxr.modelData.chapter + "  " + bxr.modelData.title; role: "bodyStrong" }
+                                UiText { objectName: "tour.openingBoxText"; width: parent.width; wrapMode: Text.Wrap; text: bxr.modelData.text; role: "caption"; muted: true }
+                                UiText { text: i18n.t("tour.about_minutes", {minutes: bxr.modelData.minutes}); role: "caption"; numeric: false }
                             }
                         }
-                        UiText { visible: bxr.index < 3; anchors.verticalCenter: parent.verticalCenter; text: "＞"; muted: true }
+                        UiText { visible: bxr.index < 3; anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("tour.arrow"); muted: true }
                     }
                 }
             }
-            UiText { text: "終わるとできるようになること"; role: "bodyStrong" }
-            Bullets { width: parent.width; items: ov.cd.can || [] }
-            UiText { width: parent.width; wrapMode: Text.Wrap; text: ov.cd.note || ""; role: "caption"; muted: true }
+            UiText { text: i18n.t1("tour.opening.can_title"); role: "bodyStrong" }
+            Bullets { objectName: "tour.can"; width: parent.width; items: ov.cd.can || [] }
+            UiText { objectName: "tour.openingNote"; width: parent.width; wrapMode: Text.Wrap; text: ov.cd.note || ""; role: "caption"; muted: true }
             Row {
                 spacing: Theme.space2
                 layoutDirection: Qt.RightToLeft
                 width: parent.width
-                AppButton { objectName: "tour.begin"; kind: "primary"; text: "始める"; keys: ["Enter"]; onClicked: backend.tour.begin() }
-                AppButton { objectName: "tour.later"; kind: "secondary"; text: "あとで"; onClicked: backend.tour.later() }
+                AppButton { objectName: "tour.begin"; kind: "primary"; text: i18n.t1("tour.start"); keys: ["Enter"]; onClicked: backend.tour.begin() }
+                AppButton { objectName: "tour.later"; kind: "secondary"; text: i18n.t1("tour.later"); onClicked: backend.tour.later() }
             }
         }
     }
@@ -886,12 +890,12 @@ Item {
         id: introComp
         Column {
             spacing: Theme.space3
-            Header { counter: ov.cd.chapterJa || ""; sub: "約 " + (ov.cd.minutes || 0) + " 分"; menu: false }
+            Header { counter: ov.cd.chapterJa || ""; sub: i18n.t("tour.about_minutes", {minutes: ov.cd.minutes || 0}); menu: false }
             Item {
                 width: parent.width
                 height: Math.max(introBadge.height, introHead.implicitHeight)
                 UiText { id: introHead; objectName: "tour.introTitle"; width: parent.width - 120; wrapMode: Text.Wrap
-                         text: (ov.cd.chapterJa || "") + "　" + (ov.cd.title || ""); role: "heading" }
+                         text: i18n.t("tour.chapter_title", {id: ov.cd.chapterId || "", title: ov.cd.title || ""}); role: "heading" }
                 GymBadge {
                     id: introBadge
                     objectName: "tour.introBadge"
@@ -908,15 +912,15 @@ Item {
                 columnSpacing: Theme.space4
                 rowSpacing: Theme.space2
                 width: parent.width
-                UiText { text: "ゴール"; role: "caption"; muted: true }
-                UiText { width: parent.width - 80; wrapMode: Text.Wrap; text: ov.cd.goal || "" }
-                UiText { text: "学ぶこと"; role: "caption"; muted: true }
-                Bullets { width: parent.width - 80; items: ov.cd.learn || [] }
-                UiText { text: "時間"; role: "caption"; muted: true }
-                UiText { width: parent.width - 80; wrapMode: Text.Wrap; text: "約 " + (ov.cd.minutes || 0) + " 分（途中でやめても、次は続きから）" }
-                UiText { text: "進め方"; role: "caption"; muted: true }
+                UiText { text: i18n.t1("tour.intro.goal"); role: "caption"; muted: true }
+                UiText { objectName: "tour.goal"; width: parent.width - 80; wrapMode: Text.Wrap; text: ov.cd.goal || "" }
+                UiText { text: i18n.t1("tour.intro.learn"); role: "caption"; muted: true }
+                Bullets { objectName: "tour.learn"; width: parent.width - 80; items: ov.cd.learn || [] }
+                UiText { text: i18n.t1("tour.intro.time"); role: "caption"; muted: true }
+                UiText { width: parent.width - 80; wrapMode: Text.Wrap; text: i18n.t("tour.intro.time_value", {minutes: ov.cd.minutes || 0}) }
+                UiText { text: i18n.t1("tour.intro.how"); role: "caption"; muted: true }
                 UiText { width: parent.width - 80; wrapMode: Text.Wrap
-                         text: "光っている所を操作します。吹き出しのやること（□）がすべて済んだら〔次へ〕を押します。章の終わりに確認問題（" + (ov.cd.quizCount || 0) + " 問）があり、" + (ov.cd.badgeName || "バッジ") + "がもらえます。" }
+                         text: i18n.tn("tour.intro.how_value", ov.cd.quizCount || 0, {badge: ov.cd.badgeName || i18n.t1("tour.badge")}) }
             }
             Rectangle {
                 visible: (ov.cd.prepared || []).length > 0
@@ -924,15 +928,15 @@ Item {
                 height: visible ? introPrep.implicitHeight + 2 * Theme.space2 : 0
                 radius: Theme.radiusS
                 color: Theme.selection
-                UiText { id: introPrep; x: Theme.space2; y: Theme.space2; width: parent.width - 2 * Theme.space2; wrapMode: Text.Wrap
-                         text: (ov.cd.prepared || []).join("。") + "。"; role: "caption" }
+                UiText { id: introPrep; objectName: "tour.prepared"; x: Theme.space2; y: Theme.space2; width: parent.width - 2 * Theme.space2; wrapMode: Text.Wrap
+                         text: (ov.cd.prepared || []).join(i18n.t1("tour.sentence_sep")) + i18n.t1("tour.sentence_end"); role: "caption" }
             }
             Row {
                 spacing: Theme.space2
                 layoutDirection: Qt.RightToLeft
                 width: parent.width
-                AppButton { objectName: "tour.begin"; kind: "primary"; text: ov.cd.resume ? "続きから" : "始める"; keys: ["Enter"]; onClicked: backend.tour.begin() }
-                AppButton { objectName: "tour.later"; kind: "secondary"; text: "あとで"; onClicked: backend.tour.later() }
+                AppButton { objectName: "tour.begin"; kind: "primary"; text: ov.cd.resume ? i18n.t1("tour.resume") : i18n.t1("tour.start"); keys: ["Enter"]; onClicked: backend.tour.begin() }
+                AppButton { objectName: "tour.later"; kind: "secondary"; text: i18n.t1("tour.later"); onClicked: backend.tour.later() }
             }
         }
     }
@@ -943,7 +947,7 @@ Item {
         Column {
             id: ec
             spacing: Theme.space3
-            Header { counter: (ov.cd.chapterJa || "") + "の終わり"; sub: ov.cd.title || ""; menu: false }
+            Header { counter: i18n.t("tour.end.counter", {n: ov.cd.chapterId || ""}); sub: ov.cd.title || ""; subIsData: true; menu: false }
             UiText { objectName: "tour.doneLine"; width: parent.width; wrapMode: Text.Wrap; text: ov.cd.doneLine || ""; role: "title" }
             Row {
                 spacing: Theme.space4
@@ -966,9 +970,9 @@ Item {
                         id: awardText
                         objectName: "tour.awardText"
                         width: parent.width; wrapMode: Text.Wrap
-                        text: (ov.cd.earnedAt || "") !== "" ? (ov.cd.badgeName || "") + "を手に入れました（" + (ov.cd.badgeCount || 0) + " / 4）"
-                              : ov.cd.delegated > 0 ? "代わりにやった段が " + ov.cd.delegated + " つあります。自分でやり直すと" + (ov.cd.badgeName || "") + "がもらえます"
-                              : (ov.cd.badgeName || "") + "は、確認問題がすべて合格するともらえます"
+                        text: (ov.cd.earnedAt || "") !== "" ? i18n.t("tour.award.earned", {badge: ov.cd.badgeName || "", count: ov.cd.badgeCount || 0})
+                              : ov.cd.delegated > 0 ? i18n.tn("tour.award.delegated", ov.cd.delegated, {badge: ov.cd.badgeName || ""})
+                              : i18n.t("tour.award.pending", {badge: ov.cd.badgeName || ""})
                         role: "bodyStrong"
                         color: (ov.cd.earnedAt || "") !== "" ? Theme.text : Theme.textMuted
                         property bool shown: !(ov.cd.justEarned && !Theme.reduceMotion)
@@ -980,13 +984,13 @@ Item {
                         objectName: "tour.certified"
                         visible: (ov.cd.certifiedAt || "") !== "" && ov.cd.chapterId === "4"
                         width: parent.width; wrapMode: Text.Wrap
-                        text: "4 つのバッジがそろいました。SRIM Studio 認定（" + (ov.cd.certifiedAt || "") + "）。右上の札から修了証を書き出せます。"
+                        text: i18n.t("tour.certified_line", {date: ov.cd.certifiedAt || ""})
                         role: "caption"; color: Theme.accent
                     }
                 }
             }
-            UiText { text: "この章でやったこと"; role: "bodyStrong" }
-            Bullets { width: parent.width; items: ov.cd.did || []; role: "caption" }
+            UiText { text: i18n.t1("tour.end.did_title"); role: "bodyStrong" }
+            Bullets { objectName: "tour.did"; width: parent.width; items: ov.cd.did || []; role: "caption" }
             Row {
                 spacing: Theme.space2
                 layoutDirection: Qt.RightToLeft
@@ -994,20 +998,20 @@ Item {
                 AppButton {
                     objectName: "tour.nextChapter"
                     visible: (ov.cd.next || "") !== "" && !ov.cd.nextLocked
-                    kind: "primary"; text: "第 " + (ov.cd.next || "") + " 章へ（" + (ov.cd.nextTitle || "") + "）"; keys: ["Enter"]
+                    kind: "primary"; text: i18n.t("tour.end.next_chapter", {n: ov.cd.next || "", title: ov.cd.nextTitle || ""}); keys: ["Enter"]
                     onClicked: backend.tour.nextChapter()
                 }
                 AppButton {
                     objectName: "tour.stop"
                     kind: (ov.cd.next || "") !== "" && !ov.cd.nextLocked ? "secondary" : "primary"
-                    text: (ov.cd.next || "") !== "" ? "ここでやめる（続きから再開）" : "練習を終える"
+                    text: (ov.cd.next || "") !== "" ? i18n.t1("tour.end.stop") : i18n.t1("tour.leave_practice")
                     onClicked: backend.tour.finish()
                 }
             }
             UiText {
                 visible: ov.cd.nextLocked === true
                 width: parent.width; wrapMode: Text.Wrap
-                text: "次の章は SRIM が要ります。設定で SRIM を取り込むと受けられます（第 4 章は、右上の札から同梱の例題で受けられます）。"
+                text: i18n.t1("tour.end.next_locked")
                 role: "caption"; muted: true
             }
         }

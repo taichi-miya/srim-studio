@@ -71,7 +71,7 @@ def test_run_skips_picker_for_existing_config(monkeypatch):
 
 def test_no_prompt_uses_system_language_without_saving(monkeypatch):
     monkeypatch.setenv("SRIM_STUDIO_LANGUAGE_PROMPT", "0")
-    monkeypatch.setattr(langpick, "detect_system_language", lambda: "en")
+    monkeypatch.setattr(i18n, "detect_system_language", lambda: "en")
     assert choose_startup_language() == "en"
     assert not config_path().exists()
 
@@ -102,7 +102,7 @@ def test_choose_startup_survives_save_failure(monkeypatch, qml_env):
 
 def test_choose_startup_survives_qml_failure(monkeypatch, qml_env):
     monkeypatch.setenv("SRIM_STUDIO_LANGUAGE_PROMPT", "1")
-    monkeypatch.setattr(langpick, "detect_system_language", lambda: "en")
+    monkeypatch.setattr(i18n, "detect_system_language", lambda: "en")
 
     def boom(default):
         raise RuntimeError("qml")

@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
+from srim_studio import i18n
 from srim_studio.core.workspace import matches
 
 
@@ -18,8 +19,7 @@ class Command:
     hint: str = ""
 
 
-GROUP_TITLES = {"calc": "計算", "create": "作る", "result": "結果", "nav": "移動", "view": "表示",
-                "settings": "設定", "recent": "最近", "found": "候補"}
+GROUP_TITLE_KEYS = {g: f"commands.group.{g}" for g in ("calc", "create", "result", "nav", "view", "settings", "recent", "found")}
 EMPTY_ORDER = ("selection", "calc", "recent", "view")   # 何も打たないときに出すグループ（この順）
 
 
@@ -41,9 +41,9 @@ class CommandRegistry:
     def run(self, ctx, command_id: str) -> str:
         t = next((t for t in self._cmds if t[0].id == command_id), None)
         if t is None:
-            return "このコマンドは使えません"
+            return i18n.t("commands.unavailable")
         if not t[1](ctx):
-            return "いまは実行できません"
+            return i18n.t("commands.not_now")
         return t[2]() or ""
 
     def available(self, ctx, query: str, *, selection_title: str = "",
@@ -55,7 +55,7 @@ class CommandRegistry:
         if q:
             items = [_item(c, text) for c, text in live if matches([text, c.hint], q)]
             items += extra.get("found", [])
-            return [{"title": GROUP_TITLES["found"], "items": items}] if items else []
+            return [{"title": i18n.t(GROUP_TITLE_KEYS["found"]), "items": items}] if items else []
         out = []
         for g in EMPTY_ORDER:
             if g == "recent":
@@ -63,5 +63,5 @@ class CommandRegistry:
             else:
                 items = [_item(c, text) for c, text in live if c.group == g]
             if items:
-                out.append({"title": selection_title if g == "selection" else GROUP_TITLES[g], "items": items})
+                out.append({"title": selection_title if g == "selection" else i18n.t(GROUP_TITLE_KEYS[g]), "items": items})
         return out

@@ -90,8 +90,8 @@ Item {
     MixedText {
         x: 10
         y: 32
-        text: root.value > root.physical ? "物理コア数を超えると伸びは小さくなります"
-                                         : "物理コア " + root.physical + "　論理コア " + root.logical
+        text: root.value > root.physical ? i18n.t1("calc.core.beyond")
+                                         : i18n.t("calc.core.counts", { p: String(root.physical), l: String(root.logical) })
         role: "caption"
         muted: true
     }

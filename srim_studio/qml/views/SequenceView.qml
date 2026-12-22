@@ -26,9 +26,11 @@ Item {
     property bool editingTitle: false
     property string editingGroup: ""
     readonly property var cols: [
-        { "id": "batch", "t": "バッチ", "w": 0 }, { "t": "モード", "w": modeW }, { "t": "イオン数", "w": 80, "num": true },
-        { "t": "並列数", "w": 60, "num": true }, { "t": "所要", "w": 96, "num": true }, { "t": "時刻", "w": timeW, "num": true },
-        { "t": "状態", "w": 92 }
+        { "id": "batch", "t": i18n.t1("sequence.col.batch"), "w": 0 }, { "t": i18n.t1("sequence.col.mode"), "w": modeW },
+        { "t": i18n.t1("sequence.col.ions"), "w": 80, "num": true },
+        { "t": i18n.t1("sequence.col.parallel"), "w": 60, "num": true }, { "t": i18n.t1("sequence.col.duration"), "w": 96, "num": true },
+        { "t": i18n.t1("sequence.col.time"), "w": timeW, "num": true },
+        { "t": i18n.t1("sequence.col.state"), "w": 92 }
     ]
     readonly property int fixedW: 28 + 28 + modeW + 80 + 60 + 96 + timeW + 92 + bandW + 12
     function startRename() { editingTitle = true; titleField.forceActiveFocus() }
@@ -78,7 +80,7 @@ Item {
         visible: !root.ok
         x: Theme.space6; y: Theme.space6
         muted: true
-        text: "シーケンスがありません。上のタブの ＋ で作ってください。"
+        text: i18n.t1("sequence.none")
     }
 
     Flickable {
@@ -131,14 +133,14 @@ Item {
                         objectName: "seq.rename"
                         visible: !root.editingTitle
                         anchors.verticalCenter: parent.verticalCenter
-                        kind: "quiet"; compact: true; text: "名前を変える"; keys: ["F2"]
+                        kind: "quiet"; compact: true; text: i18n.t1("sequence.rename"); keys: ["F2"]
                         onClicked: root.startRename()
                     }
                     Tag {
                         id: seqTag
                         visible: !root.narrow
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.ok ? root.info.batchCount + " バッチ　" + root.info.groupCount + " グループ" : ""
+                        text: root.ok ? i18n.t("sequence.tag", { batches: i18n.tn("sequence.count.batches", root.info.batchCount, {}), groups: i18n.tn("sequence.count.groups", root.info.groupCount, {}) }) : ""
                     }
                 }
             }
@@ -148,10 +150,10 @@ Item {
                 id: task1
                 objectName: "seq.task1"
                 number: 1
-                title: "並べる"
-                purpose: "上から 1 バッチずつ走ります。行の ↑↓（Alt+↑／↓）で並べ替え、Ctrl+G でグループにまとめます"
+                title: i18n.t1("sequence.task1.title")
+                purpose: i18n.t1("sequence.task1.purpose")
                 phase: root.phase1
-                statusText: root.ok && root.info.unplaced.length > 0 ? "未配置 " + root.info.unplaced.length + " 件" : ""
+                statusText: root.ok && root.info.unplaced.length > 0 ? i18n.t("sequence.task1.unplaced", { n: root.info.unplaced.length }) : ""
                 // 表
                 Column {
                     id: table
@@ -223,8 +225,8 @@ Item {
                                         onAccepted: root.editingGroup = ""
                                         onBlurred: root.editingGroup = ""
                                     }
-                                    UiText { text: "順に実行"; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
-                                    UiText { text: grp.modelData.count + " バッチ"; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
+                                    UiText { text: i18n.t1("sequence.group.in_order"); role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
+                                    UiText { text: i18n.tn("sequence.count.batches", grp.modelData.count, {}); role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
                                     UiText { text: grp.modelData.durText; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
                                     Item {
                                         objectName: "seq.onFailure." + grp.index
@@ -234,7 +236,7 @@ Item {
                                         UiText {
                                             id: fl
                                             anchors.centerIn: parent
-                                            text: grp.modelData.onFailure === "stop" ? "失敗したら残りを止める" : "失敗しても続ける"
+                                            text: grp.modelData.onFailure === "stop" ? i18n.t1("sequence.group.on_failure_stop") : i18n.t1("sequence.group.on_failure_continue")
                                             role: "caption"; color: grp.modelData.onFailure === "stop" ? Theme.danger : Theme.textMuted
                                         }
                                         HoverHandler { id: fh }
@@ -316,7 +318,7 @@ Item {
                                         AppButton {
                                             visible: row.modelData.resultId !== ""
                                             anchors.centerIn: parent
-                                            height: 24; kind: "quiet"; compact: true; text: "分析で開く"
+                                            height: 24; kind: "quiet"; compact: true; text: i18n.t1("sequence.open_in_analysis")
                                             onClicked: backend.openResult(row.modelData.resultId, 0)
                                         }
                                     }
@@ -331,7 +333,7 @@ Item {
                     spacing: Theme.space5
                     AppButton {
                         objectName: "seq.addGroup"
-                        kind: "quiet"; icon: "plus"; text: "グループを足す"
+                        kind: "quiet"; icon: "plus"; text: i18n.t1("sequence.add_group")
                         enabled: !root.busy
                         onClicked: backend.seq.addGroup()
                     }
@@ -343,7 +345,7 @@ Item {
                     width: parent.width
                     spacing: 4
                     Rectangle { width: parent.width; height: 1; color: Theme.line }
-                    UiText { topPadding: 8; text: "未配置（並びに入れると実行の対象になります）"; role: "bodyStrong" }
+                    UiText { topPadding: 8; text: i18n.t1("sequence.unplaced.title"); role: "bodyStrong" }
                     Repeater {
                         model: root.ok ? root.info.unplaced : []
                         Rectangle {
@@ -355,11 +357,11 @@ Item {
                             color: on ? Theme.selection : "transparent"
                             TapHandler { onTapped: backend.select("calc", ur.modelData.id, "single") }
                             MixedText { x: 12; anchors.verticalCenter: parent.verticalCenter; text: ur.modelData.title; medium: true; maxWidth: parent.width - 320 }
-                            UiText { x: parent.width - 300; anchors.verticalCenter: parent.verticalCenter; text: root.thousands(ur.modelData.nIons) + " 個　" + ur.modelData.mode; role: "caption"; muted: true }
+                            UiText { x: parent.width - 300; anchors.verticalCenter: parent.verticalCenter; text: i18n.tn("sequence.unplaced.ions_mode", ur.modelData.nIons, { ions: root.thousands(ur.modelData.nIons), mode: ur.modelData.mode }); role: "caption"; muted: true }
                             AppButton {
                                 objectName: "seq.place." + ur.modelData.id
                                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                                kind: "secondary"; compact: true; text: "並びの最後に入れる"
+                                kind: "secondary"; compact: true; text: i18n.t1("sequence.unplaced.place")
                                 onClicked: backend.seq.addToSequence([ur.modelData.id])
                             }
                         }
@@ -372,16 +374,16 @@ Item {
                 id: task2
                 objectName: "seq.task2"
                 number: 2
-                title: "見積もる"
-                purpose: "すべて実行の前に、未見積もりのバッチの速さと所要を測ります（進み具合は真ん中の窓）"
+                title: i18n.t1("sequence.task2.title")
+                purpose: i18n.t1("sequence.task2.purpose")
                 phase: root.phase2
-                statusText: root.phase2 === "busy" ? "見積もっています" : root.phase2 === "done" && root.ok && root.info.todoCount > 0 ? "済み" : ""
+                statusText: root.phase2 === "busy" ? i18n.t1("sequence.task2.busy") : root.phase2 === "done" && root.ok && root.info.todoCount > 0 ? i18n.t1("sequence.task2.done") : ""
                 MixedText {
                     objectName: "seq.missing"
-                    text: !root.ok || root.info.todoCount === 0 ? "実行するバッチがありません"
-                        : root.info.missing.length > 0 ? "未見積もり：" + root.info.missing.slice(0, 2).join("、") + (root.info.missing.length > 2 ? " ほか" : "")
-                          + "。右下の「見積もる」（Ctrl+E）で始めます（見積もらずに「すべて実行」しても、先に見積もります）"
-                        : "すべて見積もり済みです"
+                    text: !root.ok || root.info.todoCount === 0 ? i18n.t1("sequence.est.none_to_run")
+                        : root.info.missing.length > 0 ? i18n.t(root.info.missing.length > 2 ? "sequence.est.missing_more" : "sequence.est.missing",
+                                                                { names: root.info.missing.slice(0, 2).join(i18n.t1("sequence.est.name_sep")) })
+                        : i18n.t1("sequence.est.all_done")
                     role: "caption"; muted: root.phase2 !== "now"
                     maxWidth: task2.body.width
                 }
@@ -393,33 +395,33 @@ Item {
                 objectName: "seq.task3"
                 number: 3
                 last: true
-                title: "すべて実行"
-                purpose: "合計と終了予定を確かめて、右下の「すべて実行」（Ctrl+R）。止まったときの扱いはグループの見出しで選べます"
+                title: i18n.t1("sequence.task3.title")
+                purpose: i18n.t1("sequence.task3.purpose")
                 phase: root.phase3
-                statusText: root.phase3 === "busy" ? (root.info.queued ? "待ち（いまの実行のあと）" : "実行中") : root.phase3 === "todo" ? "② のあと" : ""
+                statusText: root.phase3 === "busy" ? (root.info.queued ? i18n.t1("sequence.task3.queued") : i18n.t1("sequence.task3.running")) : root.phase3 === "todo" ? i18n.t1("sequence.task3.after2") : ""
                 // 合計・所要・開始・終了予定
                 Row {
                     objectName: "seq.summary"
                     spacing: Theme.space7
                     Column {
                         spacing: 4
-                        UiText { text: "合計"; role: "caption"; muted: true }
-                        Quantity { value: root.ok ? root.thousands(root.info.totalIons) : ""; unit: "個"; role: "heading"; strong: true }
+                        UiText { text: i18n.t1("sequence.total"); role: "caption"; muted: true }
+                        Quantity { value: root.ok ? root.thousands(root.info.totalIons) : ""; unit: i18n.t1("sequence.unit_ions"); role: "heading"; strong: true }
                     }
                     Column {
                         spacing: 4
-                        UiText { text: "所要"; role: "caption"; muted: true }
+                        UiText { text: i18n.t1("sequence.duration"); role: "caption"; muted: true }
                         UiText { objectName: "seq.total"; text: root.ok ? root.info.totalText : ""; role: "heading" }
-                        UiText { visible: root.ok && root.info.totalText === "—" && root.info.todoCount > 0; text: "② で見積もると出ます"; role: "caption"; muted: true }
+                        UiText { visible: root.ok && root.info.totalText === "—" && root.info.todoCount > 0; text: i18n.t1("sequence.duration_hint"); role: "caption"; muted: true }
                     }
                     Column {
                         spacing: 4
-                        UiText { text: "開始"; role: "caption"; muted: true }
-                        UiText { text: root.ok ? root.info.startText + (root.info.afterCurrent ? "　いまの実行のあと" : "") : ""; role: "heading" }
+                        UiText { text: i18n.t1("sequence.start"); role: "caption"; muted: true }
+                        UiText { text: root.ok ? (root.info.afterCurrent ? i18n.t("sequence.start_after", { time: root.info.startText }) : root.info.startText) : ""; role: "heading" }
                     }
                     Column {
                         spacing: 4
-                        UiText { text: "終了予定"; role: "caption"; muted: true }
+                        UiText { text: i18n.t1("sequence.finish"); role: "caption"; muted: true }
                         UiText { objectName: "seq.finish"; text: root.ok ? root.info.finishText : ""; role: "heading"; numeric: true; color: Theme.accent }
                     }
                 }
@@ -437,7 +439,7 @@ Item {
                     }
                     MixedText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "残り " + backend.run.remainingText + "　中止は画面のいちばん下の「中止」"
+                        text: i18n.t("sequence.running_note", { time: backend.run.remainingText })
                         role: "caption"; muted: true
                     }
                 }
@@ -454,14 +456,14 @@ Item {
         width: parent.width
         busy: root.busy || root.estBusy
         note: !root.ok || root.info.todoCount === 0 ? "" : root.estBusy ? backend.run.activity
-              : root.phase2 === "now" ? "次は ② 見積もる（" + root.info.todoCount + " バッチ）"
-              : root.info.todoCount + " バッチ・所要 " + root.info.totalText
-        noteDetail: !root.ok || root.info.todoCount === 0 ? "" : root.phase2 === "now" ? "「すべて実行」も押せます（先に見積もってから走らせます）"
-              : (root.info.finishText !== "—" ? "終了予定 " + root.info.finishText : "見積もると終了予定が出ます")
+              : root.phase2 === "now" ? i18n.tn("sequence.bar.next_estimate", root.info.todoCount, {})
+              : i18n.tn("sequence.bar.summary", root.info.todoCount, { time: root.info.totalText })
+        noteDetail: !root.ok || root.info.todoCount === 0 ? "" : root.phase2 === "now" ? i18n.t1("sequence.bar.run_anyway")
+              : (root.info.finishText !== "—" ? i18n.t("sequence.bar.finish", { time: root.info.finishText }) : i18n.t1("sequence.bar.finish_after_estimate"))
         AppButton {     // ② 見積もる：未見積もりがある間は強調（ほかのときは副ボタン）。中身を回しても見えるように帯に置く
             objectName: "seq.estimate"
             kind: root.phase2 === "now" ? "primary" : "secondary"
-            text: root.ok && root.info.missing.length > 0 ? root.info.missing.length + " 件を見積もる" : "見積もり直す"
+            text: root.ok && root.info.missing.length > 0 ? i18n.tn("sequence.btn.estimate_n", root.info.missing.length, {}) : i18n.t1("sequence.btn.re_estimate")
             keys: root.narrow ? [] : ["Ctrl", "E"]
             enabled: root.ok && root.info.todoCount > 0 && backend.run.state === "idle"
             onClicked: backend.seq.estimateAll()
@@ -470,8 +472,8 @@ Item {
             objectName: "seq.runAll"
             kind: root.phase3 === "now" ? "primary" : "secondary"; icon: "play"; keys: ["Ctrl", "R"]
             enabled: root.ok && root.info.todoCount > 0 && !root.busy
-            text: !root.ok ? "" : root.info.running ? "実行中…" : root.info.queued ? "待ち（いまの実行のあと）"
-                  : root.info.todoCount + " バッチをすべて実行"
+            text: !root.ok ? "" : root.info.running ? i18n.t1("sequence.btn.running") : root.info.queued ? i18n.t1("sequence.btn.queued")
+                  : i18n.tn("sequence.btn.run_all", root.info.todoCount, {})
             onClicked: backend.seq.runAll()
         }
     }

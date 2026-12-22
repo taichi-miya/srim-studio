@@ -262,7 +262,7 @@ def test_usage_set_recommended_first_under_both_policies(db):
         out = {r.element: r for r in recommend({"Si": 1, "O": 2}, recs, srcs, policy, [USAGE])}
         assert out["Si"].tier == out["O"].tier == "srim_usage" and out["Si"].usage_id == USAGE.id
         assert out["Si"].record.value_eV == 15.0 and out["O"].record.value_eV == 28.0
-        assert out["O"].reason_ja.startswith("同じ組成で SRIM 計算した論文の値（")
+        assert out["O"].reason.startswith("同じ組成で SRIM 計算した論文の値（")
     plain = {r.element: r for r in recommend({"Si": 1, "O": 2}, recs, srcs, "element_only")}
     assert plain["Si"].tier != "srim_usage"
     far = {r.element: r for r in recommend({"Si": 1, "O": 2}, recs, srcs, "auto", [USAGE], tol_at_pct=0.01)}

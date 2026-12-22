@@ -40,7 +40,7 @@ Item {
         height: 112
         readonly property real plotH: 54
         readonly property real barW: Math.min(16, (width - 8) / Math.max(1, root.points.length) - 6)
-        UiText { text: "このPCで測った速さ（イオン/秒）"; role: "caption"; muted: true }
+        UiText { text: i18n.t1("calc.advice.chart_title"); role: "caption"; muted: true }
         Repeater {
             model: root.points
             Item {
@@ -74,14 +74,15 @@ Item {
             }
         }
         Rectangle { x: 2; y: 20 + chartBox.plotH; width: chartBox.width - 4; height: 1; color: Theme.strongLine }
-        UiText { x: 0; y: 20 + chartBox.plotH + 18; text: "並列数（本）"; role: "caption"; muted: true; visible: root.hover < 0 }
+        UiText { x: 0; y: 20 + chartBox.plotH + 18; text: i18n.t1("calc.advice.axis"); role: "caption"; muted: true; visible: root.hover < 0 }
         // ホバー：その本数の所要と、測った総スループット
         MixedText {
             objectName: "calc.advice.tip"
             visible: root.hover >= 0 && root.hover < root.points.length
             x: 0; y: 20 + chartBox.plotH + 18
-            text: visible ? root.points[root.hover].conc + " 本：" + Math.round(root.points[root.hover].tp).toLocaleString(Qt.locale("en_US"), "f", 0)
-                            + " イオン/秒、このバッチは約 " + root.points[root.hover].secText : ""
+            text: visible ? i18n.t("calc.advice.tip", { conc: String(root.points[root.hover].conc),
+                                       tp: Math.round(root.points[root.hover].tp).toLocaleString(Qt.locale("en_US"), "f", 0),
+                                       time: root.points[root.hover].secText }) : ""
             role: "caption"
         }
     }
@@ -113,14 +114,14 @@ Item {
                 visible: root.measured && !root.advice.applied
                 enabled: root.editable
                 kind: "secondary"; compact: true
-                text: "おまかせにする（" + (root.advice.best || 0) + " 本）"
+                text: i18n.t("calc.advice.apply", { n: String(root.advice.best || 0) })
                 onClicked: backend.run.applyConcAdvice(root.calcId)
             }
             UiText {
                 objectName: "calc.advice.applied"
                 visible: root.measured && root.advice.applied === true
                 height: 28; verticalAlignment: Text.AlignVCenter
-                text: root.advice.auto === true ? "おまかせなので、この本数で走らせます" : "いまの並列数がおすすめどおりです"
+                text: root.advice.auto === true ? i18n.t1("calc.advice.applied_auto") : i18n.t1("calc.advice.applied_same")
                 role: "caption"; color: Theme.success
             }
             AppButton {
@@ -128,13 +129,13 @@ Item {
                 visible: root.advice.state === "unmeasured"
                 enabled: root.editable && backend.run.state === "idle"
                 kind: "secondary"; compact: true
-                text: "見積もって測る"
+                text: i18n.t1("calc.advice.measure")
                 onClicked: backend.run.estimate([root.calcId])
             }
             AppButton {
                 objectName: "calc.advice.why"
                 kind: "quiet"; compact: true
-                text: root.explain ? "多いほど速いとは限りません（閉じる）" : "多いほど速いとは限りません"
+                text: root.explain ? i18n.t1("calc.advice.why_close") : i18n.t1("calc.advice.why")
                 onClicked: root.explain = !root.explain
             }
         }
@@ -150,16 +151,16 @@ Item {
         spacing: Theme.space1
         Repeater {
             model: [
-                "物理コア（このPCは " + backend.physicalCores + "）を超えると、1 本あたりが遅くなります（論理コアは計算の器を分け合います）",
-                "TRIM は 1 本ごとに起動に数秒かかり、同時に多く起動すると画面のロックを取り合ってさらに延びます",
-                "イオン数が少ないバッチは、細かく分けても計算の時間はあまり減らず、起動の分だけ損をします",
-                "Windows のセッションのロックの取り合いもあり、開発に使った PC（物理 16 コア）では 24・32 本が 16 本より遅くなりました（2026-12 の測定。このPCの値は左の棒）",
-                "すすめる本数は、見積もりで測った速さと「起動 ＋ イオン数 × 1 個の時間」の式で、このバッチの所要が一番短くなるものです（測っていない本数の起動の時間は、測った本数のあいだを直線で見込みます）"
+                i18n.t("calc.advice.why.1", { cores: String(backend.physicalCores) }),
+                i18n.t1("calc.advice.why.2"),
+                i18n.t1("calc.advice.why.3"),
+                i18n.t1("calc.advice.why.4"),
+                i18n.t1("calc.advice.why.5")
             ]
             Row {
                 required property var modelData
                 spacing: Theme.space2
-                UiText { text: "・"; role: "caption"; muted: true }
+                UiText { text: i18n.t1("calc.advice.bullet"); role: "caption"; muted: true }
                 UiText { width: why.width - 20; wrapMode: Text.Wrap; text: modelData; role: "caption"; muted: true }
             }
         }

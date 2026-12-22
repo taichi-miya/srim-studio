@@ -18,16 +18,16 @@ def test_dpa_caution_only_for_full_cascade():
         assert "10.1016" not in cautions.dpa_caution_en(code)          # 雑誌名・巻・ページで書く
         assert "Nucl. Instrum. Methods Phys. Res. B 503 (2021)" in cautions.dpa_caution_en(code)
         assert "Curr. Opin. Solid State Mater. Sci. 27 (2023) 101120" in cautions.dpa_caution_en(code)
-    assert "K-P quick" in cautions.FC_MODE_JA and "Lin ら 2023" in cautions.FC_MODE_JA
+    assert "K-P quick" in cautions.fc_mode_text() and "Lin ら 2023" in cautions.fc_mode_text()
 
 
 def test_ed_spread_for_w_and_fe_only():
     recs, srcs = load_db()
-    w = cautions.ed_spread_ja("W", recs, srcs)
+    w = cautions.ed_spread("W", recs, srcs)
     assert "51〜95.9 eV" in w and "Nordlund ら 2018" in w and "Konobeyev ら 2017" in w
     assert "Maury ら 1978" in w and "42〜44 eV" in w and w.endswith("出典を書いてください。")
-    assert "ASTM International 1994" in cautions.ed_spread_ja("Fe", recs, srcs)   # 団体名に「ら」を付けない
-    hits = sorted(e for e in {r.element for r in recs} if cautions.ed_spread_ja(e, recs, srcs))
+    assert "ASTM International 1994" in cautions.ed_spread("Fe", recs, srcs)   # 団体名に「ら」を付けない
+    hits = sorted(e for e in {r.element for r in recs} if cautions.ed_spread(e, recs, srcs))
     assert hits == ["Fe", "W"]
 
 
@@ -60,7 +60,7 @@ def test_calc_mode_caution_shows_with_full_cascade(app_window):
     assert b.ws.calcs[cid].calc == 2
     for name in ("calcView.modeCaution", "calc.mode.2.caution"):     # 計算の画面の ① と、右の欄のモード一覧
         t = find(app, name)
-        assert t.isVisible() and t.property("text") == "注意：" + cautions.FC_MODE_JA, name
+        assert t.isVisible() and t.property("text") == "注意：" + cautions.fc_mode_text(), name
 
 
 def test_ed_caution_hidden_for_o_and_given_for_w(app_window):

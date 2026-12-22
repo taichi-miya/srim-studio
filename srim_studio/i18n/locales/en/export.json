@@ -1,0 +1,14 @@
+{
+  "export.format.excel_png": "Excel + images (PNG)",
+  "export.format.excel": "Excel",
+  "export.format.csv": "CSV (raw data)",
+  "export.format.png": "PNG",
+  "export.format.jpeg": "JPEG",
+  "export.format.tif": "TIF",
+  "export.filter.excel": "Excel workbook (*.xlsx)",
+  "export.filter.csv": "CSV (*.csv)",
+  "export.filter.png": "PNG image (*.png)",
+  "export.filter.jpeg": "JPEG image (*.jpg *.jpeg)",
+  "export.filter.tif": "TIFF image (*.tif *.tiff)",
+  "export.err.unknown": "Unknown format: {fmt}"
+}

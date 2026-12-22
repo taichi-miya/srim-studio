@@ -17,17 +17,17 @@ Column {
     width: 400
 
     function stateText(c) {
-        if (c.locked) return "SRIM を取り込むと受けられます";
-        if (c.earnedAt !== "") return c.earnedAt + " にもらった" + (c.state === "in_progress" ? "（やり直し中）" : "");
-        if (c.delegated > 0) return "代わりにやった段が " + c.delegated + " つ";
-        if (c.state === "in_progress") return c.label || "途中";
-        if (c.state === "done") return "確認問題が残っています";
-        return "約 " + Math.round(c.minutes) + " 分";
+        if (c.locked) return i18n.t1("tour.state.locked");
+        if (c.earnedAt !== "") return i18n.t(c.state === "in_progress" ? "tour.state.earned_redo" : "tour.state.earned", {date: c.earnedAt});
+        if (c.delegated > 0) return i18n.tn("tour.state.delegated", c.delegated, {});
+        if (c.state === "in_progress") return c.label || i18n.t1("tour.state.in_progress");
+        if (c.state === "done") return i18n.t1("tour.state.quiz_left");
+        return i18n.t("tour.about_minutes", {minutes: String(Math.round(c.minutes))});
     }
 
     UiText {
         width: root.width; wrapMode: Text.Wrap
-        text: root.certified ? "SRIM Studio 認定（" + root.p.certifiedAt + "）" : "章ごとにバッジがもらえます。4 つそろうと SRIM Studio 認定です"
+        text: root.certified ? i18n.t("tour.certified_at", {date: root.p.certifiedAt}) : i18n.t1("tour.collect")
         role: "bodyStrong"
         color: root.certified ? Theme.accent : Theme.text
     }
@@ -60,7 +60,7 @@ Column {
     }
     UiText {
         width: root.width; wrapMode: Text.Wrap
-        text: "全 4 章・約 " + (root.p.totalMinutes || 53) + " 分。章ごとに中断でき、次は続きから。練習用の作業で行うので、自分の材料・ビーム・結果は変わりません。"
+        text: i18n.t("tour.panel.summary", {minutes: root.p.totalMinutes || 53})
         role: "caption"; muted: true
     }
     Repeater {
@@ -74,7 +74,7 @@ Column {
             Column {
                 x: 0; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - btns.width - Theme.space2
-                UiText { text: "第 " + row.modelData.id + " 章　" + row.modelData.title; medium: true; role: "caption" }
+                UiText { text: i18n.t("tour.chapter_title", {id: row.modelData.id, title: row.modelData.title}); medium: true; role: "caption" }
                 UiText { objectName: "tutorial.chapter." + row.modelData.id + ".state"; text: root.stateText(row.modelData); role: "caption"; muted: true }
             }
             Row {
@@ -85,28 +85,28 @@ Column {
                     objectName: "tutorial.chapter." + row.modelData.id + ".start"
                     visible: !row.modelData.locked
                     compact: true; kind: "secondary"
-                    text: row.modelData.state === "in_progress" ? "続きから" : (row.modelData.state === "done" ? "もう一度" : "始める")
+                    text: row.modelData.state === "in_progress" ? i18n.t1("tour.resume") : (row.modelData.state === "done" ? i18n.t1("tour.repeat") : i18n.t1("tour.start"))
                     onClicked: { root.done(); backend.tour.start(row.modelData.id) }
                 }
                 AppButton {
                     objectName: "tutorial.chapter." + row.modelData.id + ".redo"
                     visible: row.modelData.delegated > 0
                     compact: true; kind: "quiet"
-                    text: "自分でやり直す"
+                    text: i18n.t1("tour.redo")
                     onClicked: { root.done(); backend.tour.redoDelegated(row.modelData.id) }
                 }
                 AppButton {
                     objectName: "tutorial.chapter." + row.modelData.id + ".reset"
                     visible: root.full && row.modelData.state !== "not_started"
                     compact: true; kind: "quiet"
-                    text: "記録を消す"
+                    text: i18n.t1("tour.reset_chapter")
                     onClicked: backend.tour.resetChapter(row.modelData.id)
                 }
                 AppButton {
                     objectName: "tutorial.chapter." + row.modelData.id + ".import"
                     visible: row.modelData.locked && root.full
                     compact: true; kind: "quiet"
-                    text: "SRIM を取り込む"
+                    text: i18n.t1("tour.import_srim")
                     onClicked: backend.settingsRequested()
                 }
             }
@@ -119,28 +119,28 @@ Column {
             objectName: root.full ? "settings.tutorial.resume" : "tour.card.resume"
             visible: !root.active && (!root.certified || (root.p.resumeLabel || "") !== "")
             kind: "primary"; compact: true
-            text: root.p.resumeLabel ? "続きから" : "始める"
+            text: root.p.resumeLabel ? i18n.t1("tour.resume") : i18n.t1("tour.start")
             onClicked: { root.done(); backend.tour.resume() }
         }
         AppButton {
             objectName: root.full ? "settings.tutorial.suspend" : "tour.card.suspend"
             visible: root.active
             kind: "secondary"; compact: true
-            text: "練習を終える"
+            text: i18n.t1("tour.leave_practice")
             onClicked: { root.done(); backend.tour.suspend() }
         }
         AppButton {
             objectName: root.full ? "settings.tutorial.certificate" : "tour.card.certificate"
             visible: root.certified
             kind: "secondary"; compact: true
-            text: "修了証を PNG で書き出す"
+            text: i18n.t1("tour.export_png")
             onClicked: backend.tour.exportCertificate("")
         }
         AppButton {
             objectName: root.full ? "settings.tutorial.again" : "tour.card.again"
             visible: root.certified && !root.active
             kind: "quiet"; compact: true
-            text: "チュートリアルをもう一度"
+            text: i18n.t1("tour.again")
             onClicked: { root.done(); backend.tour.resetAll(); backend.tour.start("1") }
         }
     }
@@ -148,15 +148,15 @@ Column {
         visible: root.full
         width: root.width
         spacing: Theme.space2
-        UiText { text: "修了証に入れる名前（任意）"; role: "caption"; muted: true }
+        UiText { text: i18n.t1("tour.name_label"); role: "caption"; muted: true }
         TextField {
             objectName: "settings.tutorial.name"
             width: root.width
             value: root.p.name || ""
-            placeholder: "空なら下線だけ"
+            placeholder: i18n.t1("tour.name_placeholder")
             onEdited: (t) => backend.tour.setCertificate(t, root.p.affiliation || "")
         }
-        UiText { text: "所属（任意）"; role: "caption"; muted: true }
+        UiText { text: i18n.t1("tour.affiliation_label"); role: "caption"; muted: true }
         TextField {
             objectName: "settings.tutorial.affiliation"
             width: root.width
@@ -165,27 +165,27 @@ Column {
         }
         UiText {
             width: root.width; wrapMode: Text.Wrap
-            text: "名前と所属は修了証の PNG にだけ入り、この PC の中（tutorial.json）にだけ保存します。"
+            text: i18n.t1("tour.privacy")
             role: "caption"; muted: true
         }
         UiText {
             visible: (root.p.history || []).length > 0
             width: root.width; wrapMode: Text.Wrap
-            text: "前の版の認定：" + (root.p.history || []).map(function (h) { return h.issued_at + "（" + h.kind + "）" }).join("、")
+            text: i18n.t("tour.history", {list: (root.p.history || []).map(function (h) { return i18n.t("tour.history.item", {date: h.issued_at, kind: h.kind}) }).join(i18n.t1("tour.history.sep"))})
             role: "caption"; muted: true
         }
         Row {
             spacing: Theme.space2
             UiText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "初回の答え：" + ({ "accepted": "受ける", "later": "あとで", "declined": "受けない" }[root.p.firstAnswer] || "まだ")
+                text: i18n.t("tour.first_answer", {answer: ({ "accepted": i18n.t1("tour.first.accepted"), "later": i18n.t1("tour.later"), "declined": i18n.t1("tour.first.declined") }[root.p.firstAnswer] || i18n.t1("tour.first.none"))})
                 role: "caption"; muted: true
             }
             AppButton {
                 objectName: "settings.tutorial.clearFirst"
                 visible: (root.p.firstAnswer || "") !== ""
                 compact: true; kind: "quiet"
-                text: "初回の答えを戻す"
+                text: i18n.t1("tour.first.reset")
                 onClicked: backend.tour.clearFirstLaunch()
             }
         }

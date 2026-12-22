@@ -1,0 +1,345 @@
+{
+ "opening": {
+  "title": "Let's calculate Si ions fired into SiC together",
+  "lead": "When 3 MeV silicon (Si) ions are implanted into silicon carbide (SiC), how much damage forms at which depth? You will calculate it with SRIM and go as far as planning the irradiation, working on the real screens as you go.",
+  "boxes": {
+   "1": {"text": "Set the composition, density and thickness of the target (SiC) and the values for each element"},
+   "2": {"text": "Set the ion to fire (Si, 3 MeV). Also look at the energy degrader"},
+   "3": {"text": "Check the thickness with a preview run, then calculate 10,000 ions"},
+   "4": {"text": "dpa, the irradiation time and a guide to the depth for indentation tests"}
+  },
+  "can": [
+   "Choose material values (density, E_d) after checking their sources",
+   "Set up the beam (ion, energy, charge state) and a degrader",
+   "Check the target thickness with a preview run and start the calculation",
+   "Get dpa (how many times each atom was displaced) and the irradiation time from the results, and find a guide to the depth for indentation tests"
+  ],
+  "note": "You earn a badge for each chapter, and with all four you are certified. Everything happens in a practice workspace, so your own materials, beams and results do not change."
+ },
+ "chapters": {
+  "1": {
+   "title": "Material setup",
+   "short": "Material",
+   "badge_name": "Crystal badge",
+   "goal": "Make one SiC layer and fill in the values the calculation needs",
+   "learn": ["The material values an SRIM calculation needs", "How to choose a density (sources and recommendation grades)", "What E_d (the threshold displacement energy) is"],
+   "done_line": "The material is set up. Next is the beam.",
+   "did": ["Added SiC from the library", "Checked the density of 3.21 g/cm³ among the candidates (phase 3C)", "Set the thickness to 1.5 µm (to be checked with the preview run in chapter 3)", "Used E_d values from a paper with SRIM calculations on the same SiC (Si 35 eV, C 21 eV)"],
+   "steps": {
+    "1-1": {
+     "title": "This is the “1 Material” screen",
+     "body": "First set the material being hit (the target) for the SRIM calculation: its composition, density, thickness and values for each element (such as how easily its atoms are displaced). The ion (beam) and number of ions come in later chapters.",
+     "look": ["At the top: Material > Beam > Calculation > Sequence"]
+    },
+    "1-2": {
+     "title": "As a trial, let's choose silicon carbide (SiC)",
+     "body": "The library on the right holds materials whose composition, density and other values come with sources. It leads to fewer mistakes than entering them from scratch, and you can cite the sources directly in your paper.",
+     "checks": [{"text": "Click “Use” for “SiC (3C, high-purity CVD)”"}],
+     "look": ["Hover over a row and “Use” appears on the right", "Once it is added, Si and C appear in the element table in the centre"],
+     "more": "For a material that is not in the library, enter a chemical formula (for example SiC), or choose elements from the periodic table under “Elements”. Ratios can be entered as atomic ratio, at.%, wt% or vol%.",
+     "variants": [
+      {
+       "title": "Let's look inside the SiC (3C) in the library",
+       "body": "The SRIM element data is not available yet, so SiC is already in the practice material. Use the i mark in the library to check the sources of its composition and density.",
+       "checks": [{"text": "Click the i mark on the SiC (3C, high-purity CVD) row"}],
+       "look": ["The details card: the density and the values for each element, each with its source"]
+      }
+     ]
+    },
+    "1-3": {
+     "title": "Click the density field and look at the candidates on the right",
+     "body": "The density of the material has a large effect on the calculation. Even with the same composition, the density changes with the crystal structure, how the material was made and whether it is amorphous. You can type it in, or for common materials choose from the candidates on the right. Look carefully into the density of the material you use.",
+     "checks": [{"text": "Click the “Density” field in the centre (candidates appear on the right)"}, {"text": "Click “Apply” on the 3.21 g/cm³ candidate with phase 3C", "warn": [{"text": "Click the 3.21 candidate, not 3.214 (so that your answers match the example later)"}]}],
+     "look": ["The phase, measurement method and source of each candidate"],
+     "more": "How much the crystal structure matters for the same composition (SiO_2 values in the bundled data):\n• α-quartz 2.65 g/cm³\n• Cristobalite 2.33 g/cm³\n• Tridymite 2.28 g/cm³\n• Coesite (high-pressure phase) 2.92 g/cm³\n• Fused silica (amorphous) 2.20 g/cm³\nQuartz and fused silica differ by about 20 %. For SiC, 3C and 6H differ by less than 0.1 %, but sintered SiC (2.9–3.24) and amorphous SiC (2.88) differ from these by about 10 %.\nThe atomic number density is n = ρ·N_A/M (ρ density, N_A Avogadro constant, M mean mass per atom). In SRIM, the stopping depth is roughly inversely proportional to the density (changing SiC from 3.21 to 2.88 g/cm³ moves the mean stopping depth from 1.47 to 1.64 µm)."
+    },
+    "1-4": {
+     "title": "The letters on the candidates (S–F) are recommendation grades. Look closer with i",
+     "body": "Sources differ in how reliable they are. Click the i mark to see the measurement method, conditions and DOI, and how the recommendation grade is decided.",
+     "checks": [{"text": "Click the i mark on the candidate you just applied"}],
+     "look": ["The “Grade criteria” (S–F) at the very bottom of the card"]
+    },
+    "1-5": {
+     "title": "Set the layer thickness to 1.5 µm",
+     "body": "The layer must be thick enough for the ions to stop completely. If it is too thin, ions are transmitted through it and the damage on the deep side is not counted. This time we start at 1.5 µm and check in chapter 3, with the preview run, whether it is enough.",
+     "checks": [{"text": "Type 1.5 in the “Thickness” field and press Enter (the unit is µm)"}],
+     "more": "SRIM divides the whole target into 100 depth bins when it counts. If the target is too thick, the bins become coarse (20 nm for 2 µm, 50 nm for 5 µm)."
+    },
+    "1-6": {
+     "title": "Look at E_d (the threshold displacement energy)",
+     "body": "E_d is the smallest energy needed to knock an atom in the crystal out of its site (also called the displacement threshold energy). The smaller E_d is, the more displaced atoms are counted; the amount of damage is roughly inversely proportional to E_d. This time the values from a paper with SRIM calculations on the same SiC (Si 35 eV, C 21 eV)* are already set as the recommendation, so we use them as they are.",
+     "checks": [{"text": "Click the “E_d” field of C in the element table (candidates appear on the right)"}],
+     "look": ["The value at the very top, under “Papers that used SRIM for the same composition” (21 eV)"],
+     "more": "A guide to the number of displaced atoms (the NRT formula)** is\nN_d = 0.8·T_dam/(2E_d)\n(T_dam is the energy that goes into displacing atoms; valid when T_dam > 2E_d/0.8). If E_d doubles, N_d halves.\nFor your own materials, recommendations come in this order: (1) a set of values from a paper that used SRIM on the same composition, (2) evaluated values for each element***. Note that E_d is still debated for some elements. For W, for example, values in the literature range from about 51 to 96 eV****. For such elements a caution appears above the candidates on the right. In your paper, state the values you used and their sources.",
+     "notes": {
+      "*": {"text": "Miyagishi T, Kondo S, Katsui H, Yabuuchi K, et al. J. Nucl. Mater. 603 (2025) 155410."},
+      "**": {"text": "Norgett MJ, Robinson MT, Torrens IM. Nucl. Eng. Des. 33 (1975) 50–54."},
+      "***": {"text": "Konobeyev AYu, Fischer U, Korovin YuA, Simakov SP. Nucl. Energy Technol. 3 (2017) 169–175."},
+      "****": {
+       "text": "Nordlund K, Zinkle SJ, Sand AE, Granberg F, et al. Nat. Commun. 9 (2018) 1084 (70 eV for W). Konobeyev 2017 gives 90 eV, and MD with machine-learned potentials about 94–96 eV (Byggmästar J et al. 2019, 2024)."
+      }
+     }
+    },
+    "1-7": {
+     "title": "This time, keep the SRIM defaults for the binding energies",
+     "body": "The lattice binding energy (lattice) is the energy a displaced atom loses as it leaves its site; for many compounds its value is not known. The surface binding energy (surface) is the energy a surface atom must overcome to escape from the surface (to be sputtered)*. Neither has much effect on this calculation, which looks at the amount and depth of damage, so we keep the defaults. When you study how much of the surface is worn away (sputtering), both matter*.",
+     "more": "Where the defaults come from: surface is the heat of sublimation of the element (from the SRIM element data; for SiC, Si 4.7 and C 7.41 eV), and lattice is the value this app shows as “SRIM default” (Si 2.0, C 3.0 eV).",
+     "notes": {"*": {"text": "Ziegler JF et al. SRIM manual, chapter 8, “TRIM – Setup and Input” (HELP - TRIM Input.pdf, bundled with SRIM-2013)"}},
+     "variants": [
+      {
+       "body": "The lattice binding energy (lattice) is the energy a displaced atom loses as it leaves its site, and the surface binding energy (surface) is the energy a surface atom must overcome to escape from the surface (to be sputtered)*. This time we keep the SRIM defaults (they appear among the candidates once you import SRIM). They have little effect on the amount and depth of damage, but they matter when you study sputtering*."
+      }
+     ]
+    },
+    "1-8": {
+     "title": "What to do when you calculate alloys",
+     "body": "Keep trace elements, such as the additions in an alloy, in the composition and include them in the calculation. In this app, for a trace element of 1 at.% or less with no recorded E_d, the E_d of the most abundant element (the host) is used (recommendation grade C at best)."
+    },
+    "1-q": {"note": "These questions use the values you set in this chapter."}
+   }
+  },
+  "2": {
+   "title": "Beam setup",
+   "short": "Beam",
+   "badge_name": "Ion badge",
+   "goal": "Make a beam of 3 MeV Si ions to fire into SiC. Also see how to attach a degrader",
+   "learn": ["The values set for a beam (ion, energy, incident angle, charge state)", "A shortcut: entering everything at once in the name field", "What a degrader is"],
+   "done_line": "The beam is set up. Next is the calculation.",
+   "did": ["Made a Si 3 MeV 2+ beam in the name field", "Checked the periodic table and the energy units", "Attached the Kasada lab 18-hole wheel to the He beam (not used in the SiC calculation)"],
+   "steps": {
+    "2-1": {"title": "Click “Next: Beam” on the material screen", "body": "In real work, too, you use this button to move on to the beam screen once the material is set.", "checks": [{"text": "Click “Next: Beam” at the bottom right (or press Ctrl+Enter)"}]},
+    "2-2": {
+     "title": "Type “Si 3 MeV 2+” in the beam name field",
+     "body": "Type the ion, energy and charge state, in that order, in the name field, and the ion, energy and charge state fields below are filled in. The charge state is the electric charge the ion carries; 2+ means a positive charge equal in size to that of 2 electrons. Filling in the fields one by one gives the same beam.",
+     "checks": [{"text": "Click “New beam” at the top"}, {"text": "Type Si 3 MeV 2+ in the name field and press Enter"}],
+     "look": ["The fields below show Si, 3 MeV and 2+"],
+     "more": "Examples: “He 3 MeV 1+”, “Fe 10.5 MeV 3+”, “Si 3000 keV”. The mass is set to that of the most abundant isotope (27.977 u for Si)."
+    },
+    "2-3": {
+     "title": "Check with the periodic table button that the ion is Si",
+     "body": "• Ion: Si. You can also choose it with the periodic table button next to it.\n• Energy: 3 MeV (the unit can be eV, keV, MeV or GeV). The higher it is, the deeper the ions go.\n• Incident angle: leave it at 0° (normal to the surface).\n• Charge state: 2+. It is not used in the SRIM calculation; in chapter 4 it is used to get the irradiation time from the current.",
+     "checks": [{"text": "Click “Periodic table” next to the ion to open it"}, {"text": "Check that Si is selected and close it (Esc)"}]
+    },
+    "2-4": {
+     "title": "An energy degrader spreads out the beam energy",
+     "body": "Put a rotating wheel of foils of different thicknesses in front of the sample, and ions that pass through thicker foils lose more energy and stop shallower. Irradiating while the wheel turns spreads the damage, or the implanted He, over a wide range of depths. It is not used in this SiC calculation, but we look at how to attach one using a practice He beam."
+    },
+    "2-5": {
+     "title": "Switch on “Degrader” for the practice He beam",
+     "body": "When you switch the toggle on, you move to the degrader settings below. This He beam is not used in the SiC calculation.",
+     "checks": [{"text": "Click “3 MeV He” in the beam list at the top"}, {"text": "Switch on “Degrader” next to the name"}]
+    },
+    "2-6": {
+     "title": "Create the “Kasada lab 18-hole wheel” from the list and attach it",
+     "body": "The settings of the wheel used in the lab are ready: 18 slots, with 3 open slots, 4 Al foils each of 5.0/5.5/6.0 µm and 3 thick Ta slots.",
+     "checks": [{"text": "Click “Create from Kasada lab 18-hole wheel”"}],
+     "variants": [
+      {
+       "body": "The wheel used in the lab (18 slots: 3 open slots, 4 Al foils each of 5.0/5.5/6.0 µm and 3 thick Ta slots) is ready as the example B wheel.",
+       "checks": [{"text": "Click “Example B wheel (Kasada lab 18-hole)”"}]
+      }
+     ]
+    },
+    "2-7": {
+     "title": "The 3 Ta slots are shields that stop the beam",
+     "body": "While the beam is on a Ta slot, nothing reaches the sample. The beam reaches the sample for 15/18 = 5/6 of the time, so delivering the same fluence takes 18/15 = 1.2 times as long. The calculated results for this beam are shown in chapter 4 (with a prepared example)."
+    },
+    "2-8": {
+     "title": "Go back to the Si beam for SiC",
+     "body": "The only beam used for SiC is the Si 3 MeV 2+ beam you just made. The beam you click in the list at the top is the one used in the next step, “Calculation”.",
+     "checks": [{"text": "Click “3 MeV Si” in the beam list at the top"}]
+    },
+    "2-q": {"note": "These questions use the values you set in this chapter."}
+   }
+  },
+  "3": {
+   "title": "Calculation",
+   "short": "Calculation",
+   "badge_name": "Split badge",
+   "goal": "Run a calculation that fires 10,000 Si ions into SiC",
+   "learn": ["The calculation modes (K-P quick and Full cascade): how they differ and how to choose", "Checking the thickness with a preview run", "Number of ions and scatter, estimates and split runs"],
+   "done_line": "The calculation has finished. Next is the analysis of the results.",
+   "did": ["Set the calculation mode to K-P quick", "Found with a preview run that ions are transmitted through 1.5 µm, and changed it to 2 µm", "Calculated 10,000 ions, split into the number of parallel runs that suits this PC"],
+   "steps": {
+    "3-1": {
+     "title": "Click “Next: Calculation” on the beam screen",
+     "body": "The combination of a material and a beam becomes one batch (one calculation).",
+     "checks": [{"text": "Click “Next: Calculation” at the bottom right"}],
+     "look": ["A “3 MeV Si → Practice material” batch appears on the calculation screen"],
+     "variants": [
+      {
+       "title": "A practice batch is ready",
+       "body": "The combination of the material (SiC, 1.5 µm) and the beam (Si 3 MeV 2+) becomes one batch (one calculation). Normally you make it with “Next: Calculation” on the beam screen.",
+       "checks": [{"text": "Check that the batch is selected on the calculation screen"}],
+       "look": []
+      }
+     ]
+    },
+    "3-2": {
+     "title": "Set the calculation mode to “K-P quick”",
+     "body": "• K-P quick (Kinchin–Pease): follows each ion one by one, but not the atoms the ion knocks on (recoil atoms); from their energy it estimates the number of displaced atoms with a formula. Fast.\n• Full cascade: follows, one by one, the whole chain in which recoil atoms knock on further atoms (the cascade). You can see whether Si or C was displaced, but it takes longer (about 12 times as long per ion in the example).\nThis time the aim is to get dpa and plan the irradiation, so we use K-P quick. When dpa from ion irradiation is compared with neutron irradiation, the K-P method is recommended*.",
+     "checks": [{"text": "Click “K-P quick” under “Calculation mode”"}],
+     "more": "The SRIM manual says that the K-P quick damage is a statistical estimate based on the Kinchin–Pease approach, and that the ion stopping depths are the same as with Full cascade (because ions and recoils use separate random numbers)**. In the example, the total number of vacancies with Full cascade was 1.27 times that with K-P, and the mean dpa over the damaged layer 1.29 times. The vacancy counts in VACANCY.txt from Full cascade are known to come out on the high side, and if you get dpa from Full cascade, it is considered better to put the damage energy into the NRT formula***. Always state in your paper which mode you used****. The lattice binding energy has no effect on the K-P vacancy count.",
+     "notes": {
+      "*": {"text": "Stoller RE, Toloczko MB, Was GS, Certain AG, et al. Nucl. Instrum. Methods Phys. Res. B 310 (2013) 75–80."},
+      "**": {"text": "Ziegler JF et al. SRIM manual, chapter 8, “TRIM – Setup and Input” (bundled with SRIM-2013)"},
+      "***": {
+       "text": "Agarwal S, Lin Y, Li C, Stoller RE, Zinkle SJ. Nucl. Instrum. Methods Phys. Res. B 503 (2021) 11–29. For the cause, see Lin Y-R et al. Curr. Opin. Solid State Mater. Sci. 27 (2023) 101120 (doi:10.1016/j.cossms.2023.101120)"
+      },
+      "****": {"text": "Weber WJ, Zhang Y. Curr. Opin. Solid State Mater. Sci. 23 (2019) 100757."}
+     }
+    },
+    "3-3": {
+     "title": "Set the number of ions to 10,000",
+     "body": "SRIM follows the ions one at a time using random numbers and averages the results. The more ions, the less scatter in the depth profile, and the longer it takes. This time we favour speed and use 10,000.",
+     "checks": [{"text": "Type 10000 in the “Number of ions” field and press Enter"}],
+     "more": "The scatter (standard error) of the mean number of vacancies per ion in a depth bin is s/√N (s is the scatter between single ions, N the number of ions). Four times as many ions halves the scatter; 100 times cuts it to 1/10. Going from 3,000 to 30,000 (10 times) multiplies it by 1/√10, about 0.32. The time taken is roughly proportional to N."
+    },
+    "3-4": {
+     "title": "Click “Estimate” and wait for the preview run",
+     "body": "The calculation screen runs from ① to ④, top to bottom, and you are now at ③ Estimate. Before the main calculation, it fires only 30 ions (a preview run) to check where they stop, and estimates how long this PC will take. Under new conditions it also measures the speed, so this takes about a minute.",
+     "checks": [
+      {"text": "Click “Estimate” at the bottom right (or press Ctrl+E)"},
+      {"text": "The preview run results appear (the verdict in the estimate window and the ion tracks in ③)", "warn": [{"text": "The estimate failed (the reason is in the notice at the bottom of the screen). Click “Estimate” again"}]}
+     ],
+     "look": ["While you wait, the estimate window shows the current stage, progress, and elapsed and remaining seconds (you can stop it with “Cancel”)"]
+    },
+    "3-5": {
+     "title": "Red × marks are ions transmitted through the target",
+     "body": "The horizontal axis is depth, the vertical axis is lateral offset, and each point is where an ion stopped. Red × marks to the right of the bottom (the thick line) are ions transmitted through the target. At 1.5 µm, ions transmitted: {pv_transmitted:g} of 30. When ions are transmitted, the damage on the deep side is not counted and the profile is cut off partway.",
+     "look": ["The red × marks to the right of the thick line, and the verdict text"],
+     "more": "The preview run uses 30 ions, random seed 4242 and K-P. With the same seed, the same input gives the same result again. The verdict is OK when “no ions are transmitted and the deepest stopping position is at most 90 % of the target”."
+    },
+    "3-6": {
+     "title": "Click “Make the target thicker” and set the thickness to 2 µm",
+     "body": "Clicking it takes you to the thickness field on “1 Material”. In real work, too, you go back to the material to fix it. If the target is too thick, the depth bins become coarse, so keep it on the thin side, as long as all the ions still stop inside.",
+     "checks": [{"text": "Click “Make the target thicker” next to the verdict"}, {"text": "Type 2 in the thickness field and press Enter"}],
+     "more": "As a guide, make it thicker than the mean stopping depth plus 3 times its scatter (standard deviation). In this example that is 1.47 + 3 × 0.126 = about 1.85 µm (how to read the stopping depth comes in chapter 4)."
+    },
+    "3-7": {
+     "title": "Go back to the calculation screen and click “Estimate” again",
+     "body": "The thickness has changed, so redo the preview run. With a new thickness the speed is measured again, so it takes about a minute again. If there are no red × marks and every ion stops inside the target, the thickness is enough.",
+     "checks": [
+      {"text": "Click “3 Calculation” in the guide along the top to go back"},
+      {"text": "Click “Estimate” at the bottom right"},
+      {"text": "The verdict says “All 30 ions stopped inside the target …”", "warn": [{"text": "The estimate failed (the reason is in the notice at the bottom of the screen). Click “Estimate” again"}]}
+     ]
+    },
+    "3-8": {
+     "title": "Leave the parallel runs on Auto",
+     "body": "Normally the ions are divided into several groups (chunks) that are calculated at the same time (split runs), which is faster. Running more at once (parallel runs) is not always faster. With “Auto”, it runs with the number that finishes soonest on this PC, based on the speeds measured in the estimate.",
+     "checks": [{"text": "Parallel runs are set to “Auto”"}],
+     "look": ["The number Auto chose (on this PC: {threads:g}) and the number of chunks in the figure"],
+     "more": "During the estimate, speed tests with 1, a few and the maximum number of runs at once measure the speed for each number. With too many, the TRIM processes compete for the PC's resources and can slow down. The split calculations are merged into one result at the end (each chunk uses a different seed, so the result differs slightly from a single run). To choose the number yourself, turn “Auto” off and use the slider or the number field (afterwards “Set to Auto” brings it back)."
+    },
+    "3-9": {"title": "Click “Run” to start the main calculation", "body": "The calculation splits the 10,000 ions across parallel runs ({threads:g} at once). Expected time on this PC: {eta}.", "checks": [{"text": "Click “Run” at the bottom right"}]},
+    "3-10": {
+     "title": "Si is now being fired into SiC",
+     "body": "The picture on the calculation screen shows ions entering the sample. Progress and remaining time (to the second) are in ④ Run and on the bottom line.",
+     "checks": [{"text": "The calculation finishes (ticked automatically)", "warn": [{"text": "The calculation stopped. Click “Back” to return to the previous step and click “Run” again"}]}],
+     "look": ["The tip cards under the progress in ④ (they turn automatically; the previous and next buttons work too)"]
+    },
+    "3-q": {"note": "These questions use what you did in this chapter."}
+   }
+  },
+  "4": {
+   "title": "Analysing results",
+   "short": "Analysis",
+   "badge_name": "Graph badge",
+   "goal": "Read the damage depth and dpa from the results you just calculated, work out the irradiation time for 1 dpa, and learn a guide to the depth for indentation tests",
+   "learn": ["How to get dpa (the formula)", "How to get the irradiation time", "Nanoindentation and the indentation depth limit", "How to read degrader results"],
+   "done_line": "The analysis of the results is complete. You have now done a calculation of Si into SiC from start to finish by yourself.",
+   "did": ["Overlaid your result on example A and checked that they are almost the same", "Worked out the dpa formula and the irradiation plan (41 min for 1 dpa)", "Read the indentation depth limit for nanoindentation (0.34 µm)", "Looked at the degrader results as “Slot alone” and as “Weighted contribution”"],
+   "steps": {
+    "4-1": {
+     "title": "Switch to “Analysis” and open the result you just calculated",
+     "body": "The results of finished calculations are listed in the run history on the left. Click a row to show the batches in it.",
+     "checks": [{"text": "Click “Analysis” at the top (or press Ctrl+2)"}, {"text": "Click the “Practice: Si into SiC” batch in the history on the left"}],
+     "look": ["The depth figure appears in the centre"],
+     "variants": [
+      {
+       "title": "Open the result calculated in advance under the same conditions",
+       "body": "{why_no_mine}we open example A, which was calculated in advance under the same conditions (K-P, 10,000 ions, SiC 2 µm, Si 3 MeV).",
+       "checks": [{"text": "Click “Analysis” at the top (or press Ctrl+2)"}, {"text": "Click “Example A” under “Imported results” on the left"}]
+      }
+     ]
+    },
+    "4-2": {
+     "title": "Hold Ctrl and click example A to overlay it",
+     "body": "Example A is the same conditions calculated in a single run, without splitting. Your result, calculated in split runs, uses different seeds and so differs slightly, but has almost the same shape. Answer the quizzes with the values of example A.",
+     "checks": [{"text": "Hold Ctrl and click “Example A” on the left"}],
+     "look": ["In the table below, the values of the two results are almost the same (within a few %)"]
+    },
+    "4-3": {
+     "title": "Open only example A and continue the analysis",
+     "body": "From here on, so that your answers match the example, read the dpa and the irradiation plan from the result of example A. You can do the same with your own result.",
+     "checks": [{"text": "Click “Example A” on the left without holding Ctrl"}]
+    },
+    "4-4": {
+     "title": "See in the depth figure where the damage formed",
+     "body": "The horizontal axis is the depth from the surface. The peaked line is the number of vacancies (sites left by displaced atoms) per ion, and it is highest around a depth of {peak_depth_um:.2f} µm. The mean depth at which the ions stop (the projected range R_p) is {rp_um:.2f} µm. The damage continues from the surface down to {damage_end_um:.2f} µm (the damaged layer edge t).",
+     "look": ["The peak of the vacancy line, and the end of the “Damaged layer” at the top"],
+     "more": "The damaged layer edge t is “the depth, deeper than the peak, where the number of vacancies falls to 1 % of the peak” (a provisional default of this app). In the literature, “the end of the SRIM profile” is often taken as the thickness of the damaged layer*.",
+     "notes": {"*": {"text": "Song K, Das S, Reza A, Phillips NW, et al. Acta Mater. 201 (2020) 535–546."}}
+    },
+    "4-5": {
+     "title": "Enter 1e16 for the fluence Φ",
+     "body": "SRIM results are values “per ion”. Multiplying them by the fluence Φ (the number of ions fired into each cm²) gives dpa.",
+     "checks": [{"text": "Type 1e16 in “Fluence Φ” on the right and press Enter"}],
+     "more": "“1e16”, “1.0×10^16” and “1E16” all work (1.0 × 10^16 ions/cm²)."
+    },
+    "4-6": {"note": "In the flow from the vacancy count to dpa, the boxes for the atomic number density n and for dpa are blank. Follow the units from left to right to calculate them."},
+    "4-7": {
+     "title": "Switch the region between “Peak” and “Whole damaged layer”",
+     "body": "dpa changes a lot with depth. The mean over the peak band and the mean over the whole damaged layer differ by a factor of 2 or more. In your paper, always state “at which depth, and which mean”.",
+     "checks": [{"text": "Click “Peak” under “Depth regions” on the right"}, {"text": "Click “Whole damaged layer” (leave it on this one at the end)"}],
+     "more": "The “Peak” region is the mean over the half-maximum band ({peak_band_lo_um:.2f}–{peak_band_hi_um:.2f} µm), not the maximum itself ({peak_dpa:.2f} dpa at Φ = 10^16). Read the maximum off the figure."
+    },
+    "4-8": {
+     "title": "Work out the irradiation time for 1 dpa over the whole damaged layer",
+     "body": "The beam current gives the number of ions per second (the particle flux), and dividing the required Φ by it gives the time. For the charge state, use the 2+ entered in chapter 2.",
+     "checks": [{"text": "Choose “From target dpa” (already done if it is chosen)"}, {"text": "Region: whole damaged layer, target dpa: 1"}, {"text": "Current: 1 µA, area: 1 cm²"}, {"text": "Charge state: 2"}],
+     "look": ["The required time (about {time_min:.0f} min)"],
+     "more": "φ = I/(q·e·A) (I current [A], q charge state, e = 1.602 × 10^-19 C, A area [cm²]) = {flux:sci3} ions/(cm²·s).\nΦ = target dpa ÷ (mean dpa/Φ over the region) = 1 ÷ {layer_dpa_pf:sci4} = {phi_need:sci3} ions/cm².\nt = Φ/φ = {time_s:comma} s, about {time_min:.0f} min."
+    },
+    "4-9": {
+     "title": "The hardness of irradiated samples is measured by nanoindentation",
+     "body": "Damage from ion irradiation reaches only a few µm below the surface, so ordinary tensile or hardness tests cannot measure it. Instead, a sharp diamond indenter is pressed a few hundred nm into the surface, and the hardness is obtained from the force and the depth (nanoindentation)*. In metals, indenting deforms the material under the indenter out to roughly 5–10 times the indentation depth h (the plastic zone)**. Once the plastic zone goes past the bottom of the damaged layer, the softer unirradiated material affects the measured hardness*.",
+     "more": "Kasada et al. plotted the hardness of irradiated Fe alloys (Fe-1Cu and Fe-1.4Mn, 6.4 MeV Fe ions, 290 °C) as hardness squared against 1/h (a Nix–Gao plot). For the irradiated samples the plot bends at an indentation depth h_c, and deeper than h_c the softer unirradiated part has an effect. h_c was 250 nm and 330 nm, 0.17–0.22 times the damage depth (taken as 1.5 µm)* (the ratio is our own calculation).\nFormula (Nix–Gao): H = H_0·√(1 + h*/h) (H_0 is the hardness at large depths, h* a length set by the material and the indenter). The hardness of the irradiated layer is obtained by fitting this formula over 100 nm < h < h_c*.\nGeng et al. (F82H, 10.5 MeV Fe ions) rebuilt the Nix–Gao equation so that the extra dislocation density stored during indentation because of irradiation defects is diluted by “the volume fraction of the plastic zone taken up by the irradiated layer”. They take the plastic zone as a hemisphere of radius R = 3a (a = h/tan 19.7° is the radius of the indenter's contact circle; they also note that in metals R can reach 3a to 6a)***. 3a is about 8.4h and 6a about 17h (the conversion to h is our own calculation). The irradiated-layer thickness h_i is taken from the SRIM results, and the layer is treated as uniform, on the assumption that the fluence is high and the hardening has saturated***.\nFor this F82H, h_c = 350 nm; H_0 of the irradiated layer was 3.70 GPa from the 200–300 nm data, and the unirradiated H_0 was 2.67 GPa from 1000–2000 nm. Only the unirradiated part was compared with Vickers hardness: H_0 converted to 217 was almost the same as the measured 223 (HV0.1)***. The increase from irradiation (the difference in H_0) is compared with micropillars under “Read more” in the next step.\nThese are results for metals. Geng et al. also say that a different material should be expected to have a different R***. For ceramics such as SiC, the size of the plastic zone (5–10 times) may be different.",
+     "notes": {
+      "*": {"text": "Kasada R, Takayama Y, Yabuuchi K, Kimura A. Fusion Eng. Des. 86 (2011) 2658–2661."},
+      "**": {"text": "Xiao X, Yu L. Nucl. Mater. Energy 22 (2020) 100721."},
+      "***": {"text": "Geng D, Yu H, Ando M, Tanigawa H, et al. J. Nucl. Mater. 593 (2024) 155013 (Sec. 2 and Fig. 1; Sec. 3.1, 3.2 and 4.1; Sec. 5.1, Fig. 8 and Table 1)."}
+     }
+    },
+    "4-10": {
+     "title": "With the region “Indentation plastic zone”, look at the two limit lines",
+     "body": "Two lines for the indentation depth limit appear in the figure. The solid line is this app's default: taking the plastic zone as 5 times the indentation depth, it is the depth h ≦ t/5 at which the plastic zone does not go past the damaged layer edge t*. The dashed line converts the plastic zone R = 3a of Geng et al. from the previous step*** to h in the same way, giving the stricter h ≦ t/8.4 (the conversion is our own calculation). In this result t = {damage_end_um:.2f} µm, so the limits are {h_max_um:.2f} µm (solid) and {strict_um:.2f} µm (dashed), and the conservative one (t/10) is {safe_um:.2f} µm.",
+     "checks": [{"text": "Click “Indentation plastic zone” in the region row under the figure"}],
+     "look": ["The solid (t/5) and dashed (t/8.4) lines in the figure, and the values in the “Nanoindentation” section on the right"],
+     "more": "The h_c/t of Kasada et al. from the previous step (0.17–0.22) is almost the same as the solid line's t/5 = 0.20. The dashed line's t/8.4 (R = 3a is about 8.4h) is close to the conservative t/10. Click the i mark next to each line's name to open its source. In your paper, state which limit you used and its source (the English text box on sheet 3 (References) of the Excel file from “Export” contains sentences on the two limits and their sources). Geng et al. say that for 10.5 MeV Fe irradiation the hardness of the irradiated layer should be measured within about 300 nm, and even shallower for lower-energy irradiation***.\nThe dpa averaged over the indentation plastic zone at h = {h_max_um:.2f} µm is {hemi_dpa:.2f} dpa as a hemispherical volume average but {simple_dpa:.2f} dpa as a simple mean over 0–h (Φ = 10^16). They differ a lot, so decide which one to report.\nMicropillars (tests in which the sample is milled into a pillar and compressed): in a pillar milled from the top, dpa varies by a factor of {pillar_ratio:.0f} over its height, so pillars made from a cross-section have the advantage**. Geng et al. write that because heavy ions reach only shallow depths, pillars in irradiated samples should be kept to a few µm in height, with a height/width of 2–3 (so that the pillar yields inside without buckling). They milled the pillars by FIB (focused ion beam) with top faces 1, 3, 5 and 8 µm square and heights twice that, placed in 20 µm square pits so that a flat tip could compress them (the sides taper by about 3.7°)***.\nThe size comparison was made on unirradiated F82H; for the irradiated sample only 1 µm pillars were tested. The flow stress at 8 % strain hardly depended on size (about 830–860 MPa), while the 0.2 % proof stress fell slightly for smaller pillars, and large pillars came close to the bulk tensile proof stress (548 MPa) (leaving out 1 µm pillars that behaved like single crystals and had a much higher proof stress)***. The increase from irradiation was 319 MPa in the 8 % flow stress of the 1 µm pillars. Taking indentation hardness to correspond to about 8 % strain, the difference in H_0 (1.02 GPa from the paper's values) divided by 3 gives 340 MPa, which is closer than the comparison of 0.2 % proof stresses (209 MPa for the pillars, 254 MPa from hardness)***.",
+     "notes": {
+      "*": {"text": "Kareer A, Prasitthipayong A, Krumwiede D, Collins DM, et al. J. Nucl. Mater. 498 (2018) 274–281."},
+      "**": {"text": "Shiau CH, Pena M, Li Y, Xiang S, et al. Metals 12 (2022) 1843."},
+      "***": {
+       "text": "Geng D, Yu H, Ando M, Tanigawa H, et al. J. Nucl. Mater. 593 (2024) 155013 (Sec. 1; Sec. 2, Eq. 14 and Fig. 1; Sec. 3.3; Sec. 5.1.2; Sec. 5.2.1 and Fig. 10; Sec. 5.3 and Table 2)."
+      }
+     }
+    },
+    "4-11": {
+     "title": "Look at the calculated results for the wheel attached in chapter 2",
+     "body": "Results of firing 3 MeV He through the Kasada lab 18-hole wheel into F82H (a steel) are ready. First, with “Slot alone”, compare how deep the ions stop for each foil. Then switch back to “Weighted contribution” to see the lines weighted by their share of time; added together they give the combined line that the sample actually receives (in the accent colour).",
+     "checks": [{"text": "Click “Example B” under “Imported results” on the left"}, {"text": "Click “Slot alone” in the switch under the figure"}, {"text": "Switch back to “Weighted contribution”"}],
+     "look": ["With “Slot alone”, Al 6 µm stops shallowest and the open slot (no foil) deepest"],
+     "more": "The mean energies after the foils are 1783/1642/1496 keV for Al 5.0/5.5/6.0 µm (the open slots stay at 3000 keV). The combining weights are divided by the 15 slots that are not shields: open 3/15, each Al foil 4/15. Φ is the number of “ions that passed through the open part of the wheel and entered the foil + sample”."
+    },
+    "4-12": {
+     "title": "When writing a paper, copy from “References”",
+     "body": "The SRIM paper and the sources of the values you used (density, E_d) are listed. In the methods section, state the SRIM version, the calculation mode, and E_d and the density with their sources.",
+     "checks": [{"text": "Go back to your own result (or example A) in the history on the left"}, {"text": "Open “References” on the right"}]
+    },
+    "4-q": {"note": "These questions use what you did in this chapter. You may use a calculator for the numerical questions."}
+   }
+  }
+ }
+}

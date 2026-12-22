@@ -323,7 +323,7 @@
   "added_on": "2026-12-10",
   "verification": "A",
   "grade_override": "B",
-  "grade_override_reason": "評価値。一致する 40 eV（Nordlund 2006・2018）は ASTM の推奨値と同じ由来で、独立な一致とは数えない"
+  "grade_override_reason": "litdata.reason.konobeyev2017-Fe"
  },
  {
   "id": "konobeyev2017-Co",

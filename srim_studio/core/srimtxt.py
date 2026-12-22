@@ -3,6 +3,8 @@ import re
 
 import numpy as np
 
+from srim_studio import i18n
+
 _SUP = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
 
 
@@ -46,5 +48,5 @@ def read_total_ions(text: str) -> float:
     """`Total Ions calculated =30000.00` の値。"""
     m = re.search(r"Total Ions calculated\s*=\s*([0-9.eE+-]+)", text)
     if not m:
-        raise ValueError("Total Ions calculated が見つかりません")
+        raise ValueError(i18n.t("run.srimtxt.total_missing"))
     return float(m.group(1))

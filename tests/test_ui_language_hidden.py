@@ -30,7 +30,7 @@ def test_hidden_opens_in_japanese_without_picker_or_saving(hidden, monkeypatch):
     save_config(Config(language="en"))
     monkeypatch.setenv(langpick.PROMPT_ENV, "1")
     monkeypatch.setattr(langpick, "pick_language", lambda d: pytest.fail("窓を出した"))
-    monkeypatch.setattr(langpick, "detect_system_language", lambda: "en")
+    monkeypatch.setattr(i18n, "detect_system_language", lambda: "en")
     i18n.set_language("en")
     assert langpick.choose_startup_language() == "ja"
     assert i18n.current() == "ja" and load_config().language == "en"   # 保存された選択はそのまま

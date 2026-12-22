@@ -2,7 +2,7 @@ from string import Formatter
 
 from srim_studio import i18n
 
-ALLOWED_MISSING_EN = {"common.test_only_ja"}
+ALLOWED_MISSING_EN: set[str] = set()
 
 
 def _names(s: str) -> set[str]:
@@ -42,6 +42,13 @@ def test_plural_entries_have_one_and_other():
     for k, v in i18n.catalog("en").items():
         if isinstance(v, dict):
             assert set(v) == {"one", "other"}, k
+
+
+def test_plural_values_complete_in_every_catalog():
+    for lang in i18n.LANGUAGES:
+        for k, v in i18n.catalog(lang).items():
+            if isinstance(v, dict):
+                assert all(isinstance(v.get(f), str) and v[f].strip() for f in ("one", "other")), (lang, k)
 
 
 def test_en_missing_keys_listed():

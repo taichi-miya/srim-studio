@@ -4,7 +4,10 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .experiment import Plan, format_duration_ja
+from srim_studio import i18n
+
+from .analysis import region_name
+from .experiment import Plan, format_duration
 
 MINUS = "−"   # U+2212
 
@@ -29,7 +32,7 @@ def sci_parts(value: float | None, digits: int = 3) -> tuple[str, str]:
 @dataclass
 class FlowNode:
     id: str
-    name_ja: str
+    name: str
     symbol: str
     mantissa: str
     exponent: str
@@ -49,7 +52,18 @@ class FlowEdge:
     note2: str = ""
 
 
+# 箱の id → 名前の辞書のキー（表示する時に t() する。import の時には呼ばない）
+STAGE_KEY = {i: f"beamtext.flow.{i}" for i in ("I", "flux", "phi", "vac", "vac_cm", "rho", "n")}
+
+SHORT_REGIONS = ("damage_layer", "indent")      # dpa の箱に入りきらない範囲の名前（日本語は元の名前と同じ）
+
 HIGHLIGHT = {"phi": ["phi", "dpa", "join"], "flux": ["flux", "I-flux"], "time": ["flux-phi"], "dpa_rate": ["dpa", "flux-phi"], "power": ["flux"]}
+
+
+def short_region(name: str) -> str:
+    """dpa の箱に出す範囲の名前。自動の範囲で長いものだけ短くする（元の名前は矢印の下に出る）。"""
+    kind = next((k for k in SHORT_REGIONS if region_name(k) == name), None)
+    return i18n.t(f"beamtext.flow.region_short.{kind}") if kind else name
 
 
 def calc_flow(*, plan: Plan, flux: float | None, time_s: float | None, phi: float | None, vac_mean_per_A: float,
@@ -59,23 +73,23 @@ def calc_flow(*, plan: Plan, flux: float | None, time_s: float | None, phi: floa
 
     def node(id_, name, sym, v, unit, kind, digits=3):
         m, e = sci_parts(v, digits)
-        return FlowNode(id_, name, sym, m, e, unit, kind)
+        return FlowNode(id_, i18n.t(STAGE_KEY[name]) if name in STAGE_KEY else name, sym, m, e, unit, kind)
 
     nodes = [
-        node("I", "ビーム電流", "I", current, "µA", "input"),
-        node("flux", "粒子フラックス", "φ", flux, "ions/(cm²·s)", "derived"),
-        node("phi", "照射量", "Φ", phi, "ions/cm²", "input", 2),
-        node("vac", "SRIM の空孔数", "—", vac_mean_per_A, "vac/(Å·ion)", "derived"),
-        node("vac_cm", "1 cm あたり", "—", vac_cm, "vac/(cm·ion)", "derived"),
-        node("rho", "密度", "ρ", density, "g/cm³", "input"),
-        node("n", "原子数密度", "n", n, "atoms/cm³", "derived"),
-        node("dpa", "dpa", "—", dpa_mean, f"{region_label} 平均", "answer", 2),
+        node("I", "I", "I", current, "µA", "input"),
+        node("flux", "flux", "φ", flux, "ions/(cm²·s)", "derived"),
+        node("phi", "phi", "Φ", phi, "ions/cm²", "input", 2),
+        node("vac", "vac", "—", vac_mean_per_A, "vac/(Å·ion)", "derived"),
+        node("vac_cm", "vac_cm", "—", vac_cm, "vac/(cm·ion)", "derived"),
+        node("rho", "rho", "ρ", density, "g/cm³", "input"),
+        node("n", "n", "n", n, "atoms/cm³", "derived"),
+        node("dpa", i18n.t("beamtext.flow.dpa"), "—", dpa_mean, i18n.t("beamtext.flow.region_avg", region=short_region(region_label)), "answer", 2),
     ]
     edges = [
         FlowEdge("I-flux", ["I"], "flux", "÷ q·e·A", note=f"q = {plan.charge}", note2=f"A = {plan.area_cm2:.2f} cm²"),
-        FlowEdge("flux-phi", ["flux"], "phi", "× t", note=format_duration_ja(time_s) if time_s is not None else ""),
-        FlowEdge("vac-vac_cm", ["vac"], "vac_cm", "× 10", op_exp="8", op_post="Å/cm", note=f"{region_label} の平均"),
-        FlowEdge("rho-n", ["rho"], "n", "× N_A ÷ M", note=f"M = {mean_mass:.2f} g/mol（原子 1 個あたりの平均）"),
+        FlowEdge("flux-phi", ["flux"], "phi", "× t", note=format_duration(time_s) if time_s is not None else ""),
+        FlowEdge("vac-vac_cm", ["vac"], "vac_cm", "× 10", op_exp="8", op_post="Å/cm", note=i18n.t("beamtext.flow.region_note", region=region_label)),
+        FlowEdge("rho-n", ["rho"], "n", "× N_A ÷ M", note=i18n.t("beamtext.flow.mean_mass", m=f"{mean_mass:.2f}")),
         FlowEdge("join", ["phi", "vac_cm", "n"], "dpa", "× × ÷"),
     ]
     pm, pe = sci_parts(phi, 2)

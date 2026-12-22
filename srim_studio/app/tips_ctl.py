@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
+from srim_studio import i18n
 from srim_studio.core import tips as T
 
 
@@ -50,17 +51,18 @@ class TipsController(QObject):
         """読めたカードを取り込んで保存する。同じ見出しは overwrite（見出しの一覧）に入っているものだけ置き換える。"""
         res = T.parse_pasted(text)
         if not res["cards"]:
-            return {"error": "取り込めるカードがありません", "added": 0, "replaced": 0, "skipped": 0}
+            return {"error": i18n.t("settings.tips.err_none"), "added": 0, "replaced": 0, "skipped": 0}
         user, _ = T.load_user()
         merged, n = T.merge_cards(user, res["cards"], {str(x) for x in overwrite})
         try:
             T.save_user(merged)
         except OSError as e:
-            return {"error": f"保存できませんでした（{e.strerror or e}）", "added": 0, "replaced": 0, "skipped": 0}
+            return {"error": i18n.t("settings.tips.err_save", reason=e.strerror or e), "added": 0, "replaced": 0, "skipped": 0}
         self._items = None
         self.changed.emit()
-        msg = f"Tips を {n['added']} 枚取り込みました" + (f"（{n['replaced']} 枚を上書き）" if n["replaced"] else "") \
-              + (f"。同じ見出しの {n['skipped']} 枚はそのまま" if n["skipped"] else "")
+        msg = i18n.tn("settings.tips.imported", n["added"]) \
+            + (i18n.tn("settings.tips.imported_replaced", n["replaced"]) if n["replaced"] else "") \
+            + (i18n.tn("settings.tips.imported_skipped", n["skipped"]) if n["skipped"] else "")
         self._b._notify_ok(msg, "success")
         return {"error": "", **n}
 
@@ -70,8 +72,8 @@ class TipsController(QObject):
         try:
             T.save_user([])
         except OSError as e:
-            return f"消せませんでした（{e.strerror or e}）"
+            return i18n.t("settings.tips.err_clear", reason=e.strerror or e)
         self._items = None
         self.changed.emit()
-        self._b._notify("取り込んだ Tips を消しました", "info")
+        self._b._notify(i18n.t("settings.tips.cleared"), "info")
         return ""

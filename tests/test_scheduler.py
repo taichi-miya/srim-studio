@@ -14,6 +14,7 @@ import pytest
 
 from srim_studio.core import scheduler
 from srim_studio.core.merge import MergeError
+from srim_studio.core.messages import render
 from srim_studio.core.platform import powershell_exe
 from srim_studio.core.scheduler import (Job, Runner, choose_conc, claim_job_dir, effective_conc, ema_update,
                                         eta_seconds, fit_speed, next_conc, plan_chunks, run_eta, speed_key)
@@ -210,7 +211,7 @@ def test_next_start_plans_from_trial_speed_not_runtime_ema(tmp_path):
     r.wait(30)
     assert len(r.chunks("A")) == 4                        # 30000*0.01/60=5 を同時 2 本の倍数に。EMA の値なら 300 チャンク
     st = r.status()
-    assert st["state"] == "done" and st["jobs"][0]["state"] == "failed" and "準備" in st["jobs"][0]["error"]
+    assert st["state"] == "done" and st["jobs"][0]["state"] == "failed" and "準備" in render(st["jobs"][0]["error"])
     assert json.loads(p.read_text()) == {key: trial}
 
 
@@ -887,7 +888,7 @@ def test_real_missing_output_retried_then_failed(srim_dir, tmp_path, monkeypatch
     r.start([job("A", 10, split=False, seed=500)])
     r.wait()
     j = r.status()["jobs"][0]
-    assert j["state"] == "failed" and "VACANCY" in j["error"]
+    assert j["state"] == "failed" and "VACANCY" in render(j["error"])
     assert len(started) == 2 and started[0] == 500 and started[1] != 500
     assert [c.state for c in r.chunks("A")] == ["failed"] and r.chunks("A")[0].seed == started[1]
     assert _seed_of(Path(j["out_dir"]) / "chunks" / "c001" / "TRIM.IN") == started[1]
@@ -922,7 +923,7 @@ def test_real_nonzero_exit_code_fails_job(srim_dir, tmp_path, monkeypatch, runne
     r.start([job("A", 5, split=False)])
     r.wait()
     j = r.status()["jobs"][0]
-    assert j["state"] == "failed" and "終了コード 3" in j["error"]
+    assert j["state"] == "failed" and "終了コード 3" in render(j["error"])
 
 
 @pytest.mark.srim
@@ -944,7 +945,7 @@ def test_real_merge_or_hook_error_fails_job(srim_dir, tmp_path, monkeypatch, run
     r.wait()
     st = {j["name"]: j for j in r.status()["jobs"]}
     assert st["M"]["state"] == "failed" and st["M"]["error"] == "チャンク 1 の行数が違います（テスト）"
-    assert st["H"]["state"] == "failed" and "profile failed" in st["H"]["error"]
+    assert st["H"]["state"] == "failed" and render(st["H"]["error"], "ja") == "合算後の処理に失敗しました: profile failed"
 
 
 class _DialogTrim(_FakeTrim):
@@ -975,8 +976,8 @@ def test_error_dialog_fails_chunk_with_text_and_no_retry(tmp_path, monkeypatch):
     r.start([j])
     r.wait(30)
     st = r.status()["jobs"][0]
-    assert st["state"] == "failed" and "TRIM がエラーを出しました：Run-time error '62'" in st["error"]
-    assert st["error"].startswith("チャンク 1 で") and _DialogTrim.starts_n == 1
+    assert st["state"] == "failed" and "TRIM がエラーを出しました：Run-time error '62'" in render(st["error"])
+    assert render(st["error"]).startswith("チャンク 1 で") and _DialogTrim.starts_n == 1
     assert "hidden" in r.status()["background"]
 
 
@@ -1040,7 +1041,7 @@ def test_merge_of_chunks_with_different_target_fails_job_without_merged_dir(tmp_
     called = []
     r._on_job_merged = lambda *a: called.append(a)
     r._merge(rec)
-    assert rec.state == "failed" and "TRIM.IN: チャンク 2 の「Energy [keV]」がチャンク 1 と違います" in rec.error
+    assert rec.state == "failed" and "TRIM.IN: チャンク 2 の「Energy [keV]」がチャンク 1 と違います" in render(rec.error)
     assert not called and not (job_dir / "merged").exists() and not (job_dir / "merged.tmp").exists()
 
 

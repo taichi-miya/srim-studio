@@ -6,7 +6,8 @@ lattice／surface・計算モード・dpa の定義・論文の場所。材料�
 おすすめにするのは論文に書かれた値だけ（E_d のある元素と、書かれていれば密度）。書かれていない元素は従来の選び方に戻る。
 標的の元素の E_d が 1 つも無い使用例は「SRIM 使用例」として候補に並べるだけで、おすすめにも適用にも使わない。
 データは ed/data/srim_usage.json（scripts/convert_srim_usage.py が調査ファイルから作る）。
-「記載なし」「未確認」の値は空のまま、status にその語を残す（値を作らない）。
+「記載なし」「未確認」の値は空のまま、status にその決まった言葉のキー（litdata.*。表示は status_text）を残す（値を作らない）。
+組成の status（status["composition"]）は論文の読み取りメモで訳さない。
 """
 from __future__ import annotations
 
@@ -14,8 +15,10 @@ import json
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
-from srim_studio.core.ed.model import DATA_DIR, EdRecord, Source
+from srim_studio import i18n
+from srim_studio.core.ed.model import DATA_DIR, EdRecord, Source, lit_code, lit_text
 from srim_studio.core.grades import GradeInput, grade_all
+from srim_studio.core.messages import coded
 
 USAGE_FILE = "srim_usage.json"
 DEFAULT_TOL_AT_PCT = 0.5
@@ -46,8 +49,8 @@ class SrimUsage:
     ed_all_eV: float | None = None  # 論文が化合物で 1 値だけ書いた E_d（元素には割り当てない。ⓘ の札にだけ出す）
     ed_other_eV: dict = field(default_factory=dict)  # 標的に無い元素の E_d（イオンなど）。おすすめには使わない
     srim_mode_text: str = ""  # 調査ファイルの書き方（quick_KP など）
-    status: dict = field(default_factory=dict)  # 値が空の理由 {"density": "記載なし", "ed": "未確認", ...}
-    composition_kind: str = ""  # 組成の素性のコード: "nominal"（公称組成）/ ""。読み込み時に status["composition"] から決める
+    status: dict = field(default_factory=dict)  # 値が空の理由 {"density": "litdata.not_stated", "ed": "litdata.unverified", ...}
+    composition_kind: str = ""  # 組成の素性のコード: "nominal"（公称組成）/ ""。データに書く（旧いデータは status["composition"] から決める）
 
 
 def normalize_at_pct(comp: dict) -> dict[str, float]:
@@ -58,9 +61,11 @@ def normalize_at_pct(comp: dict) -> dict[str, float]:
     return {k: float(v) * 100.0 / total for k, v in comp.items()}
 
 
-def _composition_kind(status: dict) -> str:
-    """status["composition"] の決まった言葉をコードにする（判定は文言でなくこのコードで行う）。"""
-    return "nominal" if str(status.get("composition", "")).startswith("公称組成") else ""
+def _composition_kind(kind: str, status: dict) -> str:
+    """組成の素性のコード。データの composition_kind が正。無い旧いデータだけ status["composition"] の書き方から決める。"""
+    if kind:
+        return kind
+    return "nominal" if str(status.get("composition", "")).startswith("公称組成") else ""   # i18n: keep 旧いデータの決まった言葉を読む別名
 
 
 def load_srim_usage(data_dir: Path | None = None) -> list[SrimUsage]:
@@ -71,8 +76,9 @@ def load_srim_usage(data_dir: Path | None = None) -> list[SrimUsage]:
     out = []
     for r in json.loads(p.read_text(encoding="utf-8")):
         u = SrimUsage(**{k: v for k, v in r.items() if k in names})
-        out.append(replace(u, composition_at_pct=normalize_at_pct(u.composition_at_pct),
-                           composition_kind=_composition_kind(u.status)))
+        status = {k: lit_code(v) for k, v in (u.status or {}).items()}
+        out.append(replace(u, composition_at_pct=normalize_at_pct(u.composition_at_pct), status=status,
+                           composition_kind=_composition_kind(u.composition_kind, status)))
     return out
 
 
@@ -106,36 +112,42 @@ def first_eligible(hits: list[SrimUsage]) -> SrimUsage | None:
     return next((u for u in hits if tier_eligible(u)), None)
 
 
+def status_text(u: SrimUsage, key: str, default: str | None = None) -> str:
+    """値が空の理由（今の言語）。決まった言葉はキーから訳し、自由文はそのまま。無ければ default（省略で「記載なし」）。"""
+    v = u.status.get(key)
+    if v is None:
+        return i18n.t("material.usage.not_stated") if default is None else default
+    return lit_text(v)
+
+
 def energy_text(u: SrimUsage) -> str:
     if u.energy_MeV is None:
-        return f"{u.ion}（エネルギー{u.status.get('energy', '記載なし')}）"
+        return i18n.t("cand.usage.energy_unknown", ion=u.ion, status=status_text(u, "energy"))
     return f"{u.ion} {u.energy_MeV:g} MeV"
 
 
-PAPER_VALUES_PREFIX = "論文にある値: "
-
-
 def paper_values_text(u: SrimUsage, composition: dict | None = None) -> str:
-    """論文に書かれていて、おすすめ・適用に使う値の説明（頭に「論文にある値: 」を付けた版）。"""
-    return PAPER_VALUES_PREFIX + paper_values_body(u, composition)
+    """論文に書かれていて、おすすめ・適用に使う値の説明（頭に「論文にある値: 」を付けた版。表示だけ）。"""
+    return i18n.t("cand.usage.paper_values", body=paper_values_body(u, composition))
 
 
 def paper_values_body(u: SrimUsage, composition: dict | None = None) -> str:
     """paper_values_text の頭を付けない版（UI の理由に出す）。"""
     els = [e for e in (composition or u.composition_at_pct) if e in u.ed_eV]
-    ed = "・".join(els)
-    parts = [f"E_d（{ed}）"] if els else []
-    parts.append(f"密度 {u.density:g} g/cm³" if u.density else "密度は" + u.status.get("density", "記載なし"))
+    el_sep = i18n.t("cand.usage.el_sep")
+    parts = [i18n.t("cand.usage.part_ed", elements=el_sep.join(els))] if els else []
+    parts.append(i18n.t("cand.usage.part_density", value=f"{u.density:g}") if u.density else
+                 i18n.t("cand.usage.part_density_status", status=status_text(u, "density")))
     if u.lattice_eV:
-        parts.append("lattice（" + "・".join(u.lattice_eV) + "）")
+        parts.append(i18n.t("cand.usage.part_lattice", elements=el_sep.join(u.lattice_eV)))
     if u.surface_eV:
-        parts.append("surface（" + "・".join(u.surface_eV) + "）")
+        parts.append(i18n.t("cand.usage.part_surface", elements=el_sep.join(u.surface_eV)))
     rest = [e for e in (composition or u.composition_at_pct) if e not in u.ed_eV]
-    text = "・".join(parts)
+    text = i18n.t("cand.usage.sep").join(parts)
     if u.composition_at_pct and u.composition_kind == "nominal":
-        text += "（組成は公称組成で、論文に記載なし）"
+        text += i18n.t("cand.usage.nominal")
     if rest:
-        text += "。" + "・".join(rest) + " の E_d は論文に無いので、ふだんの選び方"
+        text += i18n.t("cand.usage.rest", elements=el_sep.join(rest))
     return text
 
 
@@ -150,14 +162,14 @@ def usage_ed_records(u: SrimUsage) -> list[EdRecord]:
             for el, v in u.ed_eV.items()]
     graded = grade_all([GradeInput(group=("srim_usage", r.id), source=r.source_id, value=r.value_eV,
                                    verification=r.verification, method=r.method) for r in recs])
-    return [replace(r, grade=g, grade_reason_ja="同じ組成で SRIM 計算した論文の入力値。" + why)
+    return [replace(r, grade=g, grade_reason=coded("cand.usage.input_reason", why=why))
             for r, (g, why) in zip(recs, graded)]
 
 
 def usage_reason(u: SrimUsage, cite: str, composition: dict | None = None) -> str:
-    return f"同じ組成で SRIM 計算した論文の値（{cite}）。{paper_values_text(u, composition)}"
+    return i18n.t("material.usage.set_reason", full=cite, text=paper_values_text(u, composition))
 
 
 def fallback_note(u: SrimUsage, cite: str) -> str:
     """使用例が E_d を書いていない元素の理由に添える一言。"""
-    return f"（同じ組成の SRIM 使用例 {cite} は、この元素の E_d を書いていない）"
+    return i18n.t("cand.usage.fallback", cite=cite)

@@ -107,9 +107,7 @@ def fake_preview(inp, ok: bool = True) -> Preview:
                        [0.1 * (i - 3) * (k / 8) ** 2 for k in range(n)], fate(i))
     paths = [path(i) for i in range(6)]
     stops = [reach * (0.9 + 0.02 * i) for i in range(6)] if ok else [target * 0.8, target * 0.9]
-    verdict = (f"止まった深さは最大 {max(stops):.2f} µm、標的は {target:.2f} µm です。" if ok
-               else f"標的 {target:.2f} µm を突き抜けたイオンがあります。標的を厚くしてください。")
-    return Preview(30, paths, stops, 0 if ok else 5, 0, target, edges, max(stops), verdict, ok)
+    return Preview(30, paths, stops, 0 if ok else 5, 0, target, edges, max(stops), ok)
 
 
 class FakeRunner:

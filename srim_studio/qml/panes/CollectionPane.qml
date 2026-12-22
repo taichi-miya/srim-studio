@@ -21,17 +21,17 @@ Rectangle {
     }
 
     readonly property var kinds: ["material", "beam", "calc", "result"]
-    readonly property var kindNames: ["材料", "ビーム", "計算", "結果"]
+    readonly property var kindNames: [i18n.t1("shell.kind.material"), i18n.t1("shell.kind.beam"), i18n.t1("shell.kind.calc"), i18n.t1("shell.kind.result")]
     readonly property string kind: backend.currentKind
     readonly property int kindIndex: kinds.indexOf(kind)
     readonly property string kindName: kindNames[kindIndex]
     readonly property var listModel: kind === "material" ? backend.materials : kind === "beam" ? backend.beams
                                    : kind === "calc" ? backend.calcs : backend.results
     readonly property var sortChoices: ({
-        "material": [["recent", "最近使った順"], ["name", "名前順"]],
-        "beam": [["energy", "エネルギー順"], ["recent", "最近使った順"]],
-        "calc": [["new", "新しい順"], ["state", "状態順"]],
-        "result": [["new", "新しい順"], ["material", "材料順"]]
+        "material": [["recent", i18n.t1("shell.sort.recent")], ["name", i18n.t1("shell.sort.name")]],
+        "beam": [["energy", i18n.t1("shell.sort.energy")], ["recent", i18n.t1("shell.sort.recent")]],
+        "calc": [["new", i18n.t1("shell.sort.newest")], ["state", i18n.t1("shell.sort.state")]],
+        "result": [["new", i18n.t1("shell.sort.newest")], ["material", i18n.t1("shell.sort.material")]]
     })
     readonly property var createCommand: ({ "material": "create.material", "beam": "create.beam", "calc": "create.calc" })
     property string search: ""            // 検索欄の文字（持ち主は Backend。ここは映すだけ）
@@ -82,7 +82,7 @@ Rectangle {
         objectName: "search"
         x: Theme.space3; y: 92
         width: parent.width - 2 * Theme.space3 - 40
-        placeholder: pane.kindName + "を検索"
+        placeholder: i18n.t1("shell.search." + pane.kind)
         text: pane.search
         onTextEdited: (t) => { pane.search = t; backend.setSearch(pane.kind, t) }
     }
@@ -109,14 +109,14 @@ Rectangle {
             x: Theme.space3; y: Theme.space2
             width: parent.width - 2 * Theme.space3 - 64
             spacing: 2
-            MixedText { text: (pane.pick.label || "") + " に入れる材料を選ぶ"; medium: true; color: Theme.accent }
-            UiText { width: parent.width; wrapMode: Text.Wrap; text: "組成のある 1 層の材料だけを出しています"; role: "caption"; muted: true }
+            MixedText { text: i18n.t("shell.pick.title", {"label": pane.pick.label || ""}); medium: true; color: Theme.accent }
+            UiText { width: parent.width; wrapMode: Text.Wrap; text: i18n.t1("shell.pick.note"); role: "caption"; muted: true }
         }
         AppButton {
             objectName: "pickCancel"
             anchors.right: parent.right; anchors.rightMargin: Theme.space2
             anchors.verticalCenter: parent.verticalCenter
-            compact: true; kind: "quiet"; text: "やめる"
+            compact: true; kind: "quiet"; text: i18n.t1("shell.cancel")
             onClicked: backend.cancelLayerPick()
         }
     }
@@ -171,7 +171,7 @@ Rectangle {
             subtrailing: pane.kind === "calc" ? model.state : model.subtrailing
             subtrailingAccent: pane.kind === "calc" ? model.stateCode === "failed" : model.subtrailingAccent
             selected: model.selected
-            hoverAction: past ? "複製して新しく作る" : ""
+            hoverAction: past ? i18n.t1("shell.duplicate_as_new") : ""
             DragHandler {
                 id: dh
                 objectName: "rowDrag"
@@ -203,7 +203,7 @@ Rectangle {
             x: Theme.space2
             anchors.verticalCenter: parent.verticalCenter
             kind: "quiet"; compact: true; icon: "plus"
-            text: pane.kind === "calc" ? "計算を作る" : "新しい" + pane.kindName
+            text: i18n.t1("shell.new." + pane.kind)
             keys: ["Ctrl", "N"]
             visible: pane.kind !== "result"
             onClicked: backend.runCommand(pane.createCommand[pane.kind])
@@ -214,7 +214,7 @@ Rectangle {
             anchors.rightMargin: Theme.space4
             anchors.verticalCenter: parent.verticalCenter
             readonly property int selCount: backend.selection.length
-            text: selCount > 1 ? selCount + " / " + pane.listModel.count + " 件" : pane.listModel.count + " 件"
+            text: selCount > 1 ? i18n.tn("shell.count_selected_of", pane.listModel.count, {"sel": selCount}) : i18n.tn("shell.count_items", pane.listModel.count, {})
             role: "caption"
             muted: true
         }

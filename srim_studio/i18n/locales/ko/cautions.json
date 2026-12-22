@@ -1,0 +1,9 @@
+{
+  "cautions.fc_mode": "dpa를 비교하거나 조사량을 정하는 것이 목적이라면 K-P quick을 권장합니다(Stoller 등 2013). Full cascade의 VACANCY.txt는 공공 수가 많게 나옵니다(Agarwal 등 2021, Lin 등 2023).",
+  "cautions.fc_dpa": "이 dpa는 Full cascade의 VACANCY.txt에 있는 공공 수로 계산한 값입니다. 이 공공 수는 많게 나오는 것으로 알려져 있습니다(Agarwal 등 2021, Lin 등 2023). dpa를 비교하거나 조사량을 정할 때는 K-P quick을 권장합니다(Stoller 등 2013).",
+  "cautions.ed_spread": "{element}의 E_d는 문헌에 따라 {lo}~{hi} eV로 차이가 있으며, 아직 논의가 진행 중입니다({cites}). 논문에는 사용한 값과 출처를 적어 주세요.",
+  "cautions.ed_spread_low": "{element}의 E_d는 문헌에 따라 {lo}~{hi} eV로 차이가 있으며, 아직 논의가 진행 중입니다({cites}). 실험으로 측정한 결정 방향별 문턱값({span} eV, {low_cites})과도 다릅니다. 논문에는 사용한 값과 출처를 적어 주세요.",
+  "cautions.range": "{lo}~{hi}",
+  "cautions.et_al": "{name} 등 {year}",
+  "cautions.cite_sep": ", "
+}

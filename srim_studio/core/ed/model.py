@@ -14,6 +14,71 @@ from srim_studio.core.elements import parse_formula
 DATA_DIR = Path(__file__).parent / "data"
 RECORD_FILES = ("konobeyev2017_table4.json", "zinkle1997_table3.json", "literature2026_ed.json")
 
+# 文献データの決まった言葉（SRIM 使用例の status・密度の conditions）の旧い日本語の値 → 辞書のキー（litdata）。
+# データには今はキーを書く。この表は旧い形のデータを読むときの別名（文は ja の litdata.json と 1 文字も違わない）
+LITERAL_CODES: dict[str, str] = {
+    "記載なし": "litdata.not_stated",   # i18n: keep 旧いデータの別名
+    "未確認": "litdata.unverified",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM code）": "litdata.version.trim_code",   # i18n: keep 旧いデータの別名
+    "記載なし（SRIM code）": "litdata.version.srim_code",   # i18n: keep 旧いデータの別名
+    "記載なし（SRIM package）": "litdata.version.srim_package",   # i18n: keep 旧いデータの別名
+    "記載なし（SRIM）": "litdata.version.srim",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM）": "litdata.version.trim",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM-code）": "litdata.version.trim_hyphen_code",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM code, 文献[10]）": "litdata.version.trim_code_ref10",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM code。文献[10] は TRIM85）": "litdata.version.trim_code_ref10_trim85",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM, 文献[20]）": "litdata.version.trim_ref20",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM。本文の「TRIM 7」の 7 は文献番号）": "litdata.version.trim_7_is_ref",   # i18n: keep 旧いデータの別名
+    "記載なし（TRIM-code, 文献[4-6] Ohtsuka ほか）": "litdata.version.trim_code_ref4_6",   # i18n: keep 旧いデータの別名
+    "記載なし（SRIM、文献[42] 2008 年の書籍）": "litdata.version.srim_ref42_book",   # i18n: keep 旧いデータの別名
+    "化合物で 1 値（論文の書き方）。どの元素に使ったかは記載なし": "litdata.ed.compound_single",   # i18n: keep 旧いデータの別名
+    "化合物で 1 値（論文の書き方）。組成も at% にできない": "litdata.ed.compound_single_no_at",   # i18n: keep 旧いデータの別名
+    "論文は 90 eV を 1 値だけ書く（W 基）。Re・Ta・Mo に同じ値を使ったかは記載なし（Sec2.2, Table1）": "litdata.ed.single_w90",   # i18n: keep 旧いデータの別名
+    "論文は 40 eV を 1 値だけ書く（Fe 基）。Cr・Al に同じ値を使ったかは記載なし（Sec2.4）": "litdata.ed.single_fe40",   # i18n: keep 旧いデータの別名
+    "帰属不明（Fe=40 が FeCrAl 基材の Fe の値かは本文に明記なし。Sec2.3, Fig1）": "litdata.ed.unattributed_fe40",   # i18n: keep 旧いデータの別名
+    "便覧値": "litdata.cond.handbook",   # i18n: keep 旧いデータの別名
+    "SRIM の単体の値": "litdata.cond.srim_element",   # i18n: keep 旧いデータの別名
+    "SRIM 辞書の既定": "litdata.cond.srim_dict_default",   # i18n: keep 旧いデータの別名
+    "SRIM 辞書 ICRU-106": "litdata.cond.srim_dict_icru106",   # i18n: keep 旧いデータの別名
+    "天然": "litdata.cond.natural",   # i18n: keep 旧いデータの別名
+    "合成": "litdata.cond.synthetic",   # i18n: keep 旧いデータの別名
+    "単結晶": "litdata.cond.single_crystal",   # i18n: keep 旧いデータの別名
+    "単結晶、室温": "litdata.cond.single_crystal_rt",   # i18n: keep 旧いデータの別名
+    "単結晶・天然、室温": "litdata.cond.single_crystal_natural_rt",   # i18n: keep 旧いデータの別名
+    "単結晶・天然または合成": "litdata.cond.single_crystal_natural_or_synthetic",   # i18n: keep 旧いデータの別名
+    "天然・合成（斜方晶）": "litdata.cond.natural_synthetic_orthorhombic",   # i18n: keep 旧いデータの別名
+    "溶融（非晶質）": "litdata.cond.fused_amorphous",   # i18n: keep 旧いデータの別名
+    "完全緻密・高純度 CVD": "litdata.cond.fully_dense_cvd",   # i18n: keep 旧いデータの別名
+    "室温 20 °C、アルキメデス法": "litdata.cond.rt20_archimedes",   # i18n: keep 旧いデータの別名
+    "X 線密度（格子定数から計算）": "litdata.cond.xray_lattice",   # i18n: keep 旧いデータの別名
+    "X 線密度（純 ZrO2）": "litdata.cond.xray_pure_zro2",   # i18n: keep 旧いデータの別名
+    "X 線密度（3:2 組成 Al4.5Si1.5O9.75 で計算）": "litdata.cond.xray_mullite_32",   # i18n: keep 旧いデータの別名
+    "理論密度（格子定数モデル）。組成 Zr 29.11 / Y 5.06 / O 65.82 at%": "litdata.cond.theoretical_8ysz",   # i18n: keep 旧いデータの別名
+    "SRIM-2013 default (単体標的の表面結合エネルギー)": "litdata.cond.srim_default_surface",   # i18n: keep 旧いデータの別名
+    "SRIM-2013 default (TRIM が提案するイオン質量)": "litdata.cond.srim_default_ion_mass",   # i18n: keep 旧いデータの別名
+}
+LIT_PREFIX = "litdata."
+
+
+def lit_code(value):
+    """読み込み時：旧い日本語の決まった言葉をキーにする（キー・自由文はそのまま）。"""
+    return LITERAL_CODES.get(value, value) if isinstance(value, str) else value
+
+
+def lit_text(value) -> str:
+    """表示：決まった言葉のキーなら今の言語の文、それ以外（自由文・空）はそのまま。"""
+    from srim_studio import i18n
+    v = "" if value is None else str(value)
+    return i18n.t(v) if v.startswith(LIT_PREFIX) else v
+
+
+def override_reason(value):
+    """手で決めたおすすめ度の理由：キー（litdata.reason.<記録の id>）なら表示の時の言語で出るコードつきの文にする。"""
+    if isinstance(value, str) and value.startswith(LIT_PREFIX):
+        from srim_studio.core.messages import coded
+        return coded(value)
+    return value
+
 
 @dataclass(frozen=True)
 class Source:
@@ -53,7 +118,7 @@ class EdRecord:
     grade_override: str = ""  # 手でおすすめ度を決めるとき（理由は grade_override_reason）
     grade_override_reason: str = ""
     grade: str = ""  # 読み込み時に core/grades.py の規則で決める
-    grade_reason_ja: str = ""
+    grade_reason: str = ""
     # 孫引きの経路（source_id は原典。値を最初に見つけた二次文献とその場所をここに残す）
     via_source_id: str = ""
     via_locator: str = ""
@@ -150,9 +215,9 @@ def assign_ed_grades(records: list[EdRecord]) -> list[EdRecord]:
     items = [GradeInput(group=(r.element, _norm_or_none(r.host_formula) if r.host_kind == "compound" else "element",
                                r.orientation),
                         source=by_id[r.same_data_as].source_id if r.same_data_as in by_id else r.source_id, value=r.value_eV, verification=r.verification, method=r.method,
-                        override=r.grade_override, override_reason=r.grade_override_reason,
+                        override=r.grade_override, override_reason=override_reason(r.grade_override_reason),
                         needs_check=r.needs_check) for r in records]
-    return [replace(r, grade=g, grade_reason_ja=why) for r, (g, why) in zip(records, grade_all(items))]
+    return [replace(r, grade=g, grade_reason=why) for r, (g, why) in zip(records, grade_all(items))]
 
 
 def normalize_formula(formula: str) -> str:

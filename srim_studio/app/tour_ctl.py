@@ -19,13 +19,13 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
+from srim_studio import i18n
 from srim_studio.core.config import config_dir
-from srim_studio.core.experiment import format_duration_ja
+from srim_studio.core.experiment import format_duration
 from srim_studio.tutorial import cond, content as tc, sandbox
-from srim_studio.tutorial.progress import CHAPTERS, TutorialStore
+from srim_studio.tutorial.progress import CHAPTERS, TutorialStore, history_kind_label
 
 PROMPT_ENV = "SRIM_STUDIO_TUTORIAL_PROMPT"     # "0" なら初回のダイアログを出さない（テスト用）
-CHAPTER_JA = {"1": "第 1 章", "2": "第 2 章", "3": "第 3 章", "4": "第 4 章"}
 _ID_RE = re.compile(r"\{(id|result|run):([^}]+)\}")
 
 
@@ -56,7 +56,6 @@ class TourController(QObject):
     def __init__(self, backend, store: TutorialStore | None = None):
         super().__init__(backend)
         self._b = backend
-        self._c = tc.load()
         self._store = store if store is not None else TutorialStore(config_dir() / "tutorial.json", self._c.version)
         self._values: dict | None = None
         self._active = False
@@ -96,6 +95,11 @@ class TourController(QObject):
         b._run.estimateFailed.connect(lambda _code, msg: self._active and self.report("estimate_error", str(msg)))
         b._seq.changed.connect(self._on_seq_changed)
 
+    @property
+    def _c(self) -> tc.Content:
+        """いまの言語の章と確認問題。"""
+        return tc.load()
+
     # ---- 値 ----
     def values(self) -> dict:
         if self._values is None:
@@ -111,11 +115,11 @@ class TourController(QObject):
         v["pv_transmitted"] = float(pv.get("transmitted") or 0)
         c = st["practice"].get("calc") or {}
         v["threads"] = float(c.get("threads") or self._b._cfg.workers)
-        v["eta"] = c.get("eta") or "1 分ほど"
+        v["eta"] = c.get("eta") or i18n.t("tour.eta_default")
         if not self._srim():
-            v["why_no_mine"] = "SRIM がまだ無いので、"
+            v["why_no_mine"] = i18n.t("tour.why_no_srim")
         elif not st["tour"]["has_mine"]:
-            v["why_no_mine"] = "第 3 章の計算がまだ無いので、"
+            v["why_no_mine"] = i18n.t("tour.why_no_calc")
         else:
             v["why_no_mine"] = ""
         return v
@@ -316,8 +320,8 @@ class TourController(QObject):
     def _counter(self, s: dict) -> str:
         counted = self._c.counted_steps(self._chapter)
         if s.get("kind") == "quiz" or s.get("id") not in counted:
-            return f"{CHAPTER_JA.get(self._chapter, '')} 確認問題"
-        return f"{CHAPTER_JA.get(self._chapter, '')} {counted.index(s['id']) + 1} / {len(counted)}"
+            return i18n.t("tour.counter.quiz", n=self._chapter)
+        return i18n.t("tour.counter.step", n=self._chapter, i=counted.index(s["id"]) + 1, total=len(counted))
 
     def resolve_anchor(self, ref: str) -> str:
         name, arg = tc.anchor_parts(ref)
@@ -415,7 +419,7 @@ class TourController(QObject):
                     "note": op["note"], "minutes": round(self._c.minutes())}
         ch = self._c.chapter(self._chapter)
         rec = self._store.chapter(self._chapter)
-        base = {"screen": self._screen, "chapterId": self._chapter, "chapterJa": CHAPTER_JA[self._chapter],
+        base = {"screen": self._screen, "chapterId": self._chapter, "chapterJa": i18n.t("tour.chapter_n", n=self._chapter),
                 "title": ch["title"], "badge": ch["badge"], "badgeName": ch["badge_name"], "ring": self._ring(self._chapter),
                 "earnedAt": rec["badge"]["earned_at"] or ""}
         if self._screen == "intro":
@@ -450,8 +454,8 @@ class TourController(QObject):
                 try:
                     counted = self._c.counted_steps(c)
                     sid = ch["step"]
-                    label = (f"{CHAPTER_JA[c]} {counted.index(sid) + 1} / {len(counted)} から" if sid in counted
-                             else f"{CHAPTER_JA[c]} 確認問題から")
+                    label = (i18n.t("tour.resume_label.step", n=c, i=counted.index(sid) + 1, total=len(counted))
+                             if sid in counted else i18n.t("tour.resume_label.quiz", n=c))
                 except ValueError:
                     label = ""
             r = self._ring(c)
@@ -465,7 +469,8 @@ class TourController(QObject):
         badges = sum(1 for x in chs if x["earnedAt"])
         cf = st.data["certification"]
         cur = next((x for x in chs if x["state"] == "in_progress"), None)
-        return {"chapters": chs, "badges": badges, "certifiedAt": cf["issued_at"] or "", "history": list(cf["history"]),
+        return {"chapters": chs, "badges": badges, "certifiedAt": cf["issued_at"] or "",
+                "history": [{**h, "kind": history_kind_label(h.get("kind", ""))} for h in cf["history"]],
                 "dot": bool(st.data["dot"]), "firstAnswer": st.first_answer or "",
                 "resumeLabel": cur["label"] if cur else "", "resumeChapter": cur["id"] if cur else "",
                 "current": cur["id"] if cur else (self._chapter or ""),
@@ -486,7 +491,7 @@ class TourController(QObject):
         try:
             self._store.save(self._rings())
         except OSError as e:
-            self._b._notify(f"チュートリアルの記録を保存できませんでした（{e.strerror or e}）", "danger")
+            self._b._notify(i18n.t("tour.err.save_failed", reason=e.strerror or e), "danger")
         self.changed.emit()
 
     # ---- 初回のダイアログ ----
@@ -515,7 +520,7 @@ class TourController(QObject):
         try:
             ws, notice = sandbox.open_or_create(d / "workspace.json", d / "results", self._srim())
         except OSError as e:
-            return f"練習用の作業を作れませんでした（{e.strerror or e}）"
+            return i18n.t("tour.err.practice_failed", reason=e.strerror or e)
         reason = b.enter_practice(ws, str(d / "results"))
         if notice and not reason:
             b._notify(notice, "info")
@@ -528,11 +533,12 @@ class TourController(QObject):
 
     def _start(self, c: str, fresh: bool) -> str:
         if c not in CHAPTERS:
-            return "その章はありません"
+            return i18n.t("tour.err.no_chapter")
         if self._c.chapter(c).get("needs_srim") and not self._srim():
-            msg = f"{CHAPTER_JA[c]}は SRIM が要ります。設定で SRIM を取り込むと受けられます"
+            msg = i18n.t("tour.err.needs_srim", chapter=i18n.t("tour.chapter_n", n=c))
             self._b._notify(msg, "info")
             return msg
+        before = self._b._notice
         reason = self._enter()
         if reason:
             self._b._notify(reason, "info")
@@ -552,7 +558,32 @@ class TourController(QObject):
         self.stepChanged.emit()
         self.checksChanged.emit()
         self.quizChanged.emit()
+        self._notice_language(before)
         return ""
+
+    def _notice_language(self, before: dict) -> None:
+        """別の言語で作った練習用の作業を開いた：章の文と名前が合わないので、最初からにするよう勧める（自動では作り直さない）。
+        作った言語といまの言語の組ごとに 1 回だけ。知らせた言語は練習用の作業の lang_notice に残す（作り直すと消える）。
+        before はこの操作の前の知らせ。この操作でほかの知らせ（記録を保存できない・例題を写し直したなど）が出たか、
+        保存の失敗を知らせている間は、それを残して何も書かない（次に開いた時に知らせる）。"""
+        b = self._b
+        if b._save_failed or (b._notice is not before and b._notice["text"]):
+            return
+        made = sandbox.other_language(b.ws)
+        if made is None:
+            return
+        meta, lang = b.ws.ui["tutorial"], i18n.current()
+        told = meta.get("lang_notice")
+        told = told if isinstance(told, list) else []
+        if lang in told:
+            return
+        meta["lang_notice"] = [*told, lang]
+        if not b._save():              # 残せなければ、失敗の知らせを優先して次に開いた時にまた知らせる
+            meta.pop("lang_notice")
+            if told:
+                meta["lang_notice"] = told
+            return
+        b._notify(i18n.t("tour.practice_other_language", language=i18n.LANGUAGE_NAMES[made]), "info", "practice_reset")
 
     @Slot()
     def begin(self) -> None:
@@ -605,7 +636,8 @@ class TourController(QObject):
         c = str(chapter)
         ids = self._store.delegated_steps(c)
         if not ids:
-            return "代わりにやった段はありません"
+            return i18n.t("tour.err.no_delegated")
+        before = self._b._notice
         reason = self._enter()
         if reason:
             return reason
@@ -618,6 +650,7 @@ class TourController(QObject):
             self._steps = list(self._c.steps(c))
         self._active, self._screen, self._end, self._prepared = True, "step", {}, []
         self._go(0)
+        self._notice_language(before)
         return ""
 
     def _rebuild(self, c: str, fresh: bool) -> list[str]:
@@ -646,6 +679,8 @@ class TourController(QObject):
         self._active, self._screen = False, ""
         self._steps, self._qz, self._reports, self._checks, self._checked, self._armed = [], {}, {}, [], [], []
         self._b.leave_practice()
+        if self._b._notice.get("action") == "practice_reset":      # 練習の外では意味がない
+            self._b._notify("")
         self._update_blank()
         self._save()
         self.stepChanged.emit()
@@ -667,8 +702,8 @@ class TourController(QObject):
         try:
             sandbox.create(d / "workspace.json", d / "results", self._srim())
         except OSError as e:
-            return f"作り直せませんでした（{e.strerror or e}）"
-        b._notify("練習用の作業を最初からにしました", "success")
+            return i18n.t("tour.err.rebuild_failed", reason=e.strerror or e)
+        b._notify(i18n.t("tour.practice_reset"), "success")
         if was and chapter:
             self._store.reset_chapter(chapter)
             return self.start(chapter)
@@ -709,13 +744,13 @@ class TourController(QObject):
 
     @Slot(result=str)
     def pickCertificatePath(self) -> str:
-        return _dialog_save_at("修了証を保存", self.certificateDefaultPath(), "PNG 画像 (*.png)") or ""
+        return _dialog_save_at(i18n.t("tour.cert.dialog_title"), self.certificateDefaultPath(), i18n.t("tour.cert.png_filter")) or ""
 
     @Slot(str, result=str)
     def exportCertificate(self, path: str) -> str:
         """修了証を PNG で書き出す（画面が Certificate を描いて保存し、certificateSaved で知らせる）。path が空なら選ばせる。"""
         if not self._store.data["certification"]["issued_at"]:
-            return "まだ認定されていません（4 つのバッジがそろうと認定）"
+            return i18n.t("tour.err.not_certified")
         p = path or self.pickCertificatePath()
         if not p:
             return ""
@@ -728,10 +763,10 @@ class TourController(QObject):
     @Slot(str, result=str)
     def certificateSaved(self, path: str) -> str:
         if path and Path(path).is_file():
-            self._b._notify(f"修了証を書き出しました：{Path(path).name}", "success")
+            self._b._notify(i18n.t("tour.cert.exported", name=Path(path).name), "success")
             return ""
-        self._b._notify("修了証を書き出せませんでした", "danger")
-        return "書き出せませんでした"
+        self._b._notify(i18n.t("tour.cert.export_failed"), "danger")
+        return i18n.t("tour.err.export_failed")
 
     # ---- 段の移動 ----
     def _go(self, i: int) -> None:
@@ -1045,7 +1080,7 @@ class TourController(QObject):
         if not self._redo or True:
             self._store.step_done(self._chapter, s["id"], delegated)
         self._completed = True
-        self._message = "代わりにやりました" if delegated else "できました"
+        self._message = i18n.t("tour.done_for_you") if delegated else i18n.t("tour.done")
         self._save()
         self.stepChanged.emit()
         self.checksChanged.emit()
@@ -1288,7 +1323,7 @@ class TourController(QObject):
             z["phase"] = "done"
             self._completed = True
             self._store.step_done(self._chapter, self._step()["id"], False)
-            self._message = "全問合格"
+            self._message = i18n.t("tour.quiz.all_passed")
             self._save()
             self.stepChanged.emit()
         else:
@@ -1333,4 +1368,4 @@ class TourController(QObject):
 
     @Slot(result=str)
     def durationText(self) -> str:
-        return format_duration_ja(self._c.minutes() * 60)
+        return format_duration(self._c.minutes() * 60)

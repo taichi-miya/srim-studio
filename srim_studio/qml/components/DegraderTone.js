@@ -17,10 +17,10 @@ function tone(entries, i) {
     return { "a": Math.min(0.42, 0.09 + 0.08 * foilRank(entries, i)), "hatch": false, "outline": false, "unassigned": false };
 }
 
-// 扇形・帯の中に書く短い名前（穴・厚さの数・遮蔽の材料）
-function shortName(e) {
+// 扇形・帯の中に書く短い名前（穴・厚さの数・遮蔽の材料）。穴と遮蔽の略号は呼ぶ側が言語に合わせて渡す（この部品は辞書を持たない）
+function shortName(e, openText, shieldText) {
     if (!e) return "";
-    if (e.kind === "open") return "穴";
-    if (e.kind === "shield") return e.formula ? e.formula : "遮";
+    if (e.kind === "open") return openText;
+    if (e.kind === "shield") return e.formula ? e.formula : shieldText;
     return e.thicknessUm ? String(Number(Number(e.thicknessUm).toPrecision(3))) : (e.formula || "?");
 }

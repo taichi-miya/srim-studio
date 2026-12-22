@@ -147,7 +147,7 @@ def test_plan_jobs_layers_alignment_and_transmit():
     # k = floor(100·5/8) = 62 → Xmax = 100·5/62 µm = 8.0645 µm（標的 8 µm を含む）
     assert inp.layers[1].width_A == 30000.0
     assert inp.plot_window_A == pytest.approx((0.0, 50000.0 * 100 / 62)) and f.window_A >= 80000.0
-    assert "深さの範囲" in f.adjustment_ja() and "変えていない" in f.adjustment_ja()
+    assert "深さの範囲" in f.adjustment() and "変えていない" in f.adjustment()
     # Al 5.0 µm + 3 µm で 100·f/全体 が整数ならもともとそろう → 窓なし
     t = f.transmit
     assert t.events_only and not t.split and t.inp.calc == 1 and t.inp.disk == (0, 1, 1, 0, 0, 0)
@@ -155,11 +155,11 @@ def test_plan_jobs_layers_alignment_and_transmit():
     assert len({j.id for j in plan.jobs()}) == 7 and len({j.name for j in plan.jobs()}) == 7
     exact = Degrader("e", "exact", "slots", 1, [DegraderEntry("foil", al(), 2.0)], [0])   # 2/(2+3) = 40/100
     te = dg.plan_jobs(exact, sample_job()).types[0]
-    assert te.aligned and te.window_A == 0 and te.stack.inp.plot_window_A == (0.0, 0.0) and te.adjustment_ja() == ""
+    assert te.aligned and te.window_A == 0 and te.stack.inp.plot_window_A == (0.0, 0.0) and te.adjustment() == ""
     # 薄すぎる箔（全体の 1 % 未満）はそろえられない → 窓なしで境界のビンを按分
     thin = Degrader("t", "thin", "slots", 1, [DegraderEntry("foil", al(), 0.02)], [0])
     tp = dg.plan_jobs(thin, sample_job()).types[0]
-    assert not tp.aligned and tp.window_A == 0 and "按分" in tp.adjustment_ja()
+    assert not tp.aligned and tp.window_A == 0 and "按分" in tp.adjustment()
 
 
 def test_trim_in_plot_window_roundtrip():
@@ -330,8 +330,8 @@ def test_write_results_are_scannable_and_cite_foils(tmp_path, atom_mini):
     assert "Konobeyev" in refs and "Al foil" in refs        # 箔（Al）の E_d の出典
     methods = (b / "combined" / "methods.txt").read_text(encoding="utf-8")
     assert "18-slot degrader wheel" in methods and "5/6" in methods and "4/15" in methods
-    assert dg.result_duty(b / "combined") == pytest.approx(15 / 18)
-    assert dg.result_duty(tmp_path) == 1.0
+    assert scan_result_dir(b / "combined", None)[0].duty == pytest.approx(15 / 18)
+    assert dg.recipe_duty({}) == 1.0
 
 
 # ---- 時間の換算（duty） -----------------------------------------------------------
@@ -455,3 +455,14 @@ def test_window_recorded_in_results(tmp_path):
     assert "beyond the target bottom" in (tmp_path / "b" / "combined" / "methods.txt").read_text(encoding="utf-8")
     js = json.loads((tmp_path / "b" / dg.DEGRADER_FILE).read_text(encoding="utf-8"))
     assert js["types"][1]["stats"]["window_A"] == pytest.approx(plan.types[1].window_A)
+
+
+@pytest.mark.parametrize("n,article", [(1, "a"), (6, "a"), (8, "an"), (10, "a"), (11, "an"), (12, "a"), (18, "an"), (80, "an"),
+                                       (89, "an"), (90, "a"), (100, "a"), (118, "a"), (180, "a"), (800, "an"), (1000, "a")])
+def test_wheel_article(n, article):
+    assert dg.wheel_text(n) == f"{article} {n}-slot degrader wheel"
+
+
+def test_methods_article_in_sentence():
+    assert dg.methods_text(dg.plan_jobs(kasada(100.0), sample_job()), 1000, "t").startswith(
+        "The sample was irradiated through an 18-slot degrader wheel (")

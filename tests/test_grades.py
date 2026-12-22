@@ -10,6 +10,7 @@ from srim_studio.core.ed import load_db, recommend
 from srim_studio.core.ed.model import EdRecord, assign_ed_grades, legacy_keys
 from srim_studio.core.elements import parse_formula
 from srim_studio.core.grades import RECOMMENDABLE, GradeInput, grade_all, grade_one
+from srim_studio import i18n
 from srim_studio.core.materials import builtin_presets
 from srim_studio.core.params import candidates, load_params, recommend_param
 from srim_studio.core.params.model import ParamRecord, assign_param_grades
@@ -170,7 +171,7 @@ def test_phase_study_c_records_and_reasons():
                       ("SiC", "amorphous"), ("Si", "amorphous"), ("Fe", "gamma-Fe (fcc)"), ("Zr", "beta-Zr (bcc)"),
                       ("W", "beta-W (A15) film")}   # 4H-SiC は 2026-12-12 に帰属の誤りと決着し hidden（D から外れた）
     assert all(not r.hidden for r in c.values())
-    assert c[("Si", "amorphous")].value == 2.285 and c[("Si", "amorphous")].grade_reason_ja == "文献の数値から換算した値"
+    assert c[("Si", "amorphous")].value == 2.285 and c[("Si", "amorphous")].grade_reason == "文献の数値から換算した値"
     assert c[("SiC", "amorphous")].value == 2.88 and c[("SiC", "amorphous")].method == "derived"
     assert c[("Fe", "gamma-Fe (fcc)")].temperature_K == 1189
     assert c[("W", "beta-W (A15) film")].verification == "C"
@@ -179,7 +180,7 @@ def test_phase_study_c_records_and_reasons():
 def test_sio2_dictionary_value_is_f_and_cristobalite_stands_alone():
     _, precs, _ = phase_recs()
     d = next(r for r in precs if r.id == "density.SiO2.srim-dict")
-    assert d.grade == "F" and "α 石英" in d.grade_reason_ja and d.phase == "alpha-quartz"
+    assert d.grade == "F" and "α 石英" in d.grade_reason and d.phase == "alpha-quartz"
     # 手の上書きが無くても、規則だけで F になる
     assert next(r for r in assign_param_grades([replace(r, grade_override="") for r in precs])
                 if r.id == d.id).grade == "F"
@@ -217,7 +218,7 @@ def test_phase_study_sources_deduplicated():
 def test_same_cell_is_not_counted_as_agreement():
     _, precs, _ = phase_recs()
     m = next(r for r in precs if r.id == "density.ZrO2.monoclinic.xray")
-    assert m.grade == "A" and "1 件" in m.grade_reason_ja  # Howard 1988 は同じセル。Suzuki-Muresan 2010 だけ数える
+    assert m.grade == "A" and "1 件" in m.grade_reason  # Howard 1988 は同じセル。Suzuki-Muresan 2010 だけ数える
 
 
 def test_316l_entered_by_name():
@@ -251,7 +252,7 @@ def test_legacy_confidence_key_is_read():
 def test_astm_chain_not_counted_as_independent():
     recs, _ = load_db(cache_path=NO_CACHE)
     fe = {r.id: r for r in recs}
-    assert fe["konobeyev2017-Fe"].grade == "B" and "ASTM" in fe["konobeyev2017-Fe"].grade_reason_ja
+    assert fe["konobeyev2017-Fe"].grade == "B" and "ASTM" in fe["konobeyev2017-Fe"].grade_reason
 
 
 def test_existing_records_keep_their_verification():
@@ -269,7 +270,7 @@ def test_eurofer_composition_marked_assumed():
     assert p.note.startswith("組成のおすすめ度 D：V は仮定")
     raw = json.loads((DATA / "data/presets.json").read_text(encoding="utf-8"))
     e = next(x for x in raw if x["name"] == "EUROFER97")
-    assert e["composition_grade"] == "D" and "V は仮定" in e["composition_grade_reason_ja"]
+    assert e["composition_grade"] == "D" and "V は仮定" in i18n.t("presetdata.material.EUROFER97.grade_reason")
 
 
 def test_eurofer_assumption_reaches_the_inspector(backend):

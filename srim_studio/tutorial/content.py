@@ -1,7 +1,8 @@
-"""チュートリアルの中身（chapters.json・quizzes.json・anchors.json）の読み込み、文への数値の差し込み、確認問題の採点、
-中身の検査（設計 TM00_CS02 §3・§5・T1・T11）。Qt 非依存。"""
+"""チュートリアルの中身の読み込み、文への数値の差し込み、確認問題の採点（設計 TM00_CS02 §3・§5）。Qt 非依存。
+chapters.json・quizzes.json は判定の構造だけを持ち、文は locales/<言語>/ にある（無い文は ja）。中身の検査は lint.py。"""
 from __future__ import annotations
 
+import copy
 import json
 import math
 import re
@@ -10,34 +11,18 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from srim_studio import i18n
 from srim_studio.core.experiment import parse_quantity
 
-from . import cond
-
 HERE = Path(__file__).parent
-TITLE_MAX = 34            # 見出し（やること）
-BODY_MAX = 140            # 本文（なぜ）。"long": true の段だけ超えてよい（中をスクロール）
-CHECK_MAX = 36            # ☐ の 1 項目
-CHECKS_MAX = 4
-NOTES_MAX = 4             # 1 つの吹き出しの脚注（本文と「もっと読む」を合わせて。印は * から続けて数える）
-TOTAL_MIN, TOTAL_MAX = 45.0, 58.0
-QUIZ_COUNT = 13
-NUMBER_HELP = "数値として読めません（例：1、0.34、9.6e22、9.6×10^22）"
-GENERIC_WRONG = "まだ合っていません。解説を読んで、組の最後にもう一度答えましょう。"
+LOCALES = HERE / "locales"      # 文の置き場（テストは差し替えて clear_cache()）
 _PH = re.compile(r"\{([A-Za-z0-9_]+)(?::([^{}]+))?\}")
-_MARK = re.compile(r"(?<![*＊])(\*{1,4})(?![*＊])")
 
-# 使わない言葉（T11）。「種類」「種ごと」は対象外
-FORBIDDEN = [(re.compile(r"先輩"), "先輩"), (re.compile(r"(?<!シード（)乱数の種"), "乱数の種"), (re.compile(r"種\s*\d"), "種 4242"),
-             (re.compile(r"(?<![種])種(?![類別])の?(?:が同じ|を)"), "種"), (re.compile(r"フォイル"), "フォイル"),
-             (re.compile(r"らの要約"), "らの要約"), (re.compile(r"D・F は"), "D・F は"), (re.compile(r"1 行で入れる"), "1 行で入れる"),
-             (re.compile(r"あなた"), "あなた"), (re.compile(r"入れないことが多い"), "入れないことが多い")]
-# 初出の段より前に出てはいけない言葉（§3.6）。(語, 初出の段, 探す正規表現)
-TERMS = [("E_d", "1-6", r"E_d"), ("K-P", "3-2", r"K-P|Kinchin"), ("Full cascade", "3-2", r"Full cascade"),
-         ("シード", "3-5", r"シード"), ("チャンク", "3-8", r"チャンク"), ("並列数", "3-8", r"並列数"),
-         ("R_p", "4-4", r"R_p"), ("照射量 Φ", "4-5", r"Φ"), ("塑性域", "4-9", r"塑性域"),
-         ("ナノインデンテーション", "4-9", r"ナノインデンテーション"), ("ディグレーダー", "2-4", r"ディグレーダー"),
-         ("価数", "2-2", r"価数")]
+# 文の欄。構造のファイルには置かない
+TEXT_FIELDS = frozenset({"title", "short", "badge_name", "goal", "learn", "done_line", "did", "lead", "note", "can", "body",
+                         "more", "look", "text", "prompt", "hints", "explain", "solution", "label", "unit", "options", "wrong"})
+ID_LISTS = {"chapters": "id", "steps": "id", "boxes": "chapter", "notes": "mark", "parts": "id"}   # 文は id をキーにした辞書
+POS_LISTS = frozenset({"checks", "warn", "variants", "mistakes"})                                   # 文は位置で対応
 
 
 @dataclass
@@ -79,12 +64,78 @@ class Content:
         return total
 
 
-@lru_cache(maxsize=1)
-def load() -> Content:
-    ch = json.loads((HERE / "chapters.json").read_text(encoding="utf-8"))
-    qz = {k: v for k, v in json.loads((HERE / "quizzes.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
-    an = {k: v for k, v in json.loads((HERE / "anchors.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
+# ---- 読み込み ----
+def _read(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def texts(lang: str, name: str) -> dict:
+    """その言語の文のファイル（name は chapters・quizzes・style）。無ければ空。"""
+    path = LOCALES / lang / f"{name}.json"
+    return _read(path) if path.is_file() else {}
+
+
+def _pick_text(key: str, text: dict, fb: dict):
+    """文の欄の値。リストは位置で、wrong は番号で、足りない分を fb で埋める。"""
+    if key not in text:
+        return copy.deepcopy(fb[key])
+    v = text[key]
+    if key in fb:
+        if isinstance(v, list):
+            return [copy.deepcopy(v[i] if i < len(v) else x) for i, x in enumerate(fb[key])]
+        if isinstance(v, dict):
+            return {k: v.get(k, x) for k, x in fb[key].items()}
+    return copy.deepcopy(v)
+
+
+def _merge(struct: dict, text: dict, fb: dict) -> dict:
+    out = {}
+    for k, v in struct.items():
+        t, f = text.get(k), fb.get(k)
+        if k in ID_LISTS:
+            t, f = t or {}, f or {}
+            out[k] = [_merge(x, t.get(x[ID_LISTS[k]], {}), f.get(x[ID_LISTS[k]], {})) for x in v]
+        elif k in POS_LISTS:
+            t, f = t or [], f or []
+            out[k] = [_merge(x, t[i] if i < len(t) else {}, f[i] if i < len(f) else {}) for i, x in enumerate(v)]
+        elif k == "opening":
+            out[k] = _merge(v, t or {}, f or {})
+        else:
+            out[k] = copy.deepcopy(v)
+    for k in TEXT_FIELDS:
+        if k in text or k in fb:
+            out[k] = _pick_text(k, text, fb)
+    return out
+
+
+def overlay(struct: dict, texts: dict, fallback: dict | None = None) -> dict:
+    """文のファイルを構造に重ねる。texts に無い欄は fallback の文。chapters・quizzes のどちらのファイルにも使う。"""
+    fallback = fallback or {}
+    if "chapters" in struct:
+        return _merge(struct, texts, fallback)
+    return {k: copy.deepcopy(v) if k.startswith("_") else _merge(v, texts.get(k, {}), fallback.get(k, {}))
+            for k, v in struct.items()}
+
+
+@lru_cache(maxsize=None)
+def _load(lang: str) -> Content:
+    def read(name: str) -> dict:
+        fb = None if lang == "ja" else texts("ja", name)
+        return overlay(_read(HERE / f"{name}.json"), texts(lang, name), fb)
+
+    ch = read("chapters")
+    qz = {k: v for k, v in read("quizzes").items() if not k.startswith("_")}
+    an = {k: v for k, v in _read(HERE / "anchors.json").items() if not k.startswith("_")}
     return Content(ch["content_version"], ch.get("opening", {}), ch["chapters"], qz, an)
+
+
+def load(lang: str | None = None) -> Content:
+    """その言語（None はいまの言語）の中身。言語ごとに一度だけ読む。"""
+    return _load(lang or i18n.current())
+
+
+def clear_cache() -> None:
+    _load.cache_clear()
 
 
 # ---- 文への差し込み ----
@@ -95,7 +146,7 @@ def render(text: str, values: dict) -> str:
     def sub(m):
         key, spec = m.group(1), m.group(2) or "g"
         if key not in values:
-            raise KeyError(f"答えの値に {key} がありません")
+            raise KeyError(f"答えの値に {key} がありません")  # i18n: keep 開発者向け
         v = values[key]
         return str(v) if isinstance(v, str) else fmt(v, spec)
     return _PH.sub(sub, text or "")
@@ -115,40 +166,45 @@ def _norm(text: str) -> str:
     return s
 
 
-_UNITS = r"(at\s*\.?\s*%|%|µm|um|μm|nm|dpa|倍|個|分|秒|eV|atoms/cm3|atoms/cm³|ions/\(cm2·s\)|ions/\(cm²·s\)|ions/cm2|ions/cm²|g/cm3|g/cm³)"
+# 単位はどの言語の画面でも日本語・英語・韓国語・中国語を全部読む（倍・個・分・秒は日本語、배・개・분・초は韓国語、个・分钟は中国語の入力）
+_UNITS = r"(at\s*\.?\s*%|%|µm|um|μm|nm|dpa|倍|個|分|秒|배|개|분|초|个|分钟|times|x|×|ions?|atoms?|eV|atoms/cm3|atoms/cm³|ions/\(cm2·s\)|ions/\(cm²·s\)|ions/cm2|ions/cm²|g/cm3|g/cm³)"  # i18n: keep 日本語の入力の解釈
+
+
+def number_help() -> str:
+    return i18n.t("tutorial.answer.not_number")
 
 
 def parse_number(text: str) -> float:
     """整数・小数（.5 も）・桁区切り・指数（9.6e22・9.6×10^22・9.6 × 10²²）・全角を受ける。単位を書き添えてもよい。"""
     s = _norm(text)
     if not s:
-        raise ValueError("数値を入れてください（例：1、0.34、9.6e22、9.6×10^22）")
-    s = re.sub(r"\s*" + _UNITS + r"\s*$", "", s)
+        raise ValueError(i18n.t("tutorial.answer.empty_number"))
+    s = re.sub(r"\s*" + _UNITS + r"\s*$", "", s, flags=re.IGNORECASE)
     if re.fullmatch(r"[+-]?\.\d+", s):
         s = s.replace(".", "0.", 1) if not s.startswith(("+", "-")) else s[0] + "0" + s[1:]
     try:
         return parse_quantity(s)
     except ValueError:
-        raise ValueError(NUMBER_HELP) from None
+        raise ValueError(number_help()) from None
 
 
-_DUR = re.compile(r"^(?:(?P<h>\d+(?:\.\d+)?)\s*(?:時間|h|hr|hours?))?\s*(?:(?P<m>\d+(?:\.\d+)?)\s*(?:分|min|m)?)?\s*(?:(?P<s>\d+(?:\.\d+)?)\s*(?:秒|s|sec))?$")
+_DUR = re.compile(r"^(?:(?P<h>\d+(?:\.\d+)?)\s*(?:時間|시간|个?小时|hours?|hrs?|h))?\s*(?:(?P<m>\d+(?:\.\d+)?)\s*(?:分钟|分|분|minutes?|mins?|m)?)?\s*(?:(?P<s>\d+(?:\.\d+)?)\s*(?:秒|초|seconds?|secs?|s))?$")  # i18n: keep 日本語の入力の解釈
 
 
 def parse_duration(text: str) -> float:
-    """「36 分」「5 時間 20 分」「5:20」「320」「2480 秒」を分にする。読めなければ ValueError。"""
+    """「36 分」「5 時間 20 分」「5:20」「320」「2480 秒」（36 min・5 h 20 min・2480 s も）を分にする。読めなければ ValueError。"""
     s = _norm(text).lower()
     if not s:
-        raise ValueError("時間を入れてください（例「36 分」「5 時間 20 分」）")
+        raise ValueError(i18n.t("tutorial.answer.empty_duration"))
     m = re.match(r"^(\d+):(\d{1,2})$", s)
     if m:
         return int(m.group(1)) * 60 + int(m.group(2))
-    m = re.match(r"^(\d+(?:\.\d+)?)\s*(?:秒|s|sec)$", s)
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(?:秒|초|seconds?|secs?|s)$", s)  # i18n: keep 日本語の入力の解釈
     if m:
         return float(m.group(1)) / 60
     m = _DUR.match(s)
     if not m or not any(m.group(k) for k in ("h", "m", "s")):
-        raise ValueError("時間として読めません（例「36 分」「5 時間 20 分」「320」）")
+        raise ValueError(i18n.t("tutorial.answer.not_duration"))
     return float(m.group("h") or 0) * 60 + float(m.group("m") or 0) + float(m.group("s") or 0) / 60
 
 
@@ -179,7 +235,7 @@ def check_part(part: dict, answer, values: dict) -> dict:
         except ValueError as e:
             return {"ok": False, "feedback": "", "error": str(e)}
         if not math.isfinite(x):
-            return {"ok": False, "feedback": "", "error": NUMBER_HELP}
+            return {"ok": False, "feedback": "", "error": number_help()}
         target = _value(part["answer"], values)
         if _close(x, target, part.get("tol", {"rel": 0.02})):
             return {"ok": True, "feedback": "", "error": ""}
@@ -193,9 +249,9 @@ def check_part(part: dict, answer, values: dict) -> dict:
         try:
             i = int(answer)
         except (TypeError, ValueError):
-            return {"ok": False, "feedback": "", "error": "どれか 1 つを選んでください"}
+            return {"ok": False, "feedback": "", "error": i18n.t("tutorial.answer.pick_one")}
         if i < 0:
-            return {"ok": False, "feedback": "", "error": "どれか 1 つを選んでください"}
+            return {"ok": False, "feedback": "", "error": i18n.t("tutorial.answer.pick_one")}
         if i == int(part["answer"]):
             return {"ok": True, "feedback": "", "error": ""}
         fb = (part.get("wrong") or {}).get(str(i))
@@ -206,15 +262,15 @@ def check_part(part: dict, answer, values: dict) -> dict:
         except (TypeError, ValueError):
             got = []
         if not got:
-            return {"ok": False, "feedback": "", "error": "当てはまるものを選んでください"}
+            return {"ok": False, "feedback": "", "error": i18n.t("tutorial.answer.pick_some")}
         want = sorted(int(x) for x in part["answer"])
         if got == want:
             return {"ok": True, "feedback": "", "error": ""}
         fbs = [render(part["wrong"][str(i)], values) for i in got if i not in want and str(i) in (part.get("wrong") or {})]
         if not fbs and [i for i in want if i not in got]:
-            fbs = ["選ぶべきものが、まだ残っています（緑の枠）。"]
+            fbs = [i18n.t("tutorial.answer.still_missing")]
         return {"ok": False, "feedback": "\n".join(fbs), "error": ""}
-    raise ValueError(f"知らない問の型: {t}")
+    raise ValueError(f"知らない問の型: {t}")  # i18n: keep 開発者向け
 
 
 def answer_text(part: dict, values: dict) -> str:
@@ -225,138 +281,4 @@ def answer_text(part: dict, values: dict) -> str:
         return shown + (" " + part["unit"] if part.get("unit") and t == "number" else "")
     if t == "choice":
         return render(part["options"][int(part["answer"])], values)
-    return "、".join(render(part["options"][i], values) for i in part["answer"])
-
-
-# ---- 中身の検査（テストが使う） ----
-def _texts_of(s: dict) -> list[str]:
-    out = [s.get("title", ""), s.get("body", ""), s.get("more", "")] + [c.get("text", "") for c in s.get("checks", [])] + list(s.get("look", []))
-    for v in s.get("variants", []):
-        out += [v.get("title", ""), v.get("body", "")] + [c.get("text", "") for c in v.get("checks", [])] + list(v.get("look", []))
-    return [t for t in out if t]
-
-
-def footnote_problems(where: str, s: dict) -> list[str]:
-    """本文・もっと読むの *（印）と notes の書誌が 1 対 1 か。書誌に DOI か ISBN（同梱の説明書・採録原稿は例外）。"""
-    out = []
-    notes = s.get("notes", [])
-    marks_used = set(_MARK.findall(s.get("body", "") + "\n" + s.get("more", "")))
-    marks_have = [n["mark"] for n in notes]
-    if len(marks_have) != len(set(marks_have)):
-        out.append(f"{where}: 脚注の印が重なっています")
-    if set(marks_have) != marks_used:
-        out.append(f"{where}: 本文の印 {sorted(marks_used)} と脚注 {sorted(marks_have)} が合いません")
-    if len(notes) > NOTES_MAX:
-        out.append(f"{where}: 脚注が {len(notes)} 個（{NOTES_MAX} まで）")
-    for n in notes:
-        ok = n.get("doi") or n.get("isbn") or n.get("bundled") or n.get("osti")
-        if not ok:
-            out.append(f"{where}: 脚注 {n['mark']} に DOI か ISBN がありません")
-    return out
-
-
-def problems(content: Content | None = None, values: dict | None = None) -> list[str]:
-    """章・確認問題・目印の定義の誤り（日本語）。空なら問題なし。"""
-    c = content or load()
-    out: list[str] = []
-    seen_q = []
-    order = [s["id"] for ch in c.chapters for s in ch["steps"]]
-    for ch in c.chapters:
-        for k in ("title", "goal", "learn", "done_line", "did", "badge", "badge_name"):
-            if not ch.get(k):
-                out.append(f"第 {ch['id']} 章: {k} がありません")
-        for s in ch["steps"]:
-            sid = s["id"]
-            kinds = [s] + list(s.get("variants", []))
-            for v in kinds:
-                where = sid + ("" if v is s else "（" + v.get("when", "") + "）")
-                if s["kind"] in ("read", "operate"):
-                    t = v.get("title", s.get("title", ""))
-                    if not t:
-                        out.append(f"{where}: 見出しがありません")
-                    if len(t) > TITLE_MAX:
-                        out.append(f"{where}: 見出しが {len(t)} 字（{TITLE_MAX} 字まで）")
-                    body = v.get("body", s.get("body", ""))
-                    if len(body) > BODY_MAX and not s.get("long"):
-                        out.append(f"{where}: 本文が {len(body)} 字（{BODY_MAX} 字まで。長い段は long の印）")
-                checks = v.get("checks", s.get("checks", []))
-                if s["kind"] == "operate":
-                    if not 1 <= len(checks) <= CHECKS_MAX:
-                        out.append(f"{where}: ☐ が {len(checks)} 項目（1〜{CHECKS_MAX}）")
-                    for ck in checks:
-                        if not ck.get("cond"):
-                            out.append(f"{where}: ☐「{ck.get('text')}」に条件がありません")
-                        if len(ck.get("text", "")) > CHECK_MAX:
-                            out.append(f"{where}: ☐「{ck.get('text')}」が {len(ck['text'])} 字（{CHECK_MAX} 字まで）")
-                elif checks:
-                    out.append(f"{where}: 読む段に ☐ があります")
-                for ck in checks:
-                    for key in ("cond",):
-                        try:
-                            cond.parse(ck[key])
-                        except (cond.CondError, KeyError) as e:
-                            out.append(f"{where}: ☐ の条件を読めません（{e}）")
-                    for w in ck.get("warn", []):
-                        try:
-                            cond.parse(w["cond"])
-                        except cond.CondError as e:
-                            out.append(f"{where}: 注意の条件を読めません（{e}）")
-                if v is not s:
-                    try:
-                        cond.parse(v["when"])
-                    except (cond.CondError, KeyError) as e:
-                        out.append(f"{where}: 差し替えの条件を読めません（{e}）")
-                out += footnote_problems(where, {**s, **v})
-                for a in v.get("anchors", s.get("anchors", [])):
-                    if anchor_parts(a)[0] not in c.anchors:
-                        out.append(f"{where}: 目印 {a} が anchors.json にありません")
-            if s.get("when"):
-                try:
-                    cond.parse(s["when"])
-                except cond.CondError as e:
-                    out.append(f"{sid}: when を読めません（{e}）")
-            for q in s.get("quiz", []):
-                if q not in c.quizzes:
-                    out.append(f"{sid}: 確認問題 {q} がありません")
-                seen_q.append(q)
-            # 使わない言葉
-            for t in _texts_of(s):
-                for rx, word in FORBIDDEN:
-                    if rx.search(t):
-                        out.append(f"{sid}: 使わない言葉「{word}」があります：{t[:30]}")
-            # 初出より前に出てはいけない言葉
-            for word, first, rx in TERMS:
-                if order.index(sid) < order.index(first):
-                    for t in _texts_of(s):
-                        if re.search(rx, t):
-                            out.append(f"{sid}: 「{word}」は {first} で初めて説明します（それより前の段に出ています）")
-    if sorted(seen_q) != sorted(c.quizzes):
-        out.append(f"章に出てくる確認問題と quizzes.json が合いません: {sorted(set(c.quizzes) ^ set(seen_q))}")
-    if len(c.quizzes) != QUIZ_COUNT:
-        out.append(f"確認問題が {len(c.quizzes)} 問（{QUIZ_COUNT} 問）")
-    if not TOTAL_MIN <= c.minutes() <= TOTAL_MAX:
-        out.append(f"合計 {c.minutes():.1f} 分（{TOTAL_MIN:g}〜{TOTAL_MAX:g} 分）")
-    for qid, q in c.quizzes.items():
-        texts = [q.get("prompt", ""), q.get("explain", ""), q.get("solution", "")] + list(q.get("hints", []))
-        for p in q["parts"]:
-            texts += [p.get("label", "")] + list(p.get("options", [])) + list((p.get("wrong") or {}).values()) + \
-                     [m["text"] for m in p.get("mistakes", [])]
-        for t in texts:
-            for rx, word in FORBIDDEN:
-                if rx.search(t or ""):
-                    out.append(f"{qid}: 使わない言葉「{word}」があります")
-        if len(q.get("hints", [])) != 2:
-            out.append(f"{qid}: ヒントは 2 段")
-        if values is not None:
-            for t in texts:
-                try:
-                    render(t, values)
-                except KeyError as e:
-                    out.append(f"{qid}: {e}")
-            for p in q["parts"]:
-                for m in p.get("mistakes", []):
-                    if isinstance(m["value"], str) and m["value"] not in values:
-                        out.append(f"{qid}.{p['id']}: 誤りの値 {m['value']} がありません")
-                if p["type"] in ("number", "duration") and isinstance(p["answer"], str) and p["answer"] not in values:
-                    out.append(f"{qid}.{p['id']}: 答えの値 {p['answer']} がありません")
-    return out
+    return i18n.t("tutorial.answer.sep").join(render(part["options"][i], values) for i in part["answer"])

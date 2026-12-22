@@ -1,0 +1,21 @@
+引用文献（SRIM Studio が書き出した一覧。SRIM の論文と、計算に使った値の出典）
+
+[1] J. F. Ziegler, M. D. Ziegler, J. P. Biersack, Nucl. Instrum. Methods Phys. Res. B 268 (2010) 1818–1823. https://doi.org/10.1016/j.nimb.2010.02.091
+    使った値: SRIM-2013 による計算、イオン質量: Si、lattice: Si（SiC）、surface: Si（SiC）
+[2] M. A. Snead, Y. Katoh, T. Koyanagi, G. P. Singh, SiC/SiC Cladding Materials Properties Handbook, ORNL/TM-2017/385 (2017). https://doi.org/10.2172/1399957
+    使った値: 密度: SiC
+[3] S. J. Zinkle, C. Kinoshita, J. Nucl. Mater. 251 (1997) 200–217. https://doi.org/10.1016/S0022-3115(97)00224-9
+    使った値: E_d: Si（SiC）
+[4] Particle Data Group, Atomic and Nuclear Properties of Materials, pdg.lbl.gov (2024). https://pdg.lbl.gov/
+    使った値: 密度: Steel
+[5] A. Yu. Konobeyev, U. Fischer, Yu. A. Korovin, S. P. Simakov, Nucl. Energy Technol. 3 (2017) 169–175. https://doi.org/10.1016/j.nucet.2017.08.007
+    使った値: E_d: Fe（Steel）、E_d: N（Steel）（母相 Fe の値を流用）
+
+出典を一覧から特定できなかった値（記録された出典の文字のまま）:
+- E_d: Fe（層 3）: My lab notebook p.3
+
+解析のきまりの根拠（入力された文字のまま）:
+- Plateau: Song et al. 2020
+
+ソフトウェア（Software credit）:
+SRIM Studio, https://example.org

@@ -1,5 +1,6 @@
 """保存されるアプリの文：コード＋パラメータで保存し、旧い日本語の文字列もそのまま読む。"""
-from srim_studio.core.messages import MESSAGES_JA, msg, render
+from srim_studio import i18n
+from srim_studio.core.messages import msg, render
 from srim_studio.core.sequence import RunRecord, SequenceQueue
 from srim_studio.core.workspace import CalcObj, _calc_from
 from dataclasses import asdict
@@ -15,8 +16,9 @@ def test_render_legacy_text_passes_through():
 
 def test_render_code():
     assert render(msg("seq.stopped_after_failure")) == STOP_JA
-    for code, ja in MESSAGES_JA.items():
-        assert render(msg(code)) == ja
+    for key, ja in i18n.catalog("ja").items():
+        if key.startswith("saved."):
+            assert render(msg(key[len("saved."):])) == ja
 
 
 def test_render_unknown_code_and_params():

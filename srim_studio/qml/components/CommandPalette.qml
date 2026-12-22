@@ -6,7 +6,7 @@ import Theme
 Item {
     id: root
     property string query: ""             // 入力で自分でも更新する。初期値は固定の値で渡し、変化は onQueryChanged で受ける
-    property string placeholder: "コマンドや名前を入力"
+    property string placeholder: i18n.t1("commands.palette.placeholder")
     property var groups: []
     property int paletteWidth: 640
     property int paletteTop: 112
@@ -221,16 +221,16 @@ Item {
                     spacing: 6
                     Keycap { key: "↑" }
                     Keycap { key: "↓" }
-                    UiText { text: "で選ぶ"; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
+                    UiText { text: i18n.t1("commands.palette.select"); role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
                     Item { width: 12; height: 1 }
                     Keycap { key: "Enter" }
-                    UiText { text: "で実行"; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
+                    UiText { text: i18n.t1("commands.palette.run"); role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
                 }
                 UiText {
                     anchors.right: parent.right
                     anchors.rightMargin: 18
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "名前でも探せます（例：YAG、9/28）"
+                    text: i18n.t1("commands.palette.name_hint")
                     role: "caption"
                     muted: true
                 }

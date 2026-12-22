@@ -41,7 +41,7 @@ Item {
 
     // 確かめた結果（SR Module）の 1 行。≤ などは書体に無いので、数値の欄から組み立てる
     function checkText(e) {
-        if (e.kind === "open") return { "t": "素通し", "tone": "" };
+        if (e.kind === "open") return { "t": i18n.t1("degrader.ed.check.open"), "tone": "" };
         var c = root.check, i;
         // 遮蔽はビームを止める物として扱う。材料と厚さがあれば「確かめる」で飛程＋3σ と比べた結果を出す
         if (e.kind === "shield") {
@@ -50,30 +50,30 @@ Item {
                     var s = c.shields[i];
                     if (s.label !== e.name || s.range_um === null || s.range_um === undefined || s.stops === null || s.stops === undefined) continue;
                     var need = s.range_um + 3 * (s.straggle_um || 0);
-                    return s.stops ? { "t": "止まる（飛程＋3σ " + need.toPrecision(3) + " µm）", "tone": "ok" }
-                                   : { "t": "止まらない恐れ（飛程＋3σ " + need.toPrecision(3) + " µm）", "tone": "danger" };
+                    return s.stops ? { "t": i18n.t("degrader.ed.check.shield_ok", { need: need.toPrecision(3) }), "tone": "ok" }
+                                   : { "t": i18n.t("degrader.ed.check.shield_ng", { need: need.toPrecision(3) }), "tone": "danger" };
                 }
             }
-            return { "t": "ビームを止める", "tone": "" };
+            return { "t": i18n.t1("degrader.ed.check.shield"), "tone": "" };
         }
         if (c && c.state === "done") {
             for (i = 0; i < c.foils.length; i++) {
                 var f = c.foils[i];
                 if (f.label !== e.name) continue;
-                if (f.energy_out_keV === null || f.energy_out_keV === undefined) return { "t": "見積もれない", "tone": "danger" };
-                return f.energy_out_keV <= 0 ? { "t": "ほぼ止まる", "tone": "danger" }
-                                             : { "t": "抜けて約 " + (f.energy_out_keV / 1000).toPrecision(3) + " MeV", "tone": "" };
+                if (f.energy_out_keV === null || f.energy_out_keV === undefined) return { "t": i18n.t1("degrader.ed.check.cannot"), "tone": "danger" };
+                return f.energy_out_keV <= 0 ? { "t": i18n.t1("degrader.ed.check.nearly"), "tone": "danger" }
+                                             : { "t": i18n.t("degrader.ed.check.exits", { energy: (f.energy_out_keV / 1000).toPrecision(3) }), "tone": "" };
             }
         }
-        return { "t": "未確認", "tone": "" };
+        return { "t": i18n.t1("degrader.ed.check.unchecked"), "tone": "" };
     }
     function setCount(i, v) {
         var n = parseInt(v, 10);
-        if (isNaN(n) || n < 0) return apply("スロットの数は 0 以上の整数にしてください");
+        if (isNaN(n) || n < 0) return apply(i18n.t1("degrader.ed.err.count_int"));
         var cs = entries.map(function (e) { return e.slots || 0 });
         cs[i] = n;
         var m = apply(dg.setCounts(did, cs));
-        if (m === "") { lastError = "種類の順にまとめて並べ直しました（実際の並びはリングで直せます）"; lastErrorKind = "info" }
+        if (m === "") { lastError = i18n.t1("degrader.ed.info.reordered"); lastErrorKind = "info" }
         return m;
     }
 
@@ -99,7 +99,7 @@ Item {
                 MixedText {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.ok && root.d.presetId !== ""
-                    text: "プリセットから作成（直しても元のプリセットは変わりません）"
+                    text: i18n.t1("degrader.ed.preset_note")
                     role: "caption"; muted: true
                     maxWidth: Math.max(80, col.width - 260 - Theme.space3 - headButtons.width - Theme.space3)
                 }
@@ -112,12 +112,12 @@ Item {
                 AppButton {
                     objectName: "degrader.detach"
                     visible: root.beamId !== ""
-                    kind: "quiet"; compact: true; icon: "close"; text: "ビームから外す"
+                    kind: "quiet"; compact: true; icon: "close"; text: i18n.t1("degrader.ed.detach")
                     onClicked: root.apply(root.dg.attach(root.beamId, ""))
                 }
                 AppButton {
                     objectName: "degrader.duplicate"
-                    kind: "quiet"; compact: true; icon: "copy"; text: "複製"
+                    kind: "quiet"; compact: true; icon: "copy"; text: i18n.t1("degrader.ed.duplicate")
                     onClicked: { var id = root.dg.duplicate(root.did); if (id !== "" && root.beamId !== "") root.dg.attach(root.beamId, id) }
                 }
             }
@@ -128,11 +128,11 @@ Item {
             spacing: Theme.space4
             Column {
                 spacing: 4
-                UiText { text: "定義のしかた"; role: "caption"; muted: true }
+                UiText { text: i18n.t1("degrader.ed.define_by"); role: "caption"; muted: true }
                 Segmented {
                     objectName: "degrader.mode"
                     width: 220
-                    model: ["スロットで", "割合で"]
+                    model: [i18n.t1("degrader.ed.mode_slots"), i18n.t1("degrader.ed.mode_fractions")]
                     currentIndex: root.slots ? 0 : 1
                     onActivated: (i) => {
                         if (i === 1 && root.slots) { root.convOpen = false; root.apply(root.dg.setMode(root.did, "fractions")) }
@@ -147,7 +147,7 @@ Item {
             Column {
                 visible: root.slots
                 spacing: 4
-                UiText { text: "スロットの総数"; role: "caption"; muted: true }
+                UiText { text: i18n.t1("degrader.ed.total_slots"); role: "caption"; muted: true }
                 NumberField {
                     objectName: "degrader.nSlots"
                     width: 96
@@ -162,8 +162,7 @@ Item {
                 width: 360
                 wrapMode: Text.Wrap
                 role: "caption"; muted: true
-                text: root.slots ? "スロットの数を減らすと末尾から外し、増やした分は未割り当てになります。"
-                                 : "種類ごとの割合 [%]。合計が 100 % でなければ比例で直して使います。遮蔽の割合はビームが当たらない時間です。"
+                text: root.slots ? i18n.t1("degrader.ed.note_slots") : i18n.t1("degrader.ed.note_fractions")
             }
         }
 
@@ -184,7 +183,7 @@ Item {
                 spacing: Theme.space2
                 Row {
                     spacing: Theme.space3
-                    UiText { anchors.verticalCenter: parent.verticalCenter; text: "スロットの総数"; role: "bodyStrong" }
+                    UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("degrader.ed.total_slots"); role: "bodyStrong" }
                     NumberField {
                         objectName: "degrader.convN"
                         width: 96
@@ -192,7 +191,7 @@ Item {
                         step: 1
                         onEdited: (t) => { var n = parseInt(t, 10); if (!isNaN(n)) { root.convN = n; root.conv = root.dg.previewSlots(root.did, n) } }
                     }
-                    UiText { anchors.verticalCenter: parent.verticalCenter; text: "最大剰余法で丸めます。ずれを見てから適用してください"; role: "caption"; muted: true }
+                    UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("degrader.ed.conv_hint"); role: "caption"; muted: true }
                 }
                 MixedText { visible: root.conv.error !== ""; text: root.conv.error; role: "caption"; color: Theme.danger }
                 DataTable {
@@ -200,9 +199,9 @@ Item {
                     visible: root.conv.report.length > 0
                     width: parent.width
                     rowHeight: 30
-                    columns: [{ "title": "種類", "width": 0 }, { "title": "割合 [%]", "width": 96, "align": "right" },
-                              { "title": "スロット", "width": 80, "align": "right" }, { "title": "丸めたあと [%]", "width": 120, "align": "right" },
-                              { "title": "ずれ [ポイント]", "width": 120, "align": "right" }]
+                    columns: [{ "title": i18n.t1("degrader.ed.conv.col.type"), "width": 0 }, { "title": i18n.t1("degrader.ed.conv.col.fraction"), "width": 96, "align": "right" },
+                              { "title": i18n.t1("degrader.ed.conv.col.slots"), "width": 80, "align": "right" }, { "title": i18n.t1("degrader.ed.conv.col.after"), "width": 120, "align": "right" },
+                              { "title": i18n.t1("degrader.ed.conv.col.deviation"), "width": 120, "align": "right" }]
                     rows: root.conv.report.map(function (r) {
                         return [r.label, r.percent.toFixed(2), String(r.slots), r.percentAfter.toFixed(2),
                                 (r.errorPct >= 0 ? "+" : "−") + Math.abs(r.errorPct).toFixed(2)];
@@ -217,11 +216,11 @@ Item {
                     AppButton {
                         objectName: "degrader.convApply"
                         kind: "primary"; compact: true
-                        text: "この丸めでスロットにする"
+                        text: i18n.t1("degrader.ed.conv.apply")
                         enabled: root.conv.error === "" && root.conv.report.length > 0
                         onClicked: { var r = root.dg.convertToSlots(root.did, root.convN); root.apply(r.error); if (r.error === "") root.convOpen = false }
                     }
-                    AppButton { kind: "quiet"; compact: true; text: "やめる"; onClicked: root.convOpen = false }
+                    AppButton { kind: "quiet"; compact: true; text: i18n.t1("degrader.ed.conv.cancel"); onClicked: root.convOpen = false }
                 }
             }
         }
@@ -257,12 +256,12 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.space2
                     Item { width: 18; height: 1 }
-                    UiText { width: 132; text: "種別"; role: "caption"; muted: true }
-                    UiText { width: 112; text: "材料"; role: "caption"; muted: true }
-                    UiText { width: 80; text: "厚さ [µm]"; role: "caption"; muted: true }
-                    UiText { width: 72; text: root.slots ? "スロット" : "割合 [%]"; role: "caption"; muted: true }
-                    UiText { width: 56; text: "重み"; role: "caption"; muted: true; horizontalAlignment: Text.AlignRight }
-                    UiText { width: table.checkW; text: "抜けたあと・遮蔽の判定"; role: "caption"; muted: true }
+                    UiText { width: 132; text: i18n.t1("degrader.ed.col.kind"); role: "caption"; muted: true }
+                    UiText { width: 112; text: i18n.t1("degrader.ed.col.material"); role: "caption"; muted: true }
+                    UiText { width: 80; text: i18n.t1("degrader.ed.col.thickness"); role: "caption"; muted: true }
+                    UiText { width: 72; text: root.slots ? i18n.t1("degrader.ed.col.slots") : i18n.t1("degrader.ed.col.fraction"); role: "caption"; muted: true }
+                    UiText { width: 56; text: i18n.t1("degrader.ed.col.weight"); role: "caption"; muted: true; horizontalAlignment: Text.AlignRight }
+                    UiText { width: table.checkW; text: i18n.t1("degrader.ed.col.check"); role: "caption"; muted: true }
                 }
             }
             Repeater {
@@ -308,7 +307,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 132
                             small: true
-                            model: ["穴", "箔", "遮蔽"]
+                            model: [i18n.t1("degrader.ed.kind.open"), i18n.t1("degrader.ed.kind.foil"), i18n.t1("degrader.ed.kind.shield")]
                             currentIndex: ["open", "foil", "shield"].indexOf(row.e.kind)
                             onActivated: (i) => { root.sel = row.index; root.apply(root.dg.setEntry(root.did, row.index, "kind", ["open", "foil", "shield"][i])) }
                         }
@@ -328,7 +327,7 @@ Item {
                                 MixedText {
                                     x: 8; anchors.verticalCenter: parent.verticalCenter
                                     readonly property string nm: row.e.materialName || row.e.formula || ""
-                                    text: nm !== "" ? nm : "材料を選ぶ"
+                                    text: nm !== "" ? nm : i18n.t1("degrader.ed.choose_material")
                                     color: nm !== "" ? Theme.text : (row.e.kind === "foil" ? Theme.danger : Theme.textMuted)
                                     maxWidth: parent.width - 26
                                 }
@@ -386,6 +385,7 @@ Item {
                                 objectName: "degrader.check." + row.index
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: row.ck.t
+                                underscores: true
                                 role: "caption"
                                 color: row.ck.tone === "danger" ? Theme.danger : row.ck.tone === "ok" ? Theme.success : Theme.textMuted
                                 maxWidth: table.checkW
@@ -413,9 +413,9 @@ Item {
             Row {
                 spacing: Theme.space2
                 anchors.verticalCenter: parent.verticalCenter
-                AppButton { objectName: "degrader.addOpen"; kind: "quiet"; compact: true; icon: "plus"; text: "穴"; onClicked: { root.apply(root.dg.addEntry(root.did, "open")); root.sel = root.entries.length } }
-                AppButton { objectName: "degrader.addFoil"; kind: "quiet"; compact: true; icon: "plus"; text: "箔"; onClicked: { root.apply(root.dg.addEntry(root.did, "foil")); root.sel = root.entries.length } }
-                AppButton { objectName: "degrader.addShield"; kind: "quiet"; compact: true; icon: "plus"; text: "遮蔽"; onClicked: { root.apply(root.dg.addEntry(root.did, "shield")); root.sel = root.entries.length } }
+                AppButton { objectName: "degrader.addOpen"; kind: "quiet"; compact: true; icon: "plus"; text: i18n.t1("degrader.ed.kind.open"); onClicked: { root.apply(root.dg.addEntry(root.did, "open")); root.sel = root.entries.length } }
+                AppButton { objectName: "degrader.addFoil"; kind: "quiet"; compact: true; icon: "plus"; text: i18n.t1("degrader.ed.kind.foil"); onClicked: { root.apply(root.dg.addEntry(root.did, "foil")); root.sel = root.entries.length } }
+                AppButton { objectName: "degrader.addShield"; kind: "quiet"; compact: true; icon: "plus"; text: i18n.t1("degrader.ed.kind.shield"); onClicked: { root.apply(root.dg.addEntry(root.did, "shield")); root.sel = root.entries.length } }
                 MixedText {
                     objectName: "degrader.lastError"
                     anchors.verticalCenter: parent.verticalCenter
@@ -432,9 +432,9 @@ Item {
                 MixedText {
                     anchors.verticalCenter: parent.verticalCenter
                     objectName: "degrader.checkState"
-                    text: !root.check ? "SR Module で、箔を抜けたエネルギーと遮蔽の厚さを確かめます"
-                          : root.check.state === "running" ? "確かめています…"
-                          : root.check.state === "failed" ? "確かめられませんでした（" + root.check.error + "）" : "確かめました"
+                    text: !root.check ? i18n.t1("degrader.ed.check_state.idle")
+                          : root.check.state === "running" ? i18n.t1("degrader.ed.check_state.running")
+                          : root.check.state === "failed" ? i18n.t("degrader.ed.check_state.failed", { error: root.check.error }) : i18n.t1("degrader.ed.check_state.done")
                     role: "caption"
                     color: root.check && root.check.state === "failed" ? Theme.danger : Theme.textMuted
                     maxWidth: 380
@@ -442,7 +442,7 @@ Item {
                 AppButton {
                     objectName: "degrader.check"
                     kind: "secondary"; compact: true
-                    text: "確かめる"
+                    text: i18n.t1("degrader.ed.check_btn")
                     enabled: root.beamId !== "" && !(root.check && root.check.state === "running") && root.ok && root.d.errors.length === 0
                     onClicked: root.apply(root.dg.checkBeam(root.beamId))
                 }
@@ -467,10 +467,10 @@ Item {
                 width: Math.max(200, col.width - 300 - Theme.space5)
                 spacing: Theme.space2
                 anchors.verticalCenter: parent.verticalCenter
-                UiText { text: "置く種類"; role: "bodyStrong" }
+                UiText { text: i18n.t1("degrader.ed.place_type"); role: "bodyStrong" }
                 UiText {
                     width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true
-                    text: "選んでからリングのスロットを押す・引きずると、その種類を置きます。表の行を押しても選べます。キーボードは ← → で動かし Enter で置く。"
+                    text: i18n.t1("degrader.ed.place_hint")
                 }
                 Flow {
                     width: parent.width
@@ -506,7 +506,7 @@ Item {
                                 }
                                 MixedText {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: chip.entry >= 0 ? root.entries[chip.entry].name : "未割り当てに戻す"
+                                    text: chip.entry >= 0 ? root.entries[chip.entry].name : i18n.t1("degrader.ed.unassign")
                                     role: "caption"; medium: chip.on
                                 }
                             }
@@ -518,7 +518,7 @@ Item {
                     text: {
                         var un = 0, r = root.ok ? root.d.ring : [];
                         for (var i = 0; i < r.length; i++) if (r[i].entry === null || r[i].entry === undefined) un++;
-                        return un > 0 ? "未割り当て " + un + " 個（点線）" : "すべてのスロットに置いてあります";
+                        return un > 0 ? i18n.tn("degrader.ed.unassigned_count", un, {}) : i18n.t1("degrader.ed.all_assigned");
                     }
                     role: "caption"
                     color: root.ok && root.d.errors.length > 0 ? Theme.danger : Theme.textMuted
@@ -565,16 +565,16 @@ Item {
                     id: formulaField
                     objectName: "degrader.formula"
                     width: 200
-                    placeholder: "化学式（例 Al、Ta、SiO2）"
+                    placeholder: i18n.t1("degrader.ed.formula_ph")
                     onEdited: (t) => { if (root.apply(root.dg.setEntry(root.did, picker.rowIdx, "formula", t)) === "") root.pickFor = "" }
                 }
-                AppButton { kind: "quiet"; compact: true; text: "閉じる"; onClicked: root.pickFor = "" }
+                AppButton { kind: "quiet"; compact: true; text: i18n.t1("degrader.ed.close"); onClicked: root.pickFor = "" }
             }
             SearchField {
                 id: pickSearch
                 objectName: "degrader.pickSearch"
                 width: parent.width
-                placeholder: "材料を探す（名前・化学式・元素）"
+                placeholder: i18n.t1("degrader.ed.search_ph")
                 text: root.pickQuery
                 onTextEdited: (t) => { root.pickQuery = t; picker.choices = root.dg.materialChoices(t) }
             }
@@ -597,7 +597,7 @@ Item {
                     color: chh2.hovered ? Theme.hover : "transparent"
                     HoverHandler { id: chh2 }
                     MixedText { x: 6; anchors.verticalCenter: parent.verticalCenter; text: ch.modelData.name; formulas: ch.modelData.isFormula; maxWidth: parent.width - 170 }
-                    MixedText { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: ch.modelData.group + "　" + ch.modelData.densityText; role: "caption"; muted: true }
+                    MixedText { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: i18n.t("degrader.ed.choice_group", { group: ch.modelData.group, density: ch.modelData.densityText }); role: "caption"; muted: true }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor

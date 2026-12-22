@@ -126,7 +126,7 @@ Item {
                         objectName: "analysis.export"
                         anchors.verticalCenter: parent.verticalCenter
                         kind: "primary"
-                        text: "書き出す"
+                        text: i18n.t1("analysis.export")
                         enabled: root.an.valid
                         onClicked: backend.runCommand("result.export")
                     }
@@ -137,7 +137,7 @@ Item {
                         enabled: root.an.valid
                         model: root.an.exportFormatLabels
                         currentIndex: root.an.exportFormatIndex
-                        Accessible.name: "書き出す形式"
+                        Accessible.name: i18n.t1("analysis.export_format")
                         onActivated: (i) => root.an.setExportFormat(i)
                     }
                 }
@@ -149,7 +149,7 @@ Item {
                 spacing: Theme.space4
                 Column {
                     spacing: 4
-                    UiText { text: "照射量 Φ"; role: "caption"; muted: true }
+                    UiText { text: i18n.t1("analysis.phi"); role: "caption"; muted: true }
                     NumParts {
                         visible: root.hasPhi
                         objectName: "analysis.phiView"
@@ -159,7 +159,7 @@ Item {
                 }
                 Column {
                     spacing: 4
-                    UiText { text: "平均 dpa（" + (root.hd.repName || "") + "）"; role: "caption"; muted: true }
+                    UiText { text: i18n.t("analysis.mean_dpa", { name: root.hd.repName || "" }); role: "caption"; muted: true }
                     Row {
                         spacing: Theme.space2
                         NumParts {
@@ -172,7 +172,7 @@ Item {
                         UiText {
                             objectName: "analysis.howLink"
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "どう計算している？"
+                            text: i18n.t1("analysis.how_link")
                             role: "caption"; medium: true; color: Theme.accent
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.showFlow() }
                         }
@@ -182,7 +182,7 @@ Item {
                         visible: (root.hd.dpaCaution || "") !== ""
                         width: 300
                         wrapMode: Text.Wrap
-                        text: "注意：" + (root.hd.dpaCaution || "")
+                        text: i18n.t("analysis.caution", { text: root.hd.dpaCaution || "" })
                         role: "caption"
                     }
                     UiText {
@@ -197,26 +197,26 @@ Item {
                 Column {
                     spacing: 4
                     UiText {
-                        text: "ピーク" + (root.hd.peakDepthUm !== null && root.hd.peakDepthUm !== undefined ? "（" + root.hd.peakDepthUm.toFixed(2) + " µm）" : "")
+                        text: root.hd.peakDepthUm !== null && root.hd.peakDepthUm !== undefined ? i18n.t("analysis.peak_at", { depth: root.hd.peakDepthUm.toFixed(2) }) : i18n.t1("analysis.peak")
                         role: "caption"; muted: true
                     }
                     NumParts { objectName: "analysis.peakDpa"; m: root.hd.peakDpa ? root.hd.peakDpa.m : "—"; e: root.hd.peakDpa ? root.hd.peakDpa.e : ""; unit: "dpa"; role: "bodyStrong" }
                 }
                 Column {
                     spacing: 4
-                    UiText { text: "損傷層"; role: "caption"; muted: true }
+                    UiText { text: i18n.t1("analysis.damaged_layer"); role: "caption"; muted: true }
                     Quantity {
                         objectName: "analysis.damageEnd"
                         value: root.hd.damageEndUm !== null && root.hd.damageEndUm !== undefined ? root.hd.damageEndUm.toFixed(2) : "—"
                         unit: root.hd.damageEndUm !== null && root.hd.damageEndUm !== undefined ? "µm" : ""
                         role: "bodyStrong"
                     }
-                    UiText { visible: root.hd.truncated === true; text: "標的の厚さで打ち切り"; role: "caption"; muted: true }
+                    UiText { visible: root.hd.truncated === true; text: i18n.t1("analysis.truncated"); role: "caption"; muted: true }
                 }
                 Column {
                     spacing: 4
                     UiText {
-                        text: "注入イオンのピーク" + (root.hd.implPeakDepthUm !== null && root.hd.implPeakDepthUm !== undefined ? "（" + root.hd.implPeakDepthUm.toFixed(2) + " µm）" : "")
+                        text: root.hd.implPeakDepthUm !== null && root.hd.implPeakDepthUm !== undefined ? i18n.t("analysis.impl_peak_at", { depth: root.hd.implPeakDepthUm.toFixed(2) }) : i18n.t1("analysis.impl_peak")
                         role: "caption"; muted: true
                     }
                     Quantity { objectName: "analysis.implPeak"; value: root.hd.implPeakAtPct || "—"; unit: "at.%"; role: "bodyStrong" }
@@ -254,7 +254,7 @@ Item {
                     UiText {
                         visible: !root.hasPhi
                         anchors.centerIn: parent
-                        text: "照射量を入れると図が出ます"
+                        text: i18n.t1("analysis.plot_empty")
                         muted: true
                     }
                     // ピークの値（指数つきの書き方で）
@@ -284,7 +284,7 @@ Item {
                             id: ratioText
                             objectName: "analysis.edgeRatio"
                             anchors.centerIn: parent
-                            text: ratioTag.edge ? "表面の " + root.sel.edgeRatio.toFixed(2) + " 倍" : ""
+                            text: ratioTag.edge ? i18n.t("analysis.edge_tag", { ratio: root.sel.edgeRatio.toFixed(2) }) : ""
                             role: "caption"; medium: true; color: Theme.accent
                         }
                     }
@@ -360,7 +360,7 @@ Item {
                                         MixedText {
                                             objectName: "analysis.limitCite." + lr.modelData.id
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: lr.modelData.cite !== "" ? lr.modelData.cite : "出典なし（仮の既定値）"
+                                            text: lr.modelData.cite !== "" ? lr.modelData.cite : i18n.t1("analysis.no_source")
                                             role: "caption"; muted: true; formulas: false
                                             maxWidth: Math.max(80, dpaBox.width - limitBox.x - 220)
                                         }
@@ -374,7 +374,7 @@ Item {
                                             color: open ? Theme.selection : (ih.hovered ? Theme.hover : "transparent")
                                             activeFocusOnTab: true
                                             Accessible.role: Accessible.Button
-                                            Accessible.name: (open ? "出典を閉じる：" : "出典を開く：") + "h ≦ " + lr.modelData.expr
+                                            Accessible.name: i18n.t(open ? "analysis.limit.source_close" : "analysis.limit.source_open", { expr: lr.modelData.expr })
                                             Keys.onReturnPressed: limits.openId = open ? "" : lr.modelData.id
                                             Keys.onSpacePressed: limits.openId = open ? "" : lr.modelData.id
                                             HoverHandler { id: ih }
@@ -412,14 +412,15 @@ Item {
                                 width: parent.width - 2 * Theme.space3
                                 spacing: 4
                                 UiText {
+                                    objectName: "analysis.limitCard.rule"
                                     width: parent.width; wrapMode: Text.Wrap
-                                    text: limitCard.line ? "h ≦ " + limitCard.line.expr + "：" + limitCard.line.rule : ""
+                                    text: limitCard.line ? i18n.t("analysis.limit.card", { expr: limitCard.line.expr, rule: limitCard.line.rule }) : ""
                                     role: "caption"; muted: true
                                 }
                                 UiText {
                                     objectName: "analysis.limitCard.source"
                                     width: parent.width; wrapMode: Text.Wrap
-                                    text: limitCard.line ? "出典：" + (limitCard.line.source !== "" ? limitCard.line.source : "出典なし（仮の既定値）") : ""
+                                    text: limitCard.line ? i18n.t("analysis.source_line", { source: limitCard.line.source !== "" ? limitCard.line.source : i18n.t1("analysis.no_source") }) : ""
                                     role: "caption"
                                 }
                             }
@@ -439,7 +440,7 @@ Item {
                         yMax: root.an.atSeries.yMax !== undefined ? root.an.atSeries.yMax : 1
                         yTicks: root.an.atSeries.yTicks !== undefined ? root.an.atSeries.yTicks : [0, 0.5, 1]
                         yDecimals: PlotUtil.decimals(yTicks)
-                        yLabel: "注入イオン（母材の原子に対する at.%）"
+                        yLabel: i18n.t1("analysis.at_axis")
                         showXLabels: true
                         series: root.plotSeries(root.an.atSeries)
                         bands: root.bandsOff
@@ -484,7 +485,7 @@ Item {
                                 spacing: 8
                                 x: rr.labelRight ? rr.x1 + 8 : Math.max(rr.x0 + 8, rr.x1 - 8 - implicitWidth)
                                 anchors.verticalCenter: parent.verticalCenter
-                                MixedText { text: rr.modelData.name; role: "caption"; medium: rr.selected; color: rr.ink; formulas: false }
+                                MixedText { objectName: "analysis.regionName"; text: rr.modelData.name; role: "caption"; medium: rr.selected; color: rr.ink; formulas: false }
                                 UiText { text: root.depthText(rr.modelData); role: "caption"; numeric: true; color: rr.ink }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.an.selectRegion(rr.modelData.id) }
@@ -503,8 +504,8 @@ Item {
             Section {
                 id: flowSection
                 objectName: "analysis.flowSection"
-                title: "計算の流れ"
-                note: (root.hd.repName || "") + " の平均 dpa を、いまの値で計算した例"
+                title: i18n.t1("analysis.flow.title")
+                note: i18n.t("analysis.flow.note", { name: root.hd.repName || "" })
                 expanded: false
                 Flickable {
                     id: flowScroll
@@ -535,7 +536,7 @@ Item {
                             readonly property var d: root.nodeOf(nid)
                             objectName: "flow." + nid
                             width: flowBox.nodeW; height: 68
-                            name: d ? d.name_ja : ""
+                            name: d ? d.name : ""
                             symbol: d && d.symbol !== "—" ? d.symbol : ""
                             mantissa: d && d.exponent !== "" ? d.mantissa : ""
                             exponent: d ? d.exponent : ""

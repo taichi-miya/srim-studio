@@ -12,9 +12,12 @@ from datetime import datetime
 from pathlib import Path
 
 from .batch import JobSpec, _energy_label, _formula_from_stoich, to_job
+from srim_studio import i18n
+
 from .config import config_dir
-from .degrader import Degrader
+from .degrader import Degrader, recipe_duty
 from .elements import Element
+from .locator_alias import modern_label
 from .materials import Material, builtin_presets, user_presets
 from .outputs import summarize
 from .scheduler import _valid_speed, speed_key
@@ -27,8 +30,6 @@ WS_VERSION = 1
 KINDS = ("material", "beam", "calc", "result")
 RECENT_MAX = 20
 STATE_CODES = ("running", "estimated", "not_estimated", "failed", "cancelled", "done")   # 状態で並べる順
-STATE_LABEL_JA = {"running": "実行中", "estimated": "見積もり済み", "not_estimated": "未見積もり", "failed": "失敗",
-                  "cancelled": "中止", "done": "完了", "degrader": "ディグレーダー"}
 
 
 @dataclass
@@ -90,6 +91,7 @@ class ResultObj:
     summary: dict
     methods: str
     legacy: bool
+    duty: float = 1.0       # ディグレーダーの結果なら、ビームが試料に当たる時間の割合。inp と同じ読み取りで決め、後で recipe.json が読めなくなっても変わらない
 
 
 def new_id(prefix: str) -> str:
@@ -157,6 +159,11 @@ _FROM = {"material": _material_from, "beam": _beam_from, "calc": _calc_from, "de
 _BAG = {"material": "materials", "beam": "beams", "calc": "calcs", "degrader": "degraders"}
 
 
+# 読めなかったときの一言（退避した, 退避に失敗した）の辞書のキー
+_LOAD_UNREADABLE = ("run.ws.load.unreadable_moved", "run.ws.load.unreadable_not_moved")
+_LOAD_NEWER = ("run.ws.load.newer_moved", "run.ws.load.newer_not_moved")
+
+
 class Workspace:
     def __init__(self, path: Path | None = None):
         self.path = Path(path) if path else config_dir() / "workspace.json"
@@ -194,13 +201,13 @@ class Workspace:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if not isinstance(data, dict) or not isinstance(data.get("version"), int):
-                reason = "ワークスペースのファイルを読めませんでした"
+                reason = _LOAD_UNREADABLE
             elif data["version"] > WS_VERSION:
-                reason = "ワークスペースのファイルが、このアプリより新しい版で保存されています"
+                reason = _LOAD_NEWER
             else:
                 self._fill(data)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            reason = "ワークスペースのファイルを読めませんでした"
+            reason = _LOAD_UNREADABLE
         if reason is None:
             return None
         self._reset()
@@ -208,8 +215,8 @@ class Workspace:
         try:
             os.replace(self.path, bad)
         except OSError:
-            return f"{reason}。初期状態で始めます（退避に失敗しました）。"
-        return f"{reason}。{bad.name} に退避して、初期状態で始めます。"
+            return i18n.t(reason[1])
+        return i18n.t(reason[0], name=bad.name)
 
     def _fill(self, data: dict) -> None:
         for kind, bag in _BAG.items():
@@ -300,8 +307,8 @@ class Workspace:
 
 # ---- シーケンス・実行の履歴（情報設計 v2） ----
 
-MIGRATED_TITLE = "移した計算"          # 表示用の題
-MIGRATED_TITLES = ("移した計算",)       # 旧いファイルの題（tag が無い）
+MIGRATED_TITLE = "移した計算"          # 表示用の題  # i18n: keep 保存するシーケンスの題（旧版のファイルと同じ）
+MIGRATED_TITLES = ("移した計算",)       # 旧いファイルの題（tag が無い）  # i18n: keep 旧いファイルの題を読む
 MIGRATED_TAG = "migrated"
 
 
@@ -397,7 +404,7 @@ def delete_material(ws: Workspace, material_id: str) -> str | None:
     """計算が使っている材料は消さない。消せないときは理由（日本語）を返し、消したら None。"""
     used = references(ws, material_id)
     if used:
-        return f"計算 {len(used)} 件がこの材料を使っています。先に計算を削除してください。"
+        return i18n.tn("run.ws.delete.material_used", len(used))
     ws.materials.pop(material_id, None)
     return None
 
@@ -405,7 +412,7 @@ def delete_material(ws: Workspace, material_id: str) -> str | None:
 def delete_beam(ws: Workspace, beam_id: str) -> str | None:
     used = [c for c in ws.calcs.values() if c.beam_id == beam_id]
     if used:
-        return f"計算 {len(used)} 件がこのビームを使っています。先に計算を削除してください。"
+        return i18n.tn("run.ws.delete.beam_used", len(used))
     ws.beams.pop(beam_id, None)
     return None
 
@@ -420,17 +427,18 @@ def _parse_dt(s: str | None) -> datetime | None:
 
 
 def _md(dt: datetime) -> str:
-    return f"{dt.month}/{dt.day}"
+    return i18n.t(f"progress.date.md.{dt.month}", day=dt.day)
 
 
 def _material_key(mat: Material) -> dict:
-    """比べるための材料の中身。出典の文字列は途中の形（"manual"・" (host Fe value)"）を保存の形に直して比べる。"""
+    """比べるための材料の中身。出典の文字列は途中の形（"manual"・" (host Fe value)"）を保存の形に、
+    旧い locator の文字列を今の文字列に直して比べる。"""
     d = mat.to_dict()
-    d["density_source"] = canonical(d["density_source"]) if isinstance(d["density_source"], str) else d["density_source"]
+    d["density_source"] = canonical(modern_label(d["density_source"])) if isinstance(d["density_source"], str) else d["density_source"]
     for a in d["atoms"]:
         for k in ("ed_source", "lattice_source", "surface_source"):
             if isinstance(a.get(k), str):
-                a[k] = canonical(a[k])
+                a[k] = canonical(modern_label(a[k]))
     return d
 
 
@@ -465,7 +473,7 @@ def _adopt(ws: Workspace, spec: JobSpec, label_md: str, mid: str | None, bid: st
         material_id = new_id("m")
         base = cur.name if cur else "/".join(Material.from_dict(ly["material"]).name for ly in spec.layers)
         ws.materials[material_id] = MaterialObj(
-            material_id, f"{base}（{label_md} の条件）",
+            material_id, i18n.t("progress.origin.condition", base=base, date=label_md),
             [LayerSpec(Material.from_dict(ly["material"]), float(ly["width_A"]) / 1e4) for ly in spec.layers],
             cur.note if cur else "")
     curb = ws.beams.get(bid) if bid else None
@@ -493,7 +501,7 @@ def duplicate_calc(ws: Workspace, calc_id: str, now: datetime) -> CalcObj:
                 and not ws.beams[bid].degrader_id:
             bid = src.beam_id      # ディグレーダー付きのビームを保つ（ホイールの中身はビームではなくディグレーダーに残る）
     d = CalcObj(new_id("c"), mid, bid, src.n_ions, src.calc, list(src.disk), src.split, "draft",
-                now.isoformat(timespec="seconds"), src.id, f"{label_md} の計算", threads=src.threads)
+                now.isoformat(timespec="seconds"), src.id, i18n.t("progress.origin.calc", date=label_md), threads=src.threads)
     ws.calcs[d.id] = d
     return d
 
@@ -506,7 +514,7 @@ def duplicate_from_result(ws: Workspace, r: ResultObj, now: datetime,
     mid, bid = _adopt(ws, r.spec, label_md, linked.material_id if linked else None,
                       linked.beam_id if linked else None, atomdata)
     d = CalcObj(new_id("c"), mid, bid, r.spec.n_ions, r.spec.calc, list(r.spec.disk), r.spec.split, "draft",
-                now.isoformat(timespec="seconds"), None, f"{label_md} の結果")
+                now.isoformat(timespec="seconds"), None, i18n.t("progress.origin.result", date=label_md))
     ws.calcs[d.id] = d
     return d
 
@@ -527,24 +535,24 @@ def state_code(calc: CalcObj, speeds: dict[str, dict], ws: Workspace, atomdata: 
 
 
 def display_state(calc: CalcObj, speeds: dict[str, dict], ws: Workspace, atomdata: dict | None) -> str:
-    return STATE_LABEL_JA[state_code(calc, speeds, ws, atomdata)]
+    return i18n.t("calc.state." + state_code(calc, speeds, ws, atomdata))
 
 
 def date_group(dt: datetime, now: datetime) -> str:
     today = now.date()
     d = dt.date()
     if d >= today:
-        return "今日"
+        return i18n.t("progress.date.today")
     if (today - d).days == 1:
-        return "昨日"
+        return i18n.t("progress.date.yesterday")
     if (today - d).days < 7 and d.isocalendar()[:2] == today.isocalendar()[:2]:
-        return "今週"
-    return f"{d.year}年{d.month}月"
+        return i18n.t("progress.date.this_week")
+    return i18n.t("progress.date.month", year=d.year, month_name=i18n.t(f"progress.date.month_name.{d.month}"))
 
 
 def date_fields(dt: datetime) -> list[str]:
     """検索用：「9/28」「9月」「2026-09-28」。"""
-    return [f"{dt.month}/{dt.day}", f"{dt.month}月", dt.strftime("%Y-%m-%d")]
+    return [f"{dt.month}/{dt.day}", f"{dt.month}月", dt.strftime("%Y-%m-%d")]  # i18n: keep 検索で打つ日本語の「9月」を拾う
 
 
 def _norm(s: str) -> str:
@@ -631,7 +639,8 @@ def _spec_from_inp(inp: TrimInput, name: str, split: bool) -> JobSpec:
                    list(inp.disk), split, b.mass_source)
 
 
-def _result(folder: Path, vac: Path, rng_dir: Path, inp: TrimInput, split: bool, legacy: bool) -> ResultObj:
+def _result(folder: Path, vac: Path, rng_dir: Path, inp: TrimInput, split: bool, legacy: bool,
+            duty: float = 1.0) -> ResultObj:
     summary = summarize(rng_dir)
     spec = _spec_from_inp(inp, folder.name, split)
     try:
@@ -642,7 +651,7 @@ def _result(folder: Path, vac: Path, rng_dir: Path, inp: TrimInput, split: bool,
     created = datetime.fromtimestamp(vac.stat().st_mtime).isoformat(timespec="seconds")
     title = _title(inp.beam.symbol, inp.beam.energy_keV, [ly.name for ly in inp.layers])
     return ResultObj(os.path.normcase(str(folder.absolute())), folder, title, created, inp.n_ions, spec, inp,
-                     summary, methods, legacy)
+                     summary, methods, legacy, duty)
 
 
 def scan_results(dirs: list[Path], atomdata: dict[str, Element] | None) -> tuple[list[ResultObj], list[str]]:
@@ -677,29 +686,30 @@ def _scan_one(sub: Path, atomdata: dict[str, Element] | None, problems: list[str
         if all((sub / f).is_file() for f in ("VACANCY.txt", "RANGE.txt", "TRIM.IN")):
             return _scan_legacy(sub, name, atomdata, problems)
     except (ValueError, IndexError, KeyError, TypeError, OSError):
-        problems.append(f"{name}：結果のファイルを読めません")
+        problems.append(i18n.t("run.ws.scan.unreadable", name=name))
     return None
 
 
 def _scan_app(sub: Path, name: str, problems: list[str]) -> ResultObj | None:
     merged = sub / "merged"
     if not (sub / "recipe.json").exists() and not merged.is_dir():
-        problems.append(f"{name}：実行中か、途中で止まっています（merged がありません）")
+        problems.append(i18n.t("run.ws.scan.running", name=name))
         return None
     try:
         recipe = json.loads((sub / "recipe.json").read_text(encoding="utf-8"))
         inp = _inp_from_dict(recipe["trim_input"])
         split = bool((recipe.get("job") or {}).get("split", True))
+        duty = recipe_duty(recipe)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        problems.append(f"{name}：recipe.json を読めません")
+        problems.append(i18n.t("run.ws.scan.recipe", name=name))
         return None
     if not merged.is_dir():
-        problems.append(f"{name}：merged フォルダがありません（実行中か、途中で止まっています）")
+        problems.append(i18n.t("run.ws.scan.no_merged", name=name))
         return None
     if not (merged / "VACANCY.txt").is_file() or not (merged / "RANGE.txt").is_file():
-        problems.append(f"{name}：merged に VACANCY.txt / RANGE.txt がそろっていません")
+        problems.append(i18n.t("run.ws.scan.incomplete", name=name))
         return None
-    return _result(sub, merged / "VACANCY.txt", merged, inp, split, False)
+    return _result(sub, merged / "VACANCY.txt", merged, inp, split, False, duty)
 
 
 _FOLDER_RE = re.compile(r"^\d{8}_(.+)_[A-Za-z]{1,2}_[0-9.]+(?:MeV|keV)$")
@@ -725,12 +735,12 @@ def _scan_legacy(sub: Path, name: str, atomdata: dict[str, Element] | None, prob
         if sym not in atomdata and sym not in absent:
             absent.append(sym)
     if absent:
-        problems.append(f"{name}：元素データにない元素（{', '.join(absent)}）")
+        problems.append(i18n.t("run.ws.scan.unknown_elements", name=name, elements=", ".join(absent)))
         return None
     try:
         inp = read_trim_in(text, atomdata)
     except ValueError:
-        problems.append(f"{name}：TRIM.IN を読めません")
+        problems.append(i18n.t("run.ws.scan.trim_in", name=name))
         return None
     _legacy_names(inp, name)
     return _result(sub, sub / "VACANCY.txt", sub, inp, True, True)
@@ -740,6 +750,6 @@ def delete_degrader(ws: Workspace, degrader_id: str) -> str | None:
     """ビームに付いているディグレーダーは消さない。消せないときは理由（日本語）を返し、消したら None。"""
     used = [b for b in ws.beams.values() if b.degrader_id == degrader_id]
     if used:
-        return f"ビーム {len(used)} 件がこのディグレーダーを付けています。先にビームから外してください。"
+        return i18n.tn("run.ws.delete.degrader_used", len(used))
     ws.degraders.pop(degrader_id, None)
     return None

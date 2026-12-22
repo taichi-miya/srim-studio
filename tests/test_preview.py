@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from srim_studio.core import scheduler
-from srim_studio.core.preview import (PREVIEW_IONS, PREVIEW_MAX_PATHS, Preview, PreviewError, build_preview,
+from srim_studio.core.preview import (PREVIEW_IONS, PREVIEW_MAX_PATHS, Preview, PreviewError, build_preview, verdict,
                                       preview_input, read_collisions, read_range_3d)
 from srim_studio.core.scheduler import Job, Runner
 from srim_studio.core.trimin import Beam, Layer, TargetAtom, TrimInput
@@ -84,9 +84,9 @@ def test_verdict_all_stopped(tmp_path):
     shutil.copy(FIX / "COLLISON.txt", d)
     shutil.copy(FIX / "TDATA.txt", d)
     pv = build_preview(d, _inp())
-    assert pv.ok and "すべて" in pv.verdict_ja and pv.transmitted == 0 and pv.backscattered == 0
+    assert pv.ok and "すべて" in verdict(pv) and pv.transmitted == 0 and pv.backscattered == 0
     assert pv.n_ions == 30 and len(pv.stop_depth_um) == 30 and pv.target_um == pytest.approx(3.0)
-    assert pv.max_stop_um == pytest.approx(2.2788) and "2.28" in pv.verdict_ja and "3.00" in pv.verdict_ja
+    assert pv.max_stop_um == pytest.approx(2.2788) and "2.28" in verdict(pv) and "3.00" in verdict(pv)
     assert pv.layer_edges_um == []
 
 
@@ -107,19 +107,19 @@ def test_verdict_transmitted_from_tdata(tmp_path):
     for n in ("RANGE_3D_thin.txt", "COLLISON.txt", "TDATA_thin.txt"):
         shutil.copy(FIX / n, d / n.replace("_thin", ""))
     pv = build_preview(d, _inp(width_A=5000.0))                  # 本物の出力：標的 0.5 µm、30 個とも突き抜け
-    assert not pv.ok and pv.transmitted == 30 and "突き抜け" in pv.verdict_ja and "厚く" in pv.verdict_ja
+    assert not pv.ok and pv.transmitted == 30 and "突き抜け" in verdict(pv) and "厚く" in verdict(pv)
     assert pv.max_stop_um is None and pv.stop_depth_um == [] and pv.target_um == pytest.approx(0.5)
 
 
 def test_verdict_transmitted_derived_without_tdata(tmp_path):
     pv = build_preview(_out(tmp_path, [4000.0] * 27), _inp(width_A=5000.0))   # 合成：30 個のうち 27 個だけ止まった
-    assert pv.transmitted == 3 and not pv.ok and "3 個が標的の中で止まりませんでした" in pv.verdict_ja
-    assert "後方散乱" in pv.verdict_ja
+    assert pv.transmitted == 3 and not pv.ok and "3 個が標的の中で止まりませんでした" in verdict(pv)
+    assert "後方散乱" in verdict(pv)
 
 
 def test_verdict_near_bottom(tmp_path):
     pv = build_preview(_out(tmp_path, [20000.0] * 29 + [28500.0]), _inp())   # 最も深い 2.85 µm ＝ 標的の 95 %
-    assert not pv.ok and pv.transmitted == 0 and "標的の底に近い" in pv.verdict_ja
+    assert not pv.ok and pv.transmitted == 0 and "標的の底に近い" in verdict(pv)
 
 
 def test_ok_threshold_is_90_percent(tmp_path):
@@ -132,7 +132,7 @@ def test_ok_threshold_is_90_percent(tmp_path):
 def test_backscattered_is_not_a_failure(tmp_path):
     tdata = "Total Backscattered Ions=  2 \nTotal Transmitted Ions  =  0 \n"
     pv = build_preview(_out(tmp_path, [20000.0] * 28, tdata=tdata), _inp())
-    assert pv.ok and pv.backscattered == 2 and pv.transmitted == 0 and "後方散乱" in pv.verdict_ja
+    assert pv.ok and pv.backscattered == 2 and pv.transmitted == 0 and "後方散乱" in verdict(pv)
 
 
 def test_layer_edges_and_target(tmp_path):
@@ -306,7 +306,7 @@ def test_unreadable_tdata_falls_back(tmp_path, monkeypatch):
 def test_nothing_accounted_for_is_not_ok(tmp_path):
     tdata = "Total Backscattered Ions=  0 \nTotal Transmitted Ions  =  0 \n"
     pv = build_preview(_out(tmp_path, [],tdata=tdata), _inp())
-    assert not pv.ok and pv.max_stop_um is None and "確認できませんでした" in pv.verdict_ja
+    assert not pv.ok and pv.max_stop_um is None and "確認できませんでした" in verdict(pv)
 
 
 def test_unexpected_error_in_one_job_is_recorded(tmp_path, monkeypatch, fake_run):

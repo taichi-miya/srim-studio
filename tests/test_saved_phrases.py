@@ -96,11 +96,11 @@ def test_references_skip_manual_both_forms(db):
         assert not refs.unresolved and all("N（" not in u for e in refs.entries for u in e.uses)
 
 
-# ---- methods.txt（英文は変えない）----
+# ---- methods.txt（どちらの形でも同じ英文）----
 
 def test_methods_text_same_for_both_forms():
     assert ed_text(_inp(LEGACY)) == ed_text(_inp(NEW))
-    assert "Konobeyev 2017 Table 4_ Fe for N" in ed_text(_inp(NEW))      # 旧い形のときの英文そのまま（3 冊目で直す）
+    assert "Konobeyev 2017 Table 4 (host Fe value) for N" in ed_text(_inp(NEW))
     assert ed_text(_inp("手入力")) == ed_text(_inp("manual"))
     assert "were set by the user" in ed_text(_inp("manual"))
 

@@ -17,9 +17,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from srim_studio.core.locator_alias import english_locator  # noqa: E402
+
 DATA = ROOT / "srim_studio" / "core"
 DEFAULT_MD = ROOT.parent / "01_設計" / "2026-12-11_孫引き確認_TM00_CS01.md"
 SOURCES = DATA / "ed" / "data" / "sources.json"
@@ -86,9 +91,9 @@ SPECIAL = {
         "note": "[B]; 原典の題名は 6H-SiC で、Ioffe の 4H への帰属は誤りの疑い", "needs_check": SIC4H_CHECK},
     "density.sio2.beta-quartz.wright1981": {
         "conditions": "P6222 Z=3 a=4.9977 c=5.4601 A; 590 °C (863 K, from the original title)",
-        "temperature_K": 863.15, "locator": "原典未確認（温度は原典の題名から）",
+        "temperature_K": 863.15, "locator": "original not checked (temperature from the title of the original)",
         "note": "[B]; 温度は原典の題名から 590 °C（863 K）。セルの値は COD 経由",
-        "grade_override_reason": "高温相（β 石英は約 846 K 以上で安定）の 863 K（590 °C）での値。室温の試料には使わない"},
+        "grade_override_reason": "litdata.reason.density.sio2.beta-quartz.wright1981"},   # 文は ja/litdata.json
     "density.fe69-65cr20-12al9-21ti0-437o.lit2026": {"hidden": True, "same_data_as": MA956_A},
     "lit.al2o3.O.pells1983.minimum-orientation-not-": {"uncertainty_eV": 3.0},
     "lit.al2o3.Al.pells1983.minimum-orientation-not-": {"uncertainty_eV": 3.0},
@@ -243,7 +248,7 @@ ADD_1212: dict[str, dict] = {
         "note": ("default_phase; [A]; 原典 Table I: a=5.1156 b=5.1722 c=5.2948 Å β=99°11′（±5）。"
                  "Table I の V=138.04 Å3 は自身のセルからの 138.30 より 0.2% 小さい（V から計算すると 10.128）")},
     "density.sic.4h.ioffe_sic": {
-        "hidden": True, "locator": "Table 1 p.610（4H の行なし）",
+        "hidden": True, "locator": "Table 1 p.610 (no row for 4H)",
         "note": ("[B]; 不一致：原典 Table 1 の 3.211 は 6H-SiC の X 線密度（Taylor & Jones 1959 の格子定数）で、4H の行は無い。"
                  "Ioffe の 4H への帰属は誤りなので候補に出さない（2026-12-12）")},
     "density.fe.gamma-fe-fcc.basinski1955": {
@@ -429,10 +434,11 @@ def main() -> None:
             elif w["match"] == "一致（抄録）":
                 r["locator"] = "abstract"
             elif w["match"] == "不一致":
-                r["locator"] = "原典の抄録に 19 eV なし（本文未確認）"
+                r["locator"] = "19 eV not in the abstract of the original (main text not checked)"
             elif w["match"] == "未確認" and (vs or vl):
-                r["locator"] = (f"{w['locator']}・原典未確認" if w["locator"] not in ("—", "")
-                                else "原典未確認")
+                # 調査ファイルの場所は日本語のことがある。表に無い文が来たら test_no_japanese_locator_in_data が見つける
+                r["locator"] = english_locator(f"{w['locator']}・原典未確認" if w["locator"] not in ("—", "")
+                                               else "原典未確認")
             # 確度
             if w["verification"] == "A" and r.get("verification") != "A":
                 r["verification"] = "A"

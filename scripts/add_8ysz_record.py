@@ -18,7 +18,7 @@ if not any(r["id"] == rid for r in recs):
     recs.append({"id": rid, "param": "density", "element": None, "host_formula": "O65.82Zr29.11Y5.06",
                  "phase_ja": "8 mol% Y2O3 安定化ジルコニア（8YSZ、立方晶）",
                  "phase_en": "8 mol% Y2O3-stabilized zirconia (8YSZ, cubic)",
-                 "conditions": "理論密度（格子定数モデル）。組成 Zr 29.11 / Y 5.06 / O 65.82 at%",
+                 "conditions": "litdata.cond.theoretical_8ysz",   # 文は ja/litdata.json（理論密度（格子定数モデル）…）
                  "value": 5.97, "unit": "g/cm3", "uncertainty": None, "method": "calculation",
                  "source_id": "ingel1986",
                  "locator": "(Ghazanfari et al., OSTI 1533618 が引用した値; 原表は未確認)",

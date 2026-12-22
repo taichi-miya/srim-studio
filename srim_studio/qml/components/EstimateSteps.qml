@@ -8,7 +8,7 @@ import Theme
 Column {
     id: root
     property var steps: []
-    property string title: "見積もり"
+    property string title: i18n.t1("calc.task3.title")
     property bool active: true                 // 見積もり中（印と帯が動く）
     property int barWidth: 480
     property bool showBar: true                // 進みの分からない帯（見積もりの窓は経過から出す帯を別に置くので外す）
@@ -58,7 +58,8 @@ Column {
                 }
                 UiText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.label + (modelData.state === "skip" ? "（前回の値）" : modelData.state === "done" ? "（済み）" : "")
+                    text: modelData.state === "skip" ? i18n.t("calc.steps.skip", { label: modelData.label })
+                          : modelData.state === "done" ? i18n.t("calc.steps.done", { label: modelData.label }) : modelData.label
                     role: "caption"
                     medium: modelData.state === "now"
                     muted: modelData.state !== "now"

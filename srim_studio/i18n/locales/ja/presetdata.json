@@ -1,0 +1,14 @@
+{
+  "presetdata.material.F82H.note": "density: 芝 清之 1997 4.2.1 節 密度 (p. 29) / 格子結合エネルギー 3.0 eV（Fe、Cr、W、C、V、Mn、N、Ni、Ta）は出典のない既定値。N の表面結合エネルギー 2.0 eV は出典のない既定値（ATOMDATA は 0.00）。",
+  "presetdata.material.W.note": "density: Particle Data Group 2024 tungsten (W) / 格子結合エネルギー 3.0 eV（W）は出典のない既定値。",
+  "presetdata.material.SiC.note": "density: Snead 2017 Density, porosity, and fiber volume fraction / 格子結合エネルギー 3.0 eV（C）は出典のない既定値。",
+  "presetdata.material.MA956.note": "composition: Special Metals SMC-008 Table 1 limiting range, mid-range (Cr 20, Al 4.75, Ti 0.4, Y2O3 0.5 wt%), at% calculated / density 7.25 (Special Metals SMC-008). Al-rich: ideal mixing underestimates density by about 3%.",
+  "presetdata.material.PM2000.note": "composition: Walker et al. 2009 Table 1 nominal (Cr 19.0, Al 5.5, Ti 0.5, Y2O3 0.5 wt%; doi:10.1002/adem.200800407) / density 7.18 (Plansee specification quoted in the same paper). Bhadeshia 1997 lists Cr 20.0 instead.",
+  "presetdata.material.MA957.note": "composition: Bhadeshia 1997 nominal (C 0.01, Cr 14.0, Mo 0.3, Ti 1.0, N 0.012, Y2O3 0.27 wt%; doi:10.1016/S0921-5093(96)10507-4) / density 7.62 (Regle 1994 thesis, quoted in Bhadeshia 1997).",
+  "presetdata.material.EUROFER97.note": "組成のおすすめ度 D：V は仮定（調達仕様の V は 0.15–0.25 wt% で目標値なし。中央の 0.20 wt% を仮に入れた）。実際のヒート分析（EUROFER97-2 ヒート 993402、V 0.20 wt%、Tan et al. 2016 Table 1）とは別のもの。 composition: Gaganidze et al. 2018 Table 1 procurement specification (doi:10.1016/j.fusengdes.2018.06.027), C 0.11, Cr 9.0, W 1.1, Mn 0.40, V 0.20 (assumed mid-range; target not given), Ta 0.12, N 0.030, Fe bal; at% calculated in the earlier study / density 7.75 (design-data value, original Tavassoli DISDC 2004 not read; 1.5% below F82H).",
+  "presetdata.material.EUROFER97.grade_reason": "V は仮定（仕様 0.15–0.25 wt% の中央 0.20 wt%、目標値なし）",
+  "presetdata.material.W-3Re.note": "composition: Re 3 wt% (A.L.M.T. W-3%Re, Nogami et al. 2026 Table 1, doi:10.1585/pfr.21.1405047) / density 19.4 (Nanmac data sheet Rev. 10-19-09).",
+  "presetdata.degrader.kasada-18.name": "笠田研 18 穴ホイール",
+  "presetdata.degrader.kasada-18.note": "穴 3・Al 5.0 µm ×4・Al 5.5 µm ×4・Al 6.0 µm ×4・厚い Ta（遮蔽）×3。スロットは 12 時の位置を 0 番として時計回りに 20° ずつ（写真と手描きの図から）。Ta の厚さは不明（遮蔽なのでビームを止める扱い）。",
+  "presetdata.degrader.kasada-18.thick_ta": "厚い Ta 遮蔽"
+}

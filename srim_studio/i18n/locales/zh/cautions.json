@@ -1,0 +1,9 @@
+{
+  "cautions.fc_mode": "如果目的是比较 dpa 或确定注量，推荐使用 K-P quick（Stoller 等，2013）。Full cascade 的 VACANCY.txt 给出的空位数偏多（Agarwal 等，2021；Lin 等，2023）。",
+  "cautions.fc_dpa": "此 dpa 由 Full cascade 的 VACANCY.txt 中的空位数算出。已知该空位数会偏多（Agarwal 等，2021；Lin 等，2023）。要比较 dpa 或确定注量时，推荐使用 K-P quick（Stoller 等，2013）。",
+  "cautions.ed_spread": "{element} 的 E_d 因文献而异，范围为 {lo}~{hi} eV，目前仍有争议（{cites}）。请在论文中写明所用的值及其出处。",
+  "cautions.ed_spread_low": "{element} 的 E_d 因文献而异，范围为 {lo}~{hi} eV，目前仍有争议（{cites}）。它与实验测得的各晶体取向的阈值（{span} eV，{low_cites}）也不同。请在论文中写明所用的值及其出处。",
+  "cautions.range": "{lo}~{hi}",
+  "cautions.et_al": "{name} 等，{year}",
+  "cautions.cite_sep": "；"
+}

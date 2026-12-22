@@ -37,7 +37,7 @@ Item {
         count = Math.max(1, r.estimatingCount);
         var inf = backend.inspector;
         subject = backend.step === 2 && inf && inf.kind === "calc" && inf.rows && inf.rows.length === 1 && count === 1
-                  ? inf.rows[0].title : count + " バッチ";
+                  ? inf.rows[0].title : i18n.tn("calc.batches", count, {});
         est = ({}); verdicts = []; failText = "";
         tourStepId = backend.tour && backend.tour.active && backend.tour.step ? (backend.tour.step.id || "") : "";
         phase = "running";
@@ -49,9 +49,9 @@ Item {
         for (var i = 0; i < per.length; i++) {
             var pv = r.previewFor(per[i].id);
             if (pv && pv.verdict !== undefined)
-                out.push({ "ok": pv.ok === true, "text": pv.verdict, "title": per.length > 1 ? "バッチ " + (i + 1) : "" });
+                out.push({ "ok": pv.ok === true, "text": pv.verdict, "title": per.length > 1 ? i18n.t("calc.dlg.batch_n", { n: String(i + 1) }) : "" });
             else if (pv && pv.error)
-                out.push({ "ok": false, "text": "見積もりの飛跡を読めませんでした（" + pv.error + "）", "title": "" });
+                out.push({ "ok": false, "text": i18n.t("calc.dlg.track_error", { error: pv.error }), "title": "" });
         }
         verdicts = out;
         phase = "done";
@@ -67,7 +67,7 @@ Item {
     Timer { id: focusLead; interval: 0; onTriggered: leadBtn.forceActiveFocus() }
     Timer { id: focusClose; interval: 0; onTriggered: closeBtn.forceActiveFocus() }
     function lead(target) { phase = "hidden"; leadRequested(target) }
-    function clockText(s) { var m = Math.floor(s / 60), x = s % 60; return m + " 分 " + (x < 10 ? "0" : "") + x + " 秒" }
+    function clockText(s) { var m = Math.floor(s / 60), x = s % 60; return i18n.t("calc.clock", { m: String(m), s: (x < 10 ? "0" : "") + x }) }
     // 進み具合：経過 ÷ 見込み（最大 0.95）と、段の進み（済みの段・いまの段の半分）の大きいほう
     readonly property real fraction: {
         var st = r.estimateSteps || [], n = st.length, done = 0;
@@ -117,7 +117,7 @@ Item {
         x: Math.round((root.width - width) / 2)
         y: root.compact ? 72 : Math.round((root.height - height) / 2)
         Accessible.role: Accessible.Dialog
-        Accessible.name: "見積もり"
+        Accessible.name: i18n.t1("calc.dlg.name")
         Rectangle { anchors.fill: parent; radius: Theme.radiusL; color: Theme.dark ? Theme.surfaceRaised : Theme.surface; border.width: Theme.lineWidth; border.color: Theme.line }
         MouseArea { anchors.fill: parent }
         Column {
@@ -154,10 +154,10 @@ Item {
                     spacing: 2
                     UiText {
                         objectName: "estimateDialog.title"
-                        text: root.phase === "running" ? (root.forRun ? "実行の前に見積もっています" : "見積もっています")
-                            : root.phase === "cancelling" ? "中止しています…"
-                            : root.phase === "done" ? (root.anyNg ? "見積もりが終わりました（標的を確かめてください）" : "見積もりが終わりました")
-                            : root.phase === "failed" ? "見積もりに失敗しました" : "見積もりを中止しました"
+                        text: root.phase === "running" ? (root.forRun ? i18n.t1("calc.dlg.title.running_for_run") : i18n.t1("calc.dlg.title.running"))
+                            : root.phase === "cancelling" ? i18n.t1("calc.dlg.title.cancelling")
+                            : root.phase === "done" ? (root.anyNg ? i18n.t1("calc.dlg.title.done_ng") : i18n.t1("calc.dlg.title.done"))
+                            : root.phase === "failed" ? i18n.t1("calc.dlg.title.failed") : i18n.t1("calc.dlg.title.cancelled")
                         role: "title"
                     }
                     MixedText {
@@ -176,7 +176,7 @@ Item {
                 EstimateSteps {
                     objectName: "calc.estimateSteps"
                     width: parent.width
-                    title: "手順"
+                    title: i18n.t1("calc.dlg.steps")
                     active: root.phase === "running"
                     steps: backend.run.estimateSteps
                     showBar: false
@@ -194,15 +194,15 @@ Item {
                     UiText {
                         id: elapsed
                         objectName: "calc.elapsed"
-                        text: "経過 " + root.clockText(backend.run.elapsedSec)
+                        text: i18n.t("calc.dlg.elapsed", { time: root.clockText(backend.run.elapsedSec) })
                         role: "caption"; numeric: true
                     }
                     UiText {
                         objectName: "estimateDialog.remaining"
                         anchors.right: parent.right
                         text: backend.run.estimateRemainingSec > 0
-                              ? "残り 約 " + root.clockText(backend.run.estimateRemainingSec) + (backend.run.estimateMeasured ? "（前回の見積もりから）" : "（目安）")
-                              : backend.run.estimateRemainingSec === 0 ? "見込みより長くかかっています。もう少しお待ちください" : ""
+                              ? i18n.t(backend.run.estimateMeasured ? "calc.dlg.left_measured" : "calc.dlg.left_guess", { time: root.clockText(backend.run.estimateRemainingSec) })
+                              : backend.run.estimateRemainingSec === 0 ? i18n.t1("calc.dlg.over") : ""
                         role: "caption"; numeric: true
                         muted: true
                     }
@@ -216,9 +216,7 @@ Item {
                 UiText {
                     visible: !root.compact
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "少ないイオン（30 個）を撃って止まる深さを確かめ、このPCの速さと並列数ごとの速さを測ります。"
-                          + "初めての条件では 30 秒〜1 分ほど、2 回目からは前回の値を使うので数秒です。"
-                          + (root.forRun ? "終わるとそのまま実行します。" : "")
+                    text: i18n.t1(root.forRun ? "calc.dlg.desc_run" : "calc.dlg.desc")
                     role: "caption"; muted: true
                 }
                 TipsCarousel {
@@ -239,19 +237,19 @@ Item {
                     spacing: Theme.space6
                     Column {
                         spacing: 2
-                        UiText { text: root.onSequence ? "所要（このあとのバッチ）" : "所要（単独で）"; role: "caption"; muted: true }
+                        UiText { text: root.onSequence ? i18n.t1("calc.dlg.dur_after") : i18n.t1("calc.dur.alone"); role: "caption"; muted: true }
                         UiText { objectName: "estimateDialog.total"; text: root.est.totalText || "—"; role: "heading" }
                     }
                     Column {
                         spacing: 2
-                        UiText { text: "終了予定（いま実行した場合）"; role: "caption"; muted: true }
+                        UiText { text: i18n.t1("calc.finish_now"); role: "caption"; muted: true }
                         UiText { text: root.est.finishAtText || "—"; role: "heading"; numeric: true }
                     }
                     Column {
                         visible: backend.run.concurrency > 0 && !root.onSequence
                         spacing: 2
-                        UiText { text: "並列数"; role: "caption"; muted: true }
-                        UiText { text: backend.run.concurrency + " 本"; role: "heading" }
+                        UiText { text: i18n.t1("calc.task2.title"); role: "caption"; muted: true }
+                        UiText { text: i18n.tn("calc.dlg.conc_value", backend.run.concurrency, {}); role: "heading" }
                     }
                 }
                 Repeater {
@@ -265,16 +263,16 @@ Item {
                             objectName: "estimateDialog.verdict"
                             width: parent.width - 24
                             wrapMode: Text.Wrap
-                            text: (modelData.title !== "" ? modelData.title + "：" : "") + modelData.text
+                            text: modelData.title !== "" ? i18n.t("calc.dlg.verdict", { title: modelData.title, text: modelData.text }) : modelData.text
                             color: modelData.ok ? Theme.text : Theme.danger
                         }
                     }
                 }
                 UiText {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: root.anyNg ? "突き抜けたイオンがあると、深い側の損傷が数えられません。③ の飛跡を見て、材料の厚さを直してから見積もり直してください。"
-                        : root.onSequence ? "次は ③ です。右下の「すべて実行」で、上から順に走らせます。"
-                        : "次は ④ です。右下の「実行」で、この分け方のまま走らせます。"
+                    text: root.anyNg ? i18n.t1("calc.dlg.next_ng")
+                        : root.onSequence ? i18n.t1("calc.dlg.next_seq")
+                        : i18n.t1("calc.dlg.next_run")
                     role: "caption"; muted: true
                 }
             }
@@ -293,9 +291,8 @@ Item {
                 }
                 UiText {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: root.phase === "cancelled" ? "もう一度「見積もる」を押すと、最初から測り直します。"
-                        : "次にすること：設定で SRIM の場所と作業フォルダを確かめてから、もう一度「見積もる」を押してください。"
-                          + "続けて失敗するときは、材料の厚さ・イオンのエネルギーが極端でないかも確かめてください。"
+                    text: root.phase === "cancelled" ? i18n.t1("calc.dlg.hint_cancelled")
+                        : i18n.t1("calc.dlg.hint_failed")
                     role: "caption"; muted: true
                 }
             }
@@ -310,7 +307,7 @@ Item {
                     anchors.right: parent.right
                     kind: "danger"
                     enabled: root.phase === "running"
-                    text: root.phase === "cancelling" ? "中止しています…" : "中止"
+                    text: root.phase === "cancelling" ? i18n.t1("calc.dlg.cancelling") : i18n.t1("calc.dlg.cancel")
                     onClicked: { root.phase = "cancelling"; backend.run.cancel() }
                 }
                 Row {
@@ -320,14 +317,14 @@ Item {
                     AppButton {
                         objectName: "estimateDialog.settings"
                         visible: root.phase === "failed"
-                        kind: "secondary"; text: "設定を開く"
+                        kind: "secondary"; text: i18n.t1("calc.dlg.settings")
                         onClicked: { root.close(); root.settingsRequested() }
                     }
                     AppButton {
                         id: closeBtn
                         objectName: "estimateDialog.close"
                         kind: root.phase === "done" ? "quiet" : "primary"
-                        text: "閉じる"; keys: ["Esc"]
+                        text: i18n.t1("calc.dlg.close"); keys: ["Esc"]
                         onClicked: root.close()
                     }
                     AppButton {
@@ -335,7 +332,7 @@ Item {
                         objectName: "estimateDialog.lead"
                         visible: root.phase === "done"
                         kind: "primary"
-                        text: root.anyNg ? "③ で飛跡を見る" : root.onSequence ? "③ すべて実行へ" : "④ 実行へ"
+                        text: root.anyNg ? i18n.t1("calc.dlg.lead.preview") : root.onSequence ? i18n.t1("calc.dlg.lead.seq") : i18n.t1("calc.dlg.lead.run")
                         keys: ["Enter"]
                         onClicked: root.lead(root.anyNg ? "preview" : "run")
                     }

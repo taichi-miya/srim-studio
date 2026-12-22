@@ -1,6 +1,7 @@
 import json
 from dataclasses import asdict
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -352,3 +353,25 @@ def test_save_failure_leaves_no_tmp(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         ws.save()
     assert not (tmp_path / "workspace.json.tmp").exists()
+
+
+def test_scan_duty(tmp_path):
+    """ビームが当たる時間の割合は、試料の入力と同じ読み取りで覚える。ディグレーダーの欄があるのに割合が読めない結果は、
+    1 とみなさず「recipe.json を読めない」の扱い。"""
+    import shutil
+
+    from srim_studio.core.workspace import scan_result_dir
+    src = Path(__file__).resolve().parents[1] / "srim_studio" / "tutorial" / "examples"
+    d = tmp_path / "r"
+    shutil.copytree(src / "B_he3000_kasada18_f82h" / "type_foil1", d)
+    assert scan_result_dir(d, None)[0].duty == pytest.approx(4 / 18)          # 種類ごとはそのスロットの割合
+    assert scan_result_dir(src / "A_si3000_sic2um" / "kp", None)[0].duty == 1.0
+    raw = json.loads((d / "recipe.json").read_text(encoding="utf-8"))
+    for bad in (None, "x", 0, 1.5, float("nan"), True):
+        raw["degrader"]["duty"] = bad
+        (d / "recipe.json").write_text(json.dumps(raw), encoding="utf-8")
+        r, problems = scan_result_dir(d, None)
+        assert r is None and len(problems) == 1, bad
+    del raw["degrader"]["duty"]
+    (d / "recipe.json").write_text(json.dumps(raw), encoding="utf-8")
+    assert scan_result_dir(d, None)[0] is None

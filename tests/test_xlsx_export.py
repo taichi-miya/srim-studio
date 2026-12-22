@@ -8,9 +8,10 @@ import pytest
 
 from srim_studio.core import xlsx_export
 from srim_studio.core.rawtables import read_raw_tables
-from srim_studio.core.xlsx_export import (SHEET_DPA, SHEET_RAW, SHEET_REF, LayerRow, PlanInputs, WorkbookData,
-                                          safe_name, unique_file, write_workbook)
+from srim_studio.core.xlsx_export import (LayerRow, PlanInputs, WorkbookData, safe_name, sheet_name, unique_file,
+                                          write_workbook)
 
+SHEET_RAW, SHEET_DPA, SHEET_REF, SHEET_PIE = (sheet_name(k, "ja") for k in ("raw", "dpa", "ref", "pie"))
 FIX = Path(__file__).parent / "fixtures"
 FC_HEAD = (FIX / "vacancy_fc" / "VACANCY_c1.txt").read_text(encoding="latin-1")
 
@@ -48,7 +49,7 @@ def _data(tmp_path, *, title="SiO2 / Ar 200 keV", layer_name="SiO2", fc=False, m
         bin_layer=[1] * 100,
         inputs=PlanInputs(mode, current_uA, charge, area_cm2, time_s, phi, duty, range_from_um, range_to_um,
                           weighting, target_dpa),
-        caution_ja="", methods_en="Damage was calculated with SRIM-2013 [1].", refs=refs, refs_text=refs_text,
+        caution="", methods_en="Damage was calculated with SRIM-2013 [1].", refs=refs, refs_text=refs_text,
         version="0.1.3")
 
 
@@ -221,20 +222,20 @@ def test_input_cells_are_blue_and_others_are_not(tmp_path):
 
 def test_caution_written_in_danger_colour(tmp_path):
     d = _data(tmp_path, fc=True)
-    d.caution_ja = "Full cascade の空孔数は K-P より多く出ます"
+    d.caution = "Full cascade の空孔数は K-P より多く出ます"
     ws = openpyxl.load_workbook(write_workbook(tmp_path / "d.xlsx", d))[SHEET_DPA]
-    c = _find(ws, d.caution_ja)
+    c = _find(ws, d.caution)
     assert c.font.color.rgb.endswith("B3361F")
 
 
 def test_long_notes_split_into_rows_without_changing_heights(tmp_path):
     d = _data(tmp_path, fc=True)
-    d.caution_ja = "この dpa は Full cascade の VACANCY.txt の空孔数から出しています。" * 3
+    d.caution = "この dpa は Full cascade の VACANCY.txt の空孔数から出しています。" * 3
     ws = openpyxl.load_workbook(write_workbook(tmp_path / "e.xlsx", d))[SHEET_DPA]
     a = [ws.cell(r, 1) for r in range(1, ws.max_row + 1)]
     parts = [c for c in a if isinstance(c.value, str) and c.font.color is not None
              and str(c.font.color.rgb).endswith("B3361F")]
-    assert len(parts) >= 2 and "".join(c.value for c in parts) == d.caution_ja
+    assert len(parts) >= 2 and "".join(c.value for c in parts) == d.caution
     custom = {r for r, dim in ws.row_dimensions.items() if dim.height and r > 9}
     assert not custom                                   # 表と同じ行の高さを変えない
     assert not ws.merged_cells.ranges
@@ -418,7 +419,6 @@ REGIONS = {"regions": [{"name": "損傷層の全体", "kind": "damage_layer", "f
 
 
 def test_fourth_sheet_regions_and_pie(tmp_path):
-    from srim_studio.core.xlsx_export import SHEET_PIE
     d = _data(tmp_path)
     d.regions_sheet = REGIONS
     wb = openpyxl.load_workbook(write_workbook(tmp_path / "p.xlsx", d))

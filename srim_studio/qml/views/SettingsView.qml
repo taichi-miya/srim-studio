@@ -22,7 +22,7 @@ Item {
         readonly property string value: backend.settings[key].value
         property var committed: null                    // 確定のたびの検査結果（未確定は null）
         readonly property var shown: committed !== null ? committed : (value === "" ? null : backend.settings[key].problems)
-        readonly property string status: shown === null ? emptyHint : (shown.length === 0 ? "使えます" : shown.join("\n"))
+        readonly property string status: shown === null ? emptyHint : (shown.length === 0 ? i18n.t1("settings.path.ok") : shown.join("\n"))
         function commit(text) {
             committed = backend.setSetting(key, text);
             if (committed.length === 0) input.text = backend.settings[key].value;
@@ -79,7 +79,7 @@ Item {
             }
             AppButton {
                 objectName: "settings." + block.key + ".pick"
-                text: "選ぶ…"
+                text: i18n.t1("settings.path.pick")
                 onClicked: {
                     var p = backend.pickFolder(block.pickTitle, block.value);
                     if (p !== "") { input.text = p; input.base = p; block.commit(p) }
@@ -127,11 +127,11 @@ Item {
             Item {
                 width: parent.width
                 height: Theme.lineHeading
-                MixedText { text: "設定"; role: "heading" }
+                MixedText { text: i18n.t1("settings.title"); role: "heading" }
                 AppButton {
                     objectName: "settingsClose"
                     anchors.right: parent.right
-                    text: "閉じる"
+                    text: i18n.t1("settings.close")
                     onClicked: root.closeRequested()
                 }
             }
@@ -139,22 +139,24 @@ Item {
             Column {   // 言語（固定の 2 言語表記。変更は再起動で切り替わる）
                 visible: i18n.choiceOpen   // 英語の訳がそろうまで隠す
                 spacing: Theme.space2
-                MixedText { text: "言語 / Language"; role: "bodyStrong" }
+                MixedText { text: "言語 / Language"; role: "bodyStrong" }   // i18n: keep 2 言語の固定表記
                 Segmented {
                     objectName: "settings.language"
                     readonly property var codes: i18n.languageNames.map((l) => l.code)
-                    width: 300
+                    // 1 つの幅は全部同じなので、いちばん長い名前に合わせる
+                    width: Math.max(300, 4 + model.length * Math.ceil(Math.max(...model.map((n) => nameMetrics.advanceWidth(n))) + 2 * Theme.space3))
                     model: i18n.languageNames.map((l) => l.name)
+                    FontMetrics { id: nameMetrics; font { family: Theme.fontSans; pixelSize: Theme.body; weight: Theme.weightMedium } }
                     currentIndex: Math.max(0, codes.indexOf(backend.settings.language.value))
-                    onActivated: (i) => { restartMessage.text = ""; backend.setSetting("language", codes[i]) }
+                    onActivated: (i) => { restartMessage.text = ""; if (i !== currentIndex) backend.setSetting("language", codes[i]) }
                 }
                 Row {
                     visible: backend.languagePending
                     spacing: Theme.space3
-                    UiText { anchors.verticalCenter: parent.verticalCenter; text: "再起動すると切り替わります / Restart to apply"; role: "caption"; muted: true }
+                    UiText { anchors.verticalCenter: parent.verticalCenter; text: "再起動すると切り替わります / Restart to apply"; role: "caption"; muted: true }   // i18n: keep 2 言語の固定表記
                     AppButton {
                         objectName: "settings.language.restart"
-                        text: "再起動 / Restart"
+                        text: "再起動 / Restart"   // i18n: keep 2 言語の固定表記
                         onClicked: restartMessage.text = backend.restartApp()
                     }
                 }
@@ -170,10 +172,10 @@ Item {
             }
 
             PathBlock {
-                key: "srim_dir"; title: "SRIM の場所"
-                note: "TRIM.exe のあるフォルダ（元のフォルダは読むだけで、書き換えません）"
-                pickTitle: "SRIM のフォルダを選んでください"
-                emptyHint: "SRIM のフォルダを選ぶか、下の「SRIM を取り込む」を使ってください"
+                key: "srim_dir"; title: i18n.t1("settings.srim_dir.title")
+                note: i18n.t1("settings.srim_dir.note")
+                pickTitle: i18n.t1("settings.srim_dir.pick_title")
+                emptyHint: i18n.t1("settings.srim_dir.empty")
             }
 
             // SRIM を取り込む（R31）：見つけた候補・フォルダ／zip を選ぶ・進み具合と結果をこの場に出す
@@ -186,12 +188,11 @@ Item {
                 width: parent.width
                 Component.onCompleted: backend.refreshSrimCandidates()
 
-                MixedText { text: "SRIM を取り込む"; role: "bodyStrong"; formulas: false }
+                MixedText { text: i18n.t1("settings.import.title"); role: "bodyStrong"; formulas: false }
                 UiText {
                     width: 640
                     wrapMode: Text.Wrap
-                    text: "お手元の SRIM のフォルダか SRIM の .zip を、この PC 専用の場所（" + importBlock.st.target
-                          + "）に写して使います。元のフォルダ・zip は書き換えません。"
+                    text: i18n.t("settings.import.intro", {target: importBlock.st.target})
                     role: "caption"
                     muted: true
                 }
@@ -206,14 +207,14 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             compact: true
                             enabled: !importBlock.busy
-                            text: "取り込む"
+                            text: i18n.t1("settings.import.candidate")
                             onClicked: backend.importSrim(modelData.path)
                         }
                         UiText {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 560
                             elide: Text.ElideMiddle
-                            text: modelData.path + "（" + (modelData.kind === "zip" ? "zip" : "フォルダ") + "）"
+                            text: i18n.t(modelData.kind === "zip" ? "settings.import.candidate_zip" : "settings.import.candidate_folder", {path: modelData.path})
                             role: "caption"
                         }
                     }
@@ -221,7 +222,7 @@ Item {
                 UiText {
                     objectName: "settings.srimImport.none"
                     visible: importBlock.st.candidates.length === 0
-                    text: "よくある場所（ドキュメント・OneDrive・ダウンロード・C:\\SRIM など）には見つかりませんでした"
+                    text: i18n.t1("settings.import.none")
                     role: "caption"
                     muted: true
                 }
@@ -230,19 +231,19 @@ Item {
                     AppButton {
                         objectName: "settings.srimImport.pickFolder"
                         enabled: !importBlock.busy
-                        text: "フォルダを選んで取り込む…"
+                        text: i18n.t1("settings.import.pick_folder")
                         onClicked: {
-                            var p = backend.pickFolder("取り込む SRIM のフォルダ（TRIM.exe のあるフォルダ）を選んでください", "");
+                            var p = backend.pickFolder(i18n.t1("settings.import.pick_folder_title"), "");
                             if (p !== "") backend.importSrim(p)
                         }
                     }
                     AppButton {
                         objectName: "settings.srimImport.pickZip"
                         enabled: !importBlock.busy
-                        text: "zip を選んで取り込む…"
+                        text: i18n.t1("settings.import.pick_zip")
                         onClicked: {
-                            var p = backend.pickFile("取り込む SRIM の zip を選んでください",
-                                                     "SRIM の zip (*.zip);;すべてのファイル (*.*)");
+                            var p = backend.pickFile(i18n.t1("settings.import.pick_zip_title"),
+                                                     i18n.t1("settings.import.zip_filter"));
                             if (p !== "") backend.importSrim(p)
                         }
                     }
@@ -259,7 +260,7 @@ Item {
                     width: 640
                     wrapMode: Text.Wrap
                     text: importBlock.st.text + (importBlock.busy && importBlock.st.total > 0
-                          ? "（" + importBlock.st.done + " / " + importBlock.st.total + " ファイル）" : "")
+                          ? i18n.tn("settings.import.progress", importBlock.st.total, {done: importBlock.st.done}) : "")
                     role: "caption"
                     color: importBlock.st.state === "failed" ? Theme.danger
                          : importBlock.st.state === "done" ? Theme.success : Theme.textMuted
@@ -267,21 +268,21 @@ Item {
             }
 
             PathBlock {
-                key: "work_dir"; title: "作業フォルダ"
-                note: "TRIM を動かす場所。日本語や OneDrive の中は避けます"
-                pickTitle: "作業フォルダを選んでください"
-                emptyHint: "作業フォルダを選んでください"
+                key: "work_dir"; title: i18n.t1("settings.work_dir.title")
+                note: i18n.t1("settings.work_dir.note")
+                pickTitle: i18n.t1("settings.work_dir.choose")
+                emptyHint: i18n.t1("settings.work_dir.choose")
             }
             PathBlock {
-                key: "out_dir"; title: "出力先"
-                note: "結果のフォルダを作る場所"
-                pickTitle: "結果の出力先を選んでください"
-                emptyHint: "出力先を選んでください"
+                key: "out_dir"; title: i18n.t1("settings.out_dir.title")
+                note: i18n.t1("settings.out_dir.note")
+                pickTitle: i18n.t1("settings.out_dir.pick_title")
+                emptyHint: i18n.t1("settings.out_dir.empty")
             }
 
             Column {
                 spacing: Theme.space2
-                MixedText { text: "速さ"; role: "bodyStrong" }
+                MixedText { text: i18n.t1("settings.speed.title"); role: "bodyStrong" }
                 Row {
                     spacing: Theme.space2
                     Toggle {
@@ -293,7 +294,7 @@ Item {
                     }
                     MixedText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "描画を止めて高速化（TRIM の窓は更新されなくなります）"
+                        text: i18n.t1("settings.no_draw.label")
                         formulas: false
                     }
                 }
@@ -310,7 +311,7 @@ Item {
                 UiText {
                     width: 640
                     wrapMode: Text.Wrap
-                    text: "起動した TRIM のメモリの中だけで、窓の描画の呼び出しを止めます（ファイルは変えません）。計算の中身は変わりません。"
+                    text: i18n.t1("settings.no_draw.note")
                     role: "caption"
                     muted: true
                 }
@@ -319,8 +320,8 @@ Item {
             Column {
                 objectName: "settings.runSection"
                 spacing: Theme.space2
-                MixedText { text: "実行と分割"; role: "bodyStrong" }
-                UiText { text: "並列数の上限（おまかせで選ぶ本数と、見積もりで試す本数はここまで。バッチごとの本数は 3 計算で）"; role: "caption"; muted: true }
+                MixedText { text: i18n.t1("settings.run.title"); role: "bodyStrong" }
+                UiText { text: i18n.t1("settings.run.workers_note"); role: "caption"; muted: true }
                 Row {
                     spacing: 12
                     CoreSlider {
@@ -341,12 +342,12 @@ Item {
                         onEdited: (t) => { var v = parseInt(t); if (!isNaN(v)) backend.workers = Math.max(1, Math.min(defCores.logical, v)) }
                     }
                 }
-                UiText { text: "動き（待ちの印・分割の図など。Windows のアニメーション効果には従いません）"; role: "caption"; muted: true }
+                UiText { text: i18n.t1("settings.motion.note"); role: "caption"; muted: true }
                 Segmented {
                     objectName: "settings.motion"
                     readonly property var values: ["full", "reduce"]
                     width: 300
-                    model: ["動かす", "減らす"]
+                    model: [i18n.t1("settings.motion.full"), i18n.t1("settings.motion.reduce")]
                     currentIndex: Math.max(0, values.indexOf(backend.settings.motion.value))
                     onActivated: (i) => backend.setSetting("motion", values[i])
                 }
@@ -354,13 +355,13 @@ Item {
 
             Column {
                 spacing: Theme.space2
-                MixedText { text: "見た目"; role: "bodyStrong" }
+                MixedText { text: i18n.t1("settings.theme.title"); role: "bodyStrong" }
                 Segmented {
                     id: themeSwitch
                     objectName: "settings.theme"
                     readonly property var values: ["system", "light", "dark"]
                     width: 440
-                    model: ["システムに合わせる", "明るい", "暗い"]
+                    model: [i18n.t1("settings.theme.system"), i18n.t1("settings.theme.light"), i18n.t1("settings.theme.dark")]
                     currentIndex: values.indexOf(backend.themeMode)
                     onActivated: (i) => backend.setSetting("theme", values[i])
                 }
@@ -368,9 +369,9 @@ Item {
 
             Column {   // 配色（遊び要素）。どの配色でも、文字と部品の読みやすさは scripts/gen_palettes.py で確かめてある
                 spacing: Theme.space2
-                MixedText { text: "配色"; role: "bodyStrong" }
+                MixedText { text: i18n.t1("settings.palette.title"); role: "bodyStrong" }
                 UiText {
-                    text: "気分で替えられます（明るい・暗いの両方に効きます）。Ctrl+K の「配色を次へ」でも順に替わります。"
+                    text: i18n.t1("settings.palette.note")
                     role: "caption"; muted: true
                 }
                 Flow {
@@ -419,13 +420,13 @@ Item {
 
             Column {
                 spacing: Theme.space2
-                MixedText { text: "E_d の既定"; underscores: true; role: "bodyStrong" }
+                MixedText { text: i18n.t1("settings.ed.title"); underscores: true; role: "bodyStrong" }
                 Segmented {
                     id: policySwitch
                     objectName: "settings.ed_policy"
                     readonly property var values: ["element_only", "auto"]
                     width: 360
-                    model: ["元素の値を優先", "その物質の値を優先"]
+                    model: [i18n.t1("settings.ed.element"), i18n.t1("settings.ed.material")]
                     currentIndex: values.indexOf(backend.settings.ed_policy.value)
                     onActivated: (i) => backend.setSetting("ed_policy", values[i])
                 }
@@ -433,8 +434,8 @@ Item {
                     width: 640
                     wrapMode: Text.Wrap
                     text: policySwitch.currentIndex === 0
-                          ? "元素ごとの値を先に使い、無い元素だけ似た物質の値を使います。"
-                          : "その物質で測られた値があれば、それを先に使います。"
+                          ? i18n.t1("settings.ed.element_note")
+                          : i18n.t1("settings.ed.material_note")
                     role: "caption"
                     muted: true
                 }
@@ -445,7 +446,7 @@ Item {
                 id: powerBlock
                 spacing: Theme.space2
                 property string hint: ""
-                MixedText { text: "ビームの出力密度の目安（任意）"; role: "bodyStrong" }
+                MixedText { text: i18n.t1("settings.power.title"); role: "bodyStrong" }
                 NumberField {
                     objectName: "settings.power_warn"
                     width: 200
@@ -458,7 +459,7 @@ Item {
                 Item { width: 1; height: powerBlock.hint !== "" ? 18 : 0 }
                 UiText {
                     width: 640; wrapMode: Text.Wrap
-                    text: "空なら比べません（照射の計画に出力密度 P = E·φ の値だけを出します）。研究室の決まりがあれば入れると、照射の計画でその目安と比べます。"
+                    text: i18n.t1("settings.power.note")
                     role: "caption"; muted: true
                 }
             }
@@ -470,7 +471,7 @@ Item {
             Column {
                 objectName: "settings.tutorialSection"
                 spacing: Theme.space3
-                MixedText { text: "チュートリアルと認定"; role: "bodyStrong" }
+                MixedText { text: i18n.t1("settings.tutorial.title"); role: "bodyStrong" }
                 TutorialPanel { full: true; width: 560 }
             }
 
@@ -478,7 +479,7 @@ Item {
             Column {
                 objectName: "settings.about"
                 spacing: Theme.space2
-                MixedText { text: "SRIM Studio について"; role: "bodyStrong" }
+                MixedText { text: i18n.t1("settings.about.title"); role: "bodyStrong" }
                 UiText { objectName: "settings.about.version"; text: "SRIM Studio " + (backend.tour.progress.appVersion || ""); muted: true }
                 Row {
                     spacing: Theme.space2
@@ -487,7 +488,7 @@ Item {
                         model: backend.tour.progress.chapters || []
                         GymBadge { required property var modelData; implicitWidth: 18; ring: false; kind: modelData.badge; earned: true; anchors.verticalCenter: parent.verticalCenter }
                     }
-                    UiText { objectName: "settings.about.badge"; anchors.verticalCenter: parent.verticalCenter; text: (backend.tour.progress.certifiedAt || "") + " 認定" }
+                    UiText { objectName: "settings.about.badge"; anchors.verticalCenter: parent.verticalCenter; text: i18n.t("settings.about.certified", {date: backend.tour.progress.certifiedAt || ""}) }
                 }
             }
         }

@@ -5,7 +5,8 @@ import json
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
-from srim_studio.core.ed.model import Source, _norm_or_none, legacy_keys, load_sources
+from srim_studio import i18n
+from srim_studio.core.ed.model import Source, _norm_or_none, legacy_keys, lit_code, lit_text, load_sources, override_reason
 from srim_studio.core.grades import GradeInput, grade_all
 from srim_studio.core.elements import Element
 
@@ -23,7 +24,7 @@ class ParamRecord:
     host_formula: str | None  # 物質の値（密度）
     phase_ja: str | None
     phase_en: str | None
-    conditions: str
+    conditions: str  # 決まった言葉は辞書のキー（litdata.cond.*。表示は conditions_label）、それ以外は論文の書き方の自由文
     value: float
     unit: str
     uncertainty: float | None
@@ -40,7 +41,7 @@ class ParamRecord:
     grade_override: str = ""
     grade_override_reason: str = ""
     grade: str = ""  # 読み込み時に core/grades.py の規則で決める
-    grade_reason_ja: str = ""
+    grade_reason: str = ""
     via_source_id: str = ""  # 孫引きの経路（source_id は原典）
     via_locator: str = ""
     needs_check: str = ""  # 要確認の理由。空でなければおすすめ度 D・札「要確認」
@@ -68,11 +69,23 @@ def load_params(data_dir: Path | None = None, cache_path: Path | None = None,
     for name in RECORD_FILES:
         p = d / name
         if p.exists():
-            records += [ParamRecord(**{k: v for k, v in legacy_keys(r).items() if k in names})
+            records += [ParamRecord(**{k: (lit_code(v) if k == "conditions" else v)
+                                       for k, v in legacy_keys(r).items() if k in names})
                         for r in json.loads(p.read_text(encoding="utf-8"))]
     if atomdata:
         records += _from_atomdata(atomdata, {(r.param, r.element) for r in records if r.method == "srim_default"})
     return assign_param_grades(records), load_sources(None, cache_path)
+
+
+def phase_label(r) -> str:
+    """相の名前（今の言語）。日本語のほかは phase_en、無ければ phase_ja。保存・照合には使わない（表示だけ）。"""
+    ja, en = r.phase_ja or "", r.phase_en or ""
+    return ja if i18n.current() == "ja" else (en or ja)
+
+
+def conditions_label(r) -> str:
+    """条件（今の言語）。決まった言葉は辞書から、論文の書き方の自由文はそのまま。"""
+    return lit_text(r.conditions)
 
 
 def phase_key(r: ParamRecord) -> str:
@@ -90,6 +103,6 @@ def assign_param_grades(records: list[ParamRecord]) -> list[ParamRecord]:
     items = [GradeInput(group=(r.param, _norm_or_none(r.host_formula) if r.host_formula else r.element, phase_key(r)),
                         source=source(r), value=r.value, verification=r.verification, method=r.method,
                         temperature_K=r.temperature_K if r.param == "density" else None,
-                        override=r.grade_override, override_reason=r.grade_override_reason,
+                        override=r.grade_override, override_reason=override_reason(r.grade_override_reason),
                         check_wrong=r.param == "density", needs_check=r.needs_check) for r in records]
-    return [replace(r, grade=g, grade_reason_ja=why) for r, (g, why) in zip(records, grade_all(items))]
+    return [replace(r, grade=g, grade_reason=why) for r, (g, why) in zip(records, grade_all(items))]

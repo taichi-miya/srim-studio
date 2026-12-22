@@ -31,6 +31,7 @@ from ctypes import wintypes
 from datetime import datetime
 from pathlib import Path
 
+from srim_studio import i18n
 from .platform import syswow64
 
 # 止める入口 → 置き換えたあとに返す値（eax）
@@ -58,7 +59,7 @@ def pe_exports(data: bytes) -> tuple:
     """PE の export 表を読む。(rva → ファイル位置 の関数, {名前: rva})。"""
     pe = struct.unpack_from("<I", data, 0x3C)[0]
     if data[pe:pe + 4] != b"PE\0\0":
-        raise NoDrawError("win32u.dll の形式が読めません")
+        raise NoDrawError(i18n.t("run.nodraw.pe_format"))
     nsec = struct.unpack_from("<H", data, pe + 6)[0]
     optsz = struct.unpack_from("<H", data, pe + 20)[0]
     opt = pe + 24
@@ -71,7 +72,7 @@ def pe_exports(data: bytes) -> tuple:
         for vs, va, rs, rp in secs:
             if va <= rva < va + max(vs, rs):
                 return rva - va + rp
-        raise NoDrawError(f"win32u.dll の番地 {rva:#x} が読めません")
+        raise NoDrawError(i18n.t("run.nodraw.rva_unreadable", rva=f"{rva:#x}"))
 
     e = off(erva)
     _, nnames, afun, anames, aord = struct.unpack_from("<IIIII", data, e + 20)
@@ -87,7 +88,7 @@ def pe_exports(data: bytes) -> tuple:
 def check_shape(name: str, b: bytes) -> None:
     """32 ビット win32u の入口の形：mov eax,id ; mov edx,addr ; call edx ; ret NN（NN < 256）。"""
     if len(b) < 16 or b[0] != 0xB8 or b[5] != 0xBA or b[10:12] != b"\xff\xd2" or b[12] != 0xC2 or b[14] != 0:
-        raise NoDrawError(f"{name} の形が想定と違います（{bytes(b[:16]).hex()}）")
+        raise NoDrawError(i18n.t("run.nodraw.stub_shape", name=name, hex=bytes(b[:16]).hex()))
 
 
 def stubs_from_dll(data: bytes) -> dict[str, tuple[int, bytes]]:
@@ -95,7 +96,7 @@ def stubs_from_dll(data: bytes) -> dict[str, tuple[int, bytes]]:
     out = {}
     for n in TARGETS:
         if n not in names:
-            raise NoDrawError(f"win32u.dll に {n} がありません")
+            raise NoDrawError(i18n.t("run.nodraw.export_missing", name=n))
         o = off(names[n])
         b = data[o:o + 16]
         check_shape(n, b)
@@ -116,9 +117,9 @@ def disk_stubs(path: Path | None = None) -> dict[str, tuple[int, bytes]]:
             _STUB_CACHE[sig] = stubs_from_dll(p.read_bytes())
         return _STUB_CACHE[sig]
     except OSError as e:
-        raise NoDrawError(f"{p.name} を読めません（{e.strerror or e}）") from e
+        raise NoDrawError(i18n.t("run.nodraw.file_unreadable", name=p.name, error=e.strerror or e)) from e
     except (struct.error, ValueError, IndexError) as e:
-        raise NoDrawError(f"{p.name} の形式が読めません") from e
+        raise NoDrawError(i18n.t("run.nodraw.file_format", name=p.name)) from e
 
 
 # ---- 照らし合わせと書き換えるバイト ----
@@ -126,13 +127,13 @@ def disk_stubs(path: Path | None = None) -> dict[str, tuple[int, bytes]]:
 def check_stub(name: str, mem: bytes, disk: bytes) -> None:
     """メモリの 16 バイトがディスクと同じ形か（+6〜+9 の edx の番地は読み込み時に変わるので除く）。"""
     if len(mem) != 16 or mem[:6] != disk[:6] or mem[10:16] != disk[10:16]:
-        raise NoDrawError(f"{name} のバイトがディスクの win32u.dll と違います（{bytes(mem).hex()}）")
+        raise NoDrawError(i18n.t("run.nodraw.bytes_differ", name=name, hex=bytes(mem).hex()))
 
 
 def patched_bytes(mem: bytes, ret: int = 1) -> bytes:
     """`mov eax,ret ; ret NN`（NN は元の関数の ret から写す。スタックの片付け量を合わせるため）。"""
     if mem[12] != 0xC2 or mem[14] != 0:
-        raise NoDrawError(f"ret の形が想定と違います（{bytes(mem).hex()}）")
+        raise NoDrawError(i18n.t("run.nodraw.ret_shape", hex=bytes(mem).hex()))
     return b"\xb8" + struct.pack("<I", ret & 0xFFFFFFFF) + b"\xc2" + bytes(mem[13:15])
 
 
@@ -143,9 +144,9 @@ def wait_module(mem, name: str, timeout: float = WAIT_MODULE_SEC) -> int:
         if base:
             return base
         if mem.exited():
-            raise NoDrawError("TRIM が書き換えの前に終了しました")
+            raise NoDrawError(i18n.t("run.nodraw.exited_early"))
         if time.perf_counter() - t0 > timeout:
-            raise NoDrawError(f"{name} が {timeout:g} 秒以内に読み込まれませんでした")
+            raise NoDrawError(i18n.t("run.nodraw.module_timeout", name=name, seconds=f"{timeout:g}"))
         time.sleep(WAIT_POLL_SEC)   # 0 秒の空回りはコアを 1 つ食い続ける
 
 
@@ -155,7 +156,7 @@ def apply_patch(mem, stubs: dict[str, tuple[int, bytes]], timeout: float = WAIT_
     元に戻せない・再開できないときは NoDrawFatal。"""
     base = wait_module(mem, "win32u.dll", timeout)
     if not mem.suspend():
-        raise NoDrawError("TRIM を一時停止できませんでした")
+        raise NoDrawError(i18n.t("run.worker.pause_failed"))
     written: list[tuple[int, bytes]] = []
     report = {"stubs": {}}
     err: NoDrawError | None = None
@@ -169,20 +170,20 @@ def apply_patch(mem, stubs: dict[str, tuple[int, bytes]], timeout: float = WAIT_
             mem.write(a, new)
             after = mem.read(a, 16)
             if after[:8] != new or after[8:] != cur[n][8:]:
-                raise NoDrawError(f"{n} を書き換えたあとの読み直しが合いません")
+                raise NoDrawError(i18n.t("run.nodraw.readback_mismatch", name=n))
             report["stubs"][n] = {"before": cur[n].hex(), "after": after.hex()}
     except (NoDrawError, OSError) as e:
-        err = e if isinstance(e, NoDrawError) else NoDrawError(f"メモリを読み書きできませんでした（{e}）")
+        err = e if isinstance(e, NoDrawError) else NoDrawError(i18n.t("run.nodraw.memory_access", error=e))
         for a, orig in reversed(written):
             try:
                 mem.write(a, orig)
                 if mem.read(a, 8) != orig:
-                    raise OSError("読み直しが合いません")
+                    raise OSError(i18n.t("run.nodraw.readback_short"))
             except OSError:
-                err = NoDrawFatal(f"{err}。書き換えを元に戻せませんでした")
+                err = NoDrawFatal(i18n.t("run.nodraw.revert_failed", reason=err))
     finally:
         if not mem.resume():
-            err = NoDrawFatal("TRIM を再開できませんでした")
+            err = NoDrawFatal(i18n.t("run.worker.resume_failed"))
     if err is not None:
         raise err
     return report
@@ -275,7 +276,7 @@ def patch_new_process(handle: int, stubs: dict[str, tuple[int, bytes]], mem_fact
     NoDrawFatal なら呼び出し側が止めて起動し直す。"""
     mem = mem_factory(handle)
     if not mem.resume():
-        raise NoDrawFatal("TRIM を再開できませんでした")
+        raise NoDrawFatal(i18n.t("run.worker.resume_failed"))
     t0 = time.perf_counter()
     rep = apply_patch(mem, stubs)
     rep["ms"] = round((time.perf_counter() - t0) * 1e3, 1)
@@ -387,9 +388,9 @@ def compare_outputs(a: dict[str, bytes | None], b: dict[str, bytes | None]) -> s
     """7 つの出力がバイト単位で同じなら None、違えば理由。"""
     for n in COMPARE_FILES:
         if a.get(n) is None or b.get(n) is None:
-            return f"{n}.txt が出力されませんでした"
+            return i18n.t("run.nodraw.output_missing", name=n)
         if a[n] != b[n]:
-            return f"{n}.txt が一致しませんでした"
+            return i18n.t("run.nodraw.output_differs", name=n)
     return None
 
 

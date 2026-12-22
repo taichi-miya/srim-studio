@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 import srim_studio
-from srim_studio.tutorial import answers, cond, content
+from srim_studio.tutorial import answers, cond, content, lint
 from srim_studio.tutorial.progress import TutorialStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +62,7 @@ def test_condition_reader_rejects_bad_text(bad):
 def test_content_is_consistent():
     c = content.load()
     v = answers.compute()
-    assert content.problems(c, v) == []
+    assert lint.problems(c, v) == []
     assert c.version == "2026.12-2"
     assert len(c.quizzes) == 13 and [len(c.quiz_ids(x)) for x in "1234"] == [2, 2, 3, 6]
     assert 50 <= c.minutes() <= 56                                      # 約 53 分（本人の回答 4）
@@ -88,12 +88,12 @@ def test_forbidden_words_and_terms_are_caught():
     bad = json.loads(json.dumps(c.chapters))
     bad[0]["steps"][1]["body"] += "先輩が組んだバッチ。乱数の種 4242。フォイル。"
     bad[0]["steps"][0]["body"] += "K-P で計算します。"
-    probs = content.problems(content.Content(c.version, c.opening, bad, c.quizzes, c.anchors))
+    probs = lint.problems(content.Content(c.version, c.opening, bad, c.quizzes, c.anchors))
     text = "\n".join(probs)
     for w in ("先輩", "乱数の種", "フォイル"):
         assert f"使わない言葉「{w}」" in text
     assert "「K-P」は 3-2 で初めて説明します" in text
-    raw = (ROOT / "srim_studio" / "tutorial" / "chapters.json").read_text(encoding="utf-8")
+    raw = (ROOT / "srim_studio" / "tutorial" / "locales" / "ja" / "chapters.json").read_text(encoding="utf-8")
     assert "シード（乱数の種）" in raw and "先輩" not in raw and "フォイル" not in raw and "らの要約" not in raw
 
 
@@ -102,14 +102,14 @@ def test_footnotes_match_marks_and_have_doi():
     marks = 0
     for ch in c.chapters:
         for s in ch["steps"]:
-            assert content.footnote_problems(s["id"], s) == []
+            assert lint.footnote_problems(s["id"], s) == []
             marks += len(s.get("notes", []))
     assert marks >= 12
     s = c.step("4-9")
     assert {n["doi"] for n in s["notes"]} >= {"10.1016/j.fusengdes.2011.03.073", "10.1016/j.jnucmat.2024.155013"}
     assert "Kasada R" in s["notes"][0]["text"] and "Geng D" in s["notes"][2]["text"]
     broken = dict(s, body=s["body"] + "****")
-    assert content.footnote_problems("x", broken)
+    assert lint.footnote_problems("x", broken)
 
 
 def test_tutorial_4_10_points_at_both_pie_limits():

@@ -9,7 +9,7 @@ import pytest
 from srim_studio.core.analysis import atomic_density, dpa, dpa_per_fluence, load_rules, make_profile, region_mean
 from srim_studio.core.elements import load_atomdata
 from srim_studio.core.experiment import (
-    Plan, fluence_for_dpa, fluence_for_time, format_duration_ja, parse_quantity, particle_flux, plan_errors,
+    Plan, fluence_for_dpa, fluence_for_time, format_duration, parse_quantity, particle_flux, plan_errors,
     plan_outputs, power_density, time_for_fluence,
 )
 from srim_studio.core.flow import calc_flow, sci_parts
@@ -51,14 +51,14 @@ def test_parse_quantity_underflow_is_zero():
 
 @pytest.mark.parametrize("sec", [float("nan"), float("inf"), -1.0, -float("inf")])
 def test_format_duration_non_finite(sec):
-    assert format_duration_ja(sec) == "—"
+    assert format_duration(sec) == "—"
 
 
 def test_flux_time_power():
     f = particle_flux(0.20, 2, 1.0)
     assert f == pytest.approx(6.2415e11, rel=1e-4)
     t = time_for_fluence(1e16, f)
-    assert t == pytest.approx(16021.8, rel=1e-4) and format_duration_ja(t) == "4 時間 27 分"
+    assert t == pytest.approx(16021.8, rel=1e-4) and format_duration(t) == "4 時間 27 分"
     assert fluence_for_time(f, t) == pytest.approx(1e16)
     assert power_density(3000.0, f) == pytest.approx(0.300, rel=1e-3)
     assert fluence_for_dpa(0.31, 3.1e-17) == pytest.approx(1e16)
@@ -66,8 +66,8 @@ def test_flux_time_power():
 
 @pytest.mark.parametrize("sec,text", [(45, "45 秒"), (1620, "27 分"), (16021.8, "4 時間 27 分"), (3600, "1 時間 0 分"),
                                       (183600, "2 日 3 時間"), (59.7, "1 分")])
-def test_format_duration_ja(sec, text):
-    assert format_duration_ja(sec) == text
+def test_format_duration(sec, text):
+    assert format_duration(sec) == text
     assert ":" not in text
 
 

@@ -1,0 +1,9 @@
+{
+  "cautions.fc_mode": "If your aim is to compare dpa or to set the fluence, K-P quick is recommended (Stoller et al. 2013). Full cascade's VACANCY.txt overestimates the number of vacancies (Agarwal et al. 2021, Lin et al. 2023).",
+  "cautions.fc_dpa": "This dpa is calculated from the number of vacancies in Full cascade's VACANCY.txt. This vacancy count is known to be overestimated (Agarwal et al. 2021, Lin et al. 2023). To compare dpa or to set the fluence, K-P quick is recommended (Stoller et al. 2013).",
+  "cautions.ed_spread": "E_d of {element} ranges from {lo} to {hi} eV depending on the literature and is still debated ({cites}). In your paper, state the value you used and its source.",
+  "cautions.ed_spread_low": "E_d of {element} ranges from {lo} to {hi} eV depending on the literature and is still debated ({cites}). It also differs from the threshold energies measured experimentally for each crystal direction ({span} eV, {low_cites}). In your paper, state the value you used and its source.",
+  "cautions.range": "{lo}–{hi}",
+  "cautions.et_al": "{name} et al. {year}",
+  "cautions.cite_sep": ", "
+}

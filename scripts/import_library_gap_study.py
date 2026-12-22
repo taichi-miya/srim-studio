@@ -42,19 +42,10 @@ ADDED_BY = "library gap study TM00_CS01"
 
 HBN_ID = "lit.bn.N.kotakoski2010.monolayer-sputter"
 HBN_PATCH = {"recommendable": False, "grade_override": "D",
-             "grade_override_reason": "h-BN 単層の面外スパッタ（電子線ノックオン）のしきい値で、バルクのフレンケル対の E_d ではない。"
-                                      "参考に残すだけで、既定値・おすすめには使わない"}
+             "grade_override_reason": f"litdata.reason.{HBN_ID}"}   # 文は ja/litdata.json
 
 ORIGIN = {"zircaloy-2": "nominal", "zircaloy-4": "nominal", "a533b": "nominal", "k3-ods": "analysed",
           "k4-ods": "nominal"}
-ORIGIN_JA = {"nominal": "規格・公称", "analysed": "分析値"}
-DENSITY_NOTE = {
-    "zircaloy-2": "密度は出典のある値が無い（ATI・IAEA 2022 とも記載なし。理想混合の 6.52 は目安で入れていない）。",
-    "zircaloy-4": "密度は ATI のデータシートの 6.55（グレードの値）。",
-    "a533b": "密度は出典のある値が無い（要入力。Moen の NRC 資料は未確認）。",
-    "k3-ods": "密度は出典のある値が無い（Al を含むので理想混合も不可。要入力）。",
-    "k4-ods": "密度は出典のある値が無い（Al を含むので理想混合も不可。要入力）。",
-}
 COMP_SOURCE = {"zircaloy-2": {"source_id": "ati_zr2015"}, "zircaloy-4": {"source_id": "ati_zr2015"},
                "a533b": {"source_id": "astm_a533_16"},
                "k3-ods": {"source_id": "yutani2007", "via_source_id": "hsiung2010", "via_locator": "§2"},
@@ -133,12 +124,9 @@ def prepare_sources(src: list[dict]) -> list[dict]:
 
 def library_entry(e: dict, comp: dict) -> None:
     c = dict(comp["composition"])
-    origin = ORIGIN[e["id"]]
-    src_note = comp["notes"]
-    e["composition"] = {"kind": "nominal", "basis": c["basis"], "origin": origin, **COMP_SOURCE[e["id"]],
-                        "values": c["values"], "text": c["text"], "note": f"{ORIGIN_JA[origin]}（wt%）。{src_note}",
-                        "at_pct": c["at_pct"]}
-    e["notes"] = f"組成は{ORIGIN_JA[origin]}（{c['text']}）。{src_note}{DENSITY_NOTE[e['id']]}"
+    # 組成の文・読み取りメモ・説明は library.json に書かない（i18n/locales/<lang>/libdata.json の libdata.<id>.*）
+    e["composition"] = {"kind": "nominal", "basis": c["basis"], "origin": ORIGIN[e["id"]], **COMP_SOURCE[e["id"]],
+                        "values": c["values"], "at_pct": c["at_pct"]}
 
 
 def main() -> int:
@@ -168,6 +156,8 @@ def main() -> int:
     dens = [dict(r) for r in dens]
     for r in dens:
         assert r["added_by"] == ADDED_BY and r["verification"] in ("A", "B", "C"), r["id"]
+        if r.get("grade_override_reason"):  # 理由の文はデータに書かない（ja/litdata.json）
+            r["grade_override_reason"] = f"litdata.reason.{r['id']}"
         if r["param"] == "density":  # 密度は物質の値（host_formula）。element は使わない（params の決まり）
             r["element"] = None
         if r.get("via_source_id") and r["via_source_id"] not in known:

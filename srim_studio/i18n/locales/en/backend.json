@@ -1,0 +1,31 @@
+{
+  "backend.undo.done": "Undid “{text}”",
+  "backend.redo.done": "Redid “{text}”",
+  "backend.folder.moved": "Folder not found (it may have been moved or deleted)",
+  "backend.folder.open_failed": "Could not open the folder ({reason})",
+  "backend.folder.none": "No folder was specified",
+  "backend.folder.outside": "Only the output folder, the result folder and folders inside them can be opened",
+  "backend.folder.not_found": "Folder not found",
+  "backend.save.failed": "Could not save ({reason}). Check free disk space and write permissions.",
+  "backend.config.save_failed": "Could not save the settings ({reason})",
+  "backend.practice.busy": "You can start this after the current calculation has finished. Try again once it is done",
+  "backend.link.scheme": "Only https and http links can be opened",
+  "backend.link.open_failed": "Could not open the link ({reason})",
+  "backend.refs.pick": "Select a result",
+  "backend.refs.export_failed": "Could not export the references ({reason})",
+  "backend.refs.exported": "References exported ({count}): references.txt and references.bib{note}",
+  "backend.refs.unresolved": ". Values whose source could not be identified: {unresolved} (written as plain text)",
+  "backend.results.unreadable": {
+    "one": "Could not read {n} result ({reason})",
+    "other": "Could not read {n} results ({reason})"
+  },
+  "backend.results.folder_failed": "Could not read the result folder ({reason})",
+  "backend.citations.updated": {
+    "one": "Updated the citations for {n} reference",
+    "other": "Updated the citations for {n} references"
+  },
+  "backend.citations.none": "Could not fetch the citations. Check your network connection",
+  "backend.citations.failed": "Could not update the citations ({reason})",
+  "backend.citations.fetching": "Fetching the citations…",
+  "backend.startup.qml_failed": "Could not open the window (Main.qml could not be loaded)"
+}

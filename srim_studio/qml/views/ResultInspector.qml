@@ -28,11 +28,11 @@ Item {
         x: Theme.space4; y: Theme.space4
         width: parent.width - 2 * Theme.space4
         spacing: Theme.space2
-        MixedText { text: "結果"; role: "title" }
+        MixedText { text: i18n.t1("analysis.insp.title"); role: "title" }
         UiText {
             width: parent.width; wrapMode: Text.Wrap
             muted: true
-            text: "結果を 1 件開くと、ここに照射量 Φ・深さの範囲・ナノインデンテーションの見込み・照射の計画・引用文献が出ます。"
+            text: i18n.t1("analysis.insp.empty")
         }
     }
     Component {
@@ -50,7 +50,7 @@ Item {
             id: sub
             x: Theme.space4
             y: head.y + head.height + 4
-            text: root.ok ? "結果　" + String(root.info.created).slice(0, 16).replace("T", " ") + "　" + String(root.info.n_ions).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " 個" : ""
+            text: root.ok ? i18n.tn("analysis.result_meta", root.info.n_ions, { date: String(root.info.created).slice(0, 16).replace("T", " "), ions: String(root.info.n_ions).replace(/\B(?=(\d{3})+(?!\d))/g, ",") }) : ""
             muted: true
         }
         Flickable {
@@ -69,7 +69,7 @@ Item {
             x: Theme.space4
             y: parent.height - height - Theme.space4
             width: parent.width - 2 * Theme.space4
-            kind: "primary"; icon: "copy"; text: "複製して新しく作る"; keys: ["Ctrl", "D"]
+            kind: "primary"; icon: "copy"; text: i18n.t1("shell.duplicate_as_new"); keys: ["Ctrl", "D"]
             onClicked: backend.runCommand("sel.duplicate")
         }
       }

@@ -29,10 +29,10 @@ Item {
     }
     function edText(a) {
         var ed = a.ed || {};
-        if (ed.value === undefined || ed.value === null) return "E_d 要入力";
-        return "E_d " + ed.value + " eV" + (ed.grade ? "　" + ed.grade : "");
+        if (ed.value === undefined || ed.value === null) return i18n.t1("library.ed_missing");
+        return ed.grade ? i18n.t("library.ed_value_grade", {value: ed.value, grade: ed.grade}) : i18n.t("library.ed_value", {value: ed.value});
     }
-    function dens(e) { return e.density === null || e.density === undefined ? "密度 要入力" : Number(e.density).toPrecision(4).replace(/\.?0+$/, "") + " g/cm³" }
+    function dens(e) { return e.density === null || e.density === undefined ? i18n.t1("library.density_missing") : Number(e.density).toPrecision(4).replace(/\.?0+$/, "") + " g/cm³" }
 
     Column {
         id: head
@@ -41,11 +41,11 @@ Item {
         spacing: Theme.space3
         Row {   // 入れる先（中央で選んでいる材料の層）
             spacing: Theme.space2
-            UiText { text: "入れる先"; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
+            UiText { text: i18n.t1("library.target"); role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
             MixedText {
                 objectName: "library.target"
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.single ? root.info.name + "　層 " + (root.layerIdx + 1) : "材料を選んでください"
+                text: root.single ? i18n.t("library.target_layer", {name: root.info.name, layer: root.layerIdx + 1}) : i18n.t1("library.target_none")
                 medium: true
                 maxWidth: head.width - 64
             }
@@ -54,14 +54,14 @@ Item {
             objectName: "library.source"
             width: parent.width
             small: true
-            model: ["材料ライブラリ", "マイ材料"]
+            model: [i18n.t1("library.source.library"), i18n.t1("library.source.mine")]
             currentIndex: root.source === "mine" ? 1 : 0
             onActivated: (i) => { root.source = i === 1 ? "mine" : "library"; root.query = "" }
         }
         SearchField {
             objectName: "library.search"
             width: parent.width
-            placeholder: "名前・化学式・元素記号で探す"
+            placeholder: i18n.t1("library.search")
             text: root.query
             onTextEdited: (t) => root.query = t
         }
@@ -71,7 +71,7 @@ Item {
             width: parent.width
             spacing: 4
             Repeater {
-                model: [{ "id": "", "label": "すべて" }].concat(root.cats)
+                model: [{ "id": "", "label": i18n.t1("library.category_all") }].concat(root.cats)
                 Rectangle {
                     required property var modelData
                     readonly property bool on: modelData.id === root.cat
@@ -80,7 +80,7 @@ Item {
                     color: on ? Theme.selection : (ch.hovered ? Theme.hover : "transparent")
                     border.width: on ? 0 : 1
                     border.color: Theme.line
-                    UiText { id: cl; anchors.centerIn: parent; text: parent.modelData.label; role: "caption"; muted: !parent.on }
+                    UiText { id: cl; objectName: "library.categoryLabel"; anchors.centerIn: parent; text: parent.modelData.label; role: "caption"; muted: !parent.on }
                     HoverHandler { id: ch }
                     TapHandler { onTapped: root.cat = parent.modelData.id }
                 }
@@ -115,6 +115,7 @@ Item {
             // 1 行目：化学式（名前）・おすすめ度・密度。2 行目：説明（相・別名）と要入力。幅いっぱいに使う
             MixedText {
                 id: ttl
+                objectName: "library.rowTitle"
                 x: 12; y: 9
                 text: row.modelData.title
                 medium: true
@@ -137,8 +138,9 @@ Item {
                 color: row.modelData.density === null || row.modelData.density === undefined ? Theme.danger : Theme.textMuted
             }
             MixedText {
+                objectName: "library.rowSubtitle"
                 x: 12; y: 33
-                text: (row.modelData.subtitle || "") + (row.modelData.status === "needs_input" ? (row.modelData.subtitle ? "　" : "") + "要入力：" + row.modelData.missing.join("・") : "")
+                text: (row.modelData.subtitle || "") + (row.modelData.status === "needs_input" ? i18n.t(row.modelData.subtitle ? "library.needs_after" : "library.needs", {items: row.modelData.missing.join(i18n.t1("library.sep"))}) : "")
                 role: "caption"; muted: true; formulas: false
                 maxWidth: row.width - 24 - (row.hot ? fillBtn.width + addBtn.width + 12 : 0) - (infoBtn.visible ? infoBtn.width + 8 : 0)
             }
@@ -153,7 +155,7 @@ Item {
                 color: ih.hovered ? Theme.hover : "transparent"
                 activeFocusOnTab: visible
                 Accessible.role: Accessible.Button
-                Accessible.name: "中身を開く"
+                Accessible.name: i18n.t1("library.open_detail")
                 Keys.onReturnPressed: root.openDetail(row.modelData)
                 Keys.onSpacePressed: root.openDetail(row.modelData)
                 HoverHandler { id: ih }
@@ -181,7 +183,7 @@ Item {
                 anchors.right: parent.right; anchors.rightMargin: 8 + (infoBtn.visible ? infoBtn.width + 4 : 0)
                 anchors.verticalCenter: parent.verticalCenter
                 enabled: root.single
-                kind: "secondary"; compact: true; text: "入れる"
+                kind: "secondary"; compact: true; text: i18n.t1("library.use")
                 onClicked: root.fill(row.modelData)
             }
         }
@@ -190,7 +192,7 @@ Item {
         visible: root.items.length === 0
         x: Theme.space4; y: list.y + 12
         width: parent.width - 2 * Theme.space4; wrapMode: Text.Wrap
-        text: root.source === "mine" ? "マイ材料はまだありません。材料の下端の「マイ材料に保存」で、ここに残せます。" : "見つかりません"
+        text: root.source === "mine" ? i18n.t1("library.empty_mine") : i18n.t1("library.empty")
         role: "caption"; muted: true
     }
 
@@ -223,7 +225,7 @@ Item {
                 spacing: 6
                 Item {
                     width: parent.width; height: 28
-                    MixedText { anchors.verticalCenter: parent.verticalCenter; text: root.detail.name || ""; medium: true; formulas: false; maxWidth: parent.width - 40 }
+                    MixedText { objectName: "library.detail.name"; anchors.verticalCenter: parent.verticalCenter; text: root.detail.name || ""; medium: true; formulas: false; maxWidth: parent.width - 40 }
                     AppButton {
                         objectName: "library.detail.close"
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -234,9 +236,9 @@ Item {
                 UiText {
                     width: parent.width; wrapMode: Text.Wrap
                     text: detailCard.open && root.detail.density && root.detail.density.value !== undefined && root.detail.density.value !== null
-                          ? "密度 " + root.detail.density.value + " g/cm³" + (root.detail.density.grade ? "（おすすめ度 " + root.detail.density.grade + "）" : "")
-                            + "　" + (root.detail.density.source || "")
-                          : "密度 要入力"
+                          ? i18n.t(root.detail.density.grade ? "library.detail.density_grade" : "library.detail.density",
+                                   {value: root.detail.density.value, grade: root.detail.density.grade || "", source: root.detail.density.source || ""})
+                          : i18n.t1("library.density_missing")
                     role: "caption"
                 }
                 Repeater {
@@ -248,10 +250,11 @@ Item {
                         Rectangle { width: parent.width; height: Theme.lineWidth; color: Theme.line }
                         Item { width: 1; height: 4 }
                         UiText {
-                            text: modelData.symbol + "　" + Number(modelData.at_pct).toPrecision(3) + " at%　" + root.edText(modelData)
+                            text: i18n.t("library.detail.atom", {symbol: modelData.symbol, pct: Number(modelData.at_pct).toPrecision(3), ed: root.edText(modelData)})
                             role: "caption"; medium: true
                         }
                         UiText {
+                            objectName: "library.detail.reason"
                             width: parent.width; wrapMode: Text.Wrap
                             text: (modelData.ed && modelData.ed.reason) ? modelData.ed.reason : ""
                             role: "caption"; muted: true

@@ -27,7 +27,7 @@ Rectangle {
         width: parent.width
         spacing: Theme.space1
         Repeater {
-            model: [["layers", "材料"], ["beam", "ビーム"], ["clock", "計算"], ["chart", "結果"]]
+            model: [["layers", i18n.t1("shell.kind.material")], ["beam", i18n.t1("shell.kind.beam")], ["clock", i18n.t1("shell.kind.calc_short")], ["chart", i18n.t1("shell.kind.result")]]
             Item {
                 id: cell
                 required property int index

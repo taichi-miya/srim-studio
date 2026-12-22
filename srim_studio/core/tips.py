@@ -6,6 +6,8 @@
 形は {"version": 1, "tips": [{"id", "title", "body", "citation", "image"?}]}。title・body・citation は必須で、
 欠けた・型の違うカードは捨てて理由を problems に残す（ファイルが無い・読めないときは空の一覧）。
 image は JSON のファイルからの相対パス。ファイルが無ければ画像だけ外す（カードは残す）。
+同梱のファイルは文を持たず（id と image だけ）、title・body・citation は隣の locales/<言語>/<同じ名前> の id の欄から埋める
+（その言語に無ければ ja）。文を中に持つファイル（下書き・利用者の Tips）はそのまま読む（訳さない）。
 """
 from __future__ import annotations
 
@@ -14,6 +16,8 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
+
+from srim_studio import i18n
 
 TIPS_ENV = "SRIM_STUDIO_TIPS"
 SCHEMA_VERSION = 1
@@ -37,7 +41,23 @@ def _text(v) -> str:
     return v.strip() if isinstance(v, str) else ""
 
 
-def load_tips(path: Path | None = None) -> tuple[list[dict], list[str]]:
+def _locale_texts(path: Path, lang: str) -> dict:
+    """id → {title, body, citation}。path の隣の locales/ の文（ja に lang を重ねる）。無ければ空。"""
+    out: dict = {}
+    for code in dict.fromkeys(("ja", lang)):
+        try:
+            data = json.loads((path.parent / "locales" / code / path.name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        for tid, texts in data.items():
+            if isinstance(texts, dict):
+                out[tid] = {**out.get(tid, {}), **texts}
+    return out
+
+
+def load_tips(path: Path | None = None, lang: str | None = None) -> tuple[list[dict], list[str]]:
     """(カードの一覧, 捨てた理由)。カードは {id, title, body, citation, image}（image は絶対パスか空）。"""
     path = Path(path) if path is not None else tips_path()
     try:
@@ -45,25 +65,28 @@ def load_tips(path: Path | None = None) -> tuple[list[dict], list[str]]:
     except FileNotFoundError:
         return [], []
     except (OSError, ValueError) as e:
-        return [], [f"{path.name} を読めません（{e}）"]
+        return [], [i18n.t("tips.load.unreadable", name=path.name, error=e)]
     if not isinstance(data, dict) or not isinstance(data.get("tips"), list):
-        return [], [f"{path.name} に tips の一覧がありません"]
+        return [], [i18n.t("tips.load.no_list", name=path.name)]
     if data.get("version", SCHEMA_VERSION) != SCHEMA_VERSION:
-        return [], [f"{path.name} の version {data.get('version')!r} は読めません（{SCHEMA_VERSION} だけ）"]
+        return [], [i18n.t("tips.load.version", name=path.name, version=repr(data.get("version")), supported=SCHEMA_VERSION)]
     out, problems, seen = [], [], set()
+    texts = _locale_texts(path, lang or i18n.current())
+    sep = i18n.t("tips.sep")
     for i, raw in enumerate(data["tips"]):
-        where = f"{i + 1} 枚目"
+        where = i18n.t("tips.card_n", n=i + 1)
         if not isinstance(raw, dict):
-            problems.append(f"{where}：形が違います")
+            problems.append(i18n.t("tips.load.wrong_shape", where=where))
             continue
-        vals = {k: _text(raw.get(k)) for k in _REQUIRED}
+        filled = {**texts.get(_text(raw.get("id")), {}), **raw}
+        vals = {k: _text(filled.get(k)) for k in _REQUIRED}
         missing = [k for k in _REQUIRED if not vals[k]]
         if missing:
-            problems.append(f"{where}：{'・'.join(missing)} がありません")
+            problems.append(i18n.t("tips.load.missing", where=where, fields=sep.join(missing)))
             continue
         tid = _text(raw.get("id")) or f"tip-{i + 1}"
         if tid in seen:
-            problems.append(f"{where}：id {tid!r} が重なっています")
+            problems.append(i18n.t("tips.load.duplicate_id", where=where, id=repr(tid)))
             continue
         seen.add(tid)
         image = ""
@@ -71,9 +94,9 @@ def load_tips(path: Path | None = None) -> tuple[list[dict], list[str]]:
         if rel:
             img = (path.parent / rel).resolve()
             if img.suffix.lower() not in IMAGE_EXT:
-                problems.append(f"{where}：画像 {rel} の形式は使えません（{'・'.join(IMAGE_EXT)}）")
+                problems.append(i18n.t("tips.load.image_format", where=where, image=rel, formats=sep.join(IMAGE_EXT)))
             elif not img.is_file():
-                problems.append(f"{where}：画像 {rel} がありません")
+                problems.append(i18n.t("tips.load.image_missing", where=where, image=rel))
             else:
                 image = str(img)
         out.append({"id": tid, **vals, "image": image})
@@ -83,9 +106,9 @@ def load_tips(path: Path | None = None) -> tuple[list[dict], list[str]]:
 # ---- 貼り付けて取り込む（NotebookLM の出力・JSON）----
 
 _HEAD = re.compile(r"^\s{0,3}#{1,6}\s*(.+?)\s*#*\s*$")
-_NUM = re.compile(r"^(?:第\s*)?[0-9０-９]+\s*(?:[.．)）、:：]|枚目)\s*")
-_CITE = re.compile(r"^(?:出典|引用元|Source|source)\s*[:：]\s*(.*)$")
-_BULLET = re.compile(r"^\s*(?:[-*+・•●◦]|[0-9]+[.)])\s+")
+_NUM = re.compile(r"^(?:第\s*)?[0-9０-９]+\s*(?:[.．)）、:：]|枚目)\s*")  # i18n: keep 貼り付けた日本語の見出しの番号を読む
+_CITE = re.compile(r"^(?:出典|引用元|출처|出处|来源|Source|source)\s*[:：]\s*(.*)$")  # i18n: keep 貼り付けた日本語の出典の行を読む
+_BULLET = re.compile(r"^\s*(?:[-*+・•●◦]|[0-9]+[.)])\s+")  # i18n: keep 貼り付けた文の箇条の印（・）を読む
 _RULE = re.compile(r"^\s*([-*_=─━])(?:\s*\1){2,}\s*$")
 _CJK = re.compile(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]")
 
@@ -112,9 +135,9 @@ def _join(lines: list[str]) -> str:
 def _check(card: dict) -> list[str]:
     w = []
     if len(card["title"]) > TITLE_MAX:
-        w.append(f"見出しが {TITLE_MAX} 字を超えています（{len(card['title'])} 字）")
+        w.append(i18n.t("tips.check.title_long", max=TITLE_MAX, len=len(card["title"])))
     if len(card["body"]) > BODY_MAX:
-        w.append(f"本文が {BODY_MAX} 字くらいを超えています（{len(card['body'])} 字）")
+        w.append(i18n.t("tips.check.body_long", max=BODY_MAX, len=len(card["body"])))
     return w
 
 
@@ -122,21 +145,22 @@ def _from_json(text: str) -> dict:
     try:
         data = json.loads(text)
     except ValueError as e:
-        return {"format": "json", "cards": [], "rejected": [{"title": "", "reason": f"JSON を読めません（{e.msg}、{e.lineno} 行目）"}],
-                "ignored": ""}
+        return {"format": "json", "cards": [],
+                "rejected": [{"title": "", "reason": i18n.t("tips.reject.json", error=e.msg, line=e.lineno)}], "ignored": ""}
     raw = data.get("tips") if isinstance(data, dict) else data
     if not isinstance(raw, list):
-        return {"format": "json", "cards": [], "rejected": [{"title": "", "reason": "tips の一覧がありません"}], "ignored": ""}
+        return {"format": "json", "cards": [], "rejected": [{"title": "", "reason": i18n.t("tips.reject.no_list")}], "ignored": ""}
     cards, rejected = [], []
     for i, t in enumerate(raw):
         if not isinstance(t, dict):
-            rejected.append({"title": f"{i + 1} 枚目", "reason": "形が違います"})
+            rejected.append({"title": i18n.t("tips.card_n", n=i + 1), "reason": i18n.t("tips.reject.wrong_shape")})
             continue
         card = {k: _text(t.get(k)) for k in _REQUIRED}
         if not card["citation"]:
-            rejected.append({"title": card["title"] or f"{i + 1} 枚目", "reason": "出典がありません"})
+            rejected.append({"title": card["title"] or i18n.t("tips.card_n", n=i + 1), "reason": i18n.t("tips.reject.no_source")})
         elif not card["title"] or not card["body"]:
-            rejected.append({"title": card["title"] or f"{i + 1} 枚目", "reason": "見出しか本文がありません"})
+            rejected.append({"title": card["title"] or i18n.t("tips.card_n", n=i + 1),
+                             "reason": i18n.t("tips.reject.no_title_or_body")})
         else:
             cards.append({**card, "warnings": _check(card)})
     return {"format": "json", "cards": cards, "rejected": rejected, "ignored": ""}
@@ -175,11 +199,11 @@ def parse_pasted(text: str) -> dict:
     for b in blocks:
         card = {"title": b["title"], "body": _join(b["lines"]), "citation": (b["cite"] or "").strip()}
         if not card["title"]:
-            rejected.append({"title": "（見出しなし）", "reason": "見出しがありません"})
+            rejected.append({"title": i18n.t("tips.reject.untitled"), "reason": i18n.t("tips.reject.no_title")})
         elif not card["citation"]:
-            rejected.append({"title": card["title"], "reason": "出典の行（「出典: …」）がありません"})
+            rejected.append({"title": card["title"], "reason": i18n.t("tips.reject.no_source_line")})
         elif not card["body"]:
-            rejected.append({"title": card["title"], "reason": "本文がありません"})
+            rejected.append({"title": card["title"], "reason": i18n.t("tips.reject.no_body")})
         else:
             cards.append({**card, "warnings": _check(card)})
     return {"format": "markdown", "cards": cards, "rejected": rejected, "ignored": "\n".join(pre)}
@@ -234,7 +258,7 @@ def save_user(tips: list[dict]) -> None:
     p = user_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     body = {"version": SCHEMA_VERSION,
-            "_note": "SRIM Studio の「設定 → Tips → 貼り付けて取り込む」で足した Tips（この PC の中だけ）",
+            "_note": "SRIM Studio の「設定 → Tips → 貼り付けて取り込む」で足した Tips（この PC の中だけ）",  # i18n: keep 保存するファイルの決まり文句
             "tips": [{k: t[k] for k in ("id", "title", "body", "citation", "imported_at") if k in t} for t in tips]}
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")

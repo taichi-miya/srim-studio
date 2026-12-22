@@ -9,7 +9,7 @@ Rectangle {
     property string value: ""
     property string unit: ""
     property bool mixed: false
-    property string mixedText: "混在"
+    property string mixedText: i18n.t1("shell.mixed")
     property bool editing: false
     property string hint: ""                 // 欄の直下に出す一言（エラーや注意）
     property bool hintDanger: false

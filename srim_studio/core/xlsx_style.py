@@ -6,10 +6,13 @@ openpyxl を import するので、xlsx_export.write_workbook の中から読み
 from __future__ import annotations
 
 import unicodedata
+from copy import copy
 
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
+
+from srim_studio import i18n
 
 INK = "15171A"
 MUTED = "595E66"
@@ -21,6 +24,7 @@ DANGER = "B3361F"
 
 FONT_TEXT = "Aptos"
 FONT_NUM = "Consolas"
+FONT_LANG = {"ko": "Malgun Gothic", "zh": "Microsoft YaHei"}   # Aptos に無い字の書体。決めないと、日本語の Windows で字ごとに書体が混ざる
 
 SCI = "0.000E+00"
 DEPTH = "0.000"
@@ -75,6 +79,20 @@ def put(cell, v, fmt: str | None = None, *, size: float = 10, bold: bool = False
         cell.alignment = Alignment(horizontal=align, vertical="center")
 
 
+def use_language_font(wb, lang: str) -> None:
+    """その言語の字を含むセルだけ、書体を替える（数・英語の見出しは Aptos のまま）。"""
+    name = FONT_LANG.get(lang)
+    if not name:
+        return
+    for ws in wb:
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == "s" and any(unicodedata.east_asian_width(ch) in "WF" for ch in str(c.value)):
+                    f = copy(c.font)
+                    f.name = name
+                    c.font = f
+
+
 def bottom(ws, row: int, c1: int, c2: int, color: str = HAIR, style: str = "thin") -> None:
     for c in range(c1, c2 + 1):
         cell = ws.cell(row, c)
@@ -116,10 +134,11 @@ def header(ws, row: int, col: int, names: list[str], units: list[str], wrap: boo
 
 
 def input_cell(ws, ref: str, value, fmt: str | None = None, prompt: str | None = None,
-               choices: list[str] | None = None, rule: tuple | None = None) -> None:
-    """変えてよい入力：青の字、ごく淡い青の地、下に青の線。選ぶと日本語の説明が出る。
+               choices: list[str] | None = None, rule: tuple | None = None, *, lang: str) -> None:
+    """変えてよい入力：青の字、ごく淡い青の地、下に青の線。選ぶと lang の説明が出る。
     rule＝(種類, 演算, 値1, 値2, 断る理由)。範囲の外の値は Excel が受け付けない（もっともらしい誤値を出さない）。"""
     cell = ws[ref]
+    title = i18n.t_in(lang, "excel.input.title")
     if value is None:
         cell.value = None
     elif isinstance(value, str):
@@ -134,15 +153,15 @@ def input_cell(ws, ref: str, value, fmt: str | None = None, prompt: str | None =
         cell.number_format = fmt
     if choices:
         dv = DataValidation(type="list", formula1='"' + ",".join(choices) + '"', allow_blank=False,
-                            showErrorMessage=True, errorTitle="入力", error="一覧から選んでください")
+                            showErrorMessage=True, errorTitle=title, error=i18n.t_in(lang, "excel.input.pick"))
     elif rule:
         kind, op, f1, f2, why = rule
         dv = DataValidation(type=kind, operator=op, formula1=f1, formula2=f2, allow_blank=True,
-                            showErrorMessage=True, errorTitle="入力", error=why[:225])
+                            showErrorMessage=True, errorTitle=title, error=why[:225])
     else:
         dv = DataValidation(allow_blank=True)
     if prompt:
-        dv.promptTitle = "入力"
+        dv.promptTitle = title
         dv.prompt = prompt[:255]
         dv.showInputMessage = True
     ws.add_data_validation(dv)

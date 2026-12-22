@@ -1015,8 +1015,6 @@ var sets = {
 var list = [
  {
   "id": "potting-soil",
-  "name": "ポッティングソイル",
-  "source": "配色でつくる 5 つのデザイン 01",
   "colors": [
    "#83A290",
    "#543828",
@@ -1025,8 +1023,6 @@ var list = [
  },
  {
   "id": "cannoli-cream",
-  "name": "カノーリクリーム",
-  "source": "配色でつくる 5 つのデザイン 02",
   "colors": [
    "#EEEFE2",
    "#004629",
@@ -1035,8 +1031,6 @@ var list = [
  },
  {
   "id": "acid-lime",
-  "name": "ピジョン×アシッドライム",
-  "source": "配色でつくる 5 つのデザイン 03",
   "colors": [
    "#90938D",
    "#FFCAC9",
@@ -1045,8 +1039,6 @@ var list = [
  },
  {
   "id": "pumpkin-puree",
-  "name": "パンプキンピューレ",
-  "source": "配色でつくる 5 つのデザイン 04",
   "colors": [
    "#002835",
    "#4AA5D1",
@@ -1055,8 +1047,6 @@ var list = [
  },
  {
   "id": "butter-cream",
-  "name": "バタークリーム",
-  "source": "配色でつくる 5 つのデザイン 05",
   "colors": [
    "#58272D",
    "#A07A02",
@@ -1065,8 +1055,6 @@ var list = [
  },
  {
   "id": "showa-pop",
-  "name": "昭和ポップ",
-  "source": "レトロ配色 01",
   "colors": [
    "#767946",
    "#E9DA8D",
@@ -1075,8 +1063,6 @@ var list = [
  },
  {
   "id": "kissaten",
-  "name": "純喫茶",
-  "source": "レトロ配色 02",
   "colors": [
    "#668A89",
    "#B48754",
@@ -1085,8 +1071,6 @@ var list = [
  },
  {
   "id": "retro-american",
-  "name": "レトロアメリカン",
-  "source": "レトロ配色 03",
   "colors": [
    "#9AA172",
    "#344457",
@@ -1095,8 +1079,6 @@ var list = [
  },
  {
   "id": "vintage",
-  "name": "ヴィンテージ",
-  "source": "レトロ配色 04",
   "colors": [
    "#344457",
    "#C59F3A",
@@ -1105,8 +1087,6 @@ var list = [
  },
  {
   "id": "kusumi-girly",
-  "name": "くすみガーリー",
-  "source": "レトロ配色 05",
   "colors": [
    "#B7A3BC",
    "#C48B8F",
@@ -1115,8 +1095,6 @@ var list = [
  },
  {
   "id": "seventies",
-  "name": "70年代",
-  "source": "レトロ配色 06",
   "colors": [
    "#64453C",
    "#BA6144",
@@ -1125,8 +1103,6 @@ var list = [
  },
  {
   "id": "retro-modern",
-  "name": "レトロモダン",
-  "source": "レトロ配色 07",
   "colors": [
    "#8BAFB6",
    "#006466",
@@ -1135,8 +1111,6 @@ var list = [
  },
  {
   "id": "acid-cobalt",
-  "name": "ミッドナイト×アシッドライム",
-  "source": "アクセント 1 色 A",
   "colors": [
    "#030407",
    "#1558C9",
@@ -1145,8 +1119,6 @@ var list = [
  },
  {
   "id": "orchid-signal",
-  "name": "オーキッド×シグナルオレンジ",
-  "source": "アクセント 1 色 B",
   "colors": [
    "#E7B0DE",
    "#400849",
@@ -1155,8 +1127,6 @@ var list = [
  },
  {
   "id": "sage-burgundy",
-  "name": "セージ×バーガンディ",
-  "source": "アクセント 1 色 C",
   "colors": [
    "#A5A79B",
    "#E8D2B5",
@@ -1165,8 +1135,6 @@ var list = [
  },
  {
   "id": "forest-crimson",
-  "name": "フォレスト×クリムゾン",
-  "source": "記憶に残るアクセント A",
   "colors": [
    "#171717",
    "#06110C",
@@ -1175,8 +1143,6 @@ var list = [
  },
  {
   "id": "lemon-lavender",
-  "name": "レモン×エレクトリックラベンダー",
-  "source": "記憶に残るアクセント B",
   "colors": [
    "#FFF21A",
    "#171717",
@@ -1185,8 +1151,6 @@ var list = [
  },
  {
   "id": "mocha-amber",
-  "name": "モカ×バーントアンバー",
-  "source": "記憶に残るアクセント C",
   "colors": [
    "#5B4632",
    "#F4D9A0",
@@ -1195,8 +1159,6 @@ var list = [
  },
  {
   "id": "cerulean-rose",
-  "name": "セルリアン×ネオンローズ",
-  "source": "忘れられないアクセント A",
   "colors": [
    "#0A0A0A",
    "#007BA7",
@@ -1205,8 +1167,6 @@ var list = [
  },
  {
   "id": "aubergine-marigold",
-  "name": "オーベルジーヌ×マリーゴールド",
-  "source": "忘れられないアクセント B",
   "colors": [
    "#DDE3E8",
    "#3A0F34",
@@ -1215,8 +1175,6 @@ var list = [
  },
  {
   "id": "mocha-lavender",
-  "name": "モカ×ペールラベンダー",
-  "source": "忘れられないアクセント C",
   "colors": [
    "#6F4E37",
    "#E5E4E2",

@@ -1,0 +1,14 @@
+{
+  "export.format.excel_png": "Excel + 图像（PNG）",
+  "export.format.excel": "Excel",
+  "export.format.csv": "CSV（原始数据）",
+  "export.format.png": "PNG",
+  "export.format.jpeg": "JPEG",
+  "export.format.tif": "TIF",
+  "export.filter.excel": "Excel 工作簿 (*.xlsx)",
+  "export.filter.csv": "CSV (*.csv)",
+  "export.filter.png": "PNG 图像 (*.png)",
+  "export.filter.jpeg": "JPEG 图像 (*.jpg *.jpeg)",
+  "export.filter.tif": "TIFF 图像 (*.tif *.tiff)",
+  "export.err.unknown": "未知的格式：{fmt}"
+}

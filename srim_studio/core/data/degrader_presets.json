@@ -1,14 +1,12 @@
 [
  {
   "id": "kasada-18",
-  "name": "笠田研 18 穴ホイール",
-  "note": "穴 3・Al 5.0 µm ×4・Al 5.5 µm ×4・Al 6.0 µm ×4・厚い Ta（遮蔽）×3。スロットは 12 時の位置を 0 番として時計回りに 20° ずつ（本人の写真と手描きの図、2026-12-11）。Ta の厚さは不明（遮蔽なのでビームを止める扱い）。",
   "groups": [
    {"kind": "open"},
    {"kind": "foil", "formula": "Al", "thickness_um": 5.0},
    {"kind": "foil", "formula": "Al", "thickness_um": 5.5},
    {"kind": "foil", "formula": "Al", "thickness_um": 6.0},
-   {"kind": "shield", "formula": "Ta", "thickness_um": null, "label": "厚い Ta 遮蔽"}
+   {"kind": "shield", "formula": "Ta", "thickness_um": null, "id": "thick_ta"}
   ],
   "slot_order": [1, 1, 1, 1, 4, 2, 2, 2, 2, 3, 3, 3, 3, 4, 0, 0, 0, 4]
  }

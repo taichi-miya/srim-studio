@@ -4,7 +4,7 @@ import Theme
 // 一覧の検索欄。
 Rectangle {
     id: root
-    property string placeholder: "検索"
+    property string placeholder: i18n.t1("shell.search.placeholder")
     property string text: ""
     property var keys: []
     property bool showFocus: false
@@ -28,7 +28,10 @@ Rectangle {
         visible: input.text.length === 0
         anchors.left: glass.right
         anchors.leftMargin: 8
+        anchors.right: keysRow.visible ? keysRow.left : parent.right
+        anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
+        elide: Text.ElideRight
         text: root.placeholder
         muted: true
     }

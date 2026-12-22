@@ -16,7 +16,7 @@ Item {
     width: size
     height: size
     Accessible.role: Accessible.Animation
-    Accessible.name: "計算中"
+    Accessible.name: i18n.t1("shell.busy")
 
     MotionUse { id: use; running: root.active && root.visible }
 

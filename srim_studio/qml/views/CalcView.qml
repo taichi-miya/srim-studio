@@ -33,19 +33,20 @@ Item {
     readonly property var plan: {
         var n = runnable.length;
         if (!ok) return { "kind": "none", "text": "" };
-        if (runState === "estimating") return { "kind": "wait", "text": "見積もっています…" };
+        if (runState === "estimating") return { "kind": "wait", "text": i18n.t1("calc.plan.estimating") };
         if (runState === "running" || anyRunning) return { "kind": "none", "text": "" };
         // 終わったバッチ：結果があれば「結果を見る」（作った日に関係なく）。条件を変えてもう一度は副ボタンの「複製して新しく作る」。
         // 結果のフォルダが見つからないときだけ、主ボタンを「複製して新しく作る」にする（修正点 30：複製を押し続ける輪を作らない）
         if (n === 0)
-            return viewable.length > 0 ? { "kind": "result", "text": "結果を見る" } : { "kind": "duplicate", "text": "複製して新しく作る" };
+            return viewable.length > 0 ? { "kind": "result", "text": i18n.t1("calc.plan.result") } : { "kind": "duplicate", "text": i18n.t1("calc.plan.duplicate") };
         if (deg) return degBusy || runState !== "idle" ? { "kind": "none", "text": "" }
-                        : { "kind": "run", "text": rows[0].state === "draft" ? "ディグレーダーの計算を実行" : "もう一度実行" };
+                        : { "kind": "run", "text": rows[0].state === "draft" ? i18n.t1("calc.plan.run_degrader") : i18n.t1("calc.plan.run_again") };
         // 未見積もりでも「実行」できる（シーケンスに足して、先に見積もってから走らせる）。そのときは強調しない（いまの段は ③）
-        if (runnable.every(function (r) { return r.state === "failed" })) return { "kind": "run", "text": "もう一度実行" };
-        if (runnable.every(function (r) { return r.state === "cancelled" })) return { "kind": "run", "text": "最初から実行" };
+        if (runnable.every(function (r) { return r.state === "failed" })) return { "kind": "run", "text": i18n.t1("calc.plan.run_again") };
+        if (runnable.every(function (r) { return r.state === "cancelled" })) return { "kind": "run", "text": i18n.t1("calc.plan.run_restart") };
         var c = backend.run.concurrency;
-        return { "kind": "run", "text": (n > 1 ? n + " 件を実行" : "実行") + (c > 0 ? "（並列数 " + c + "）" : "") };
+        var label = n > 1 ? i18n.tn("calc.plan.run_n", n, {}) : i18n.t1("calc.plan.run");
+        return { "kind": "run", "text": c > 0 ? i18n.t("calc.plan.with_conc", { label: label, conc: String(c) }) : label };
     }
     readonly property bool estimated: runnable.some(function (r) { return r.state === "draft" && r.estimated })
     // 見積もりが済んだ（実行するバッチのどれも、保存した速さと試し撃ちがある）
@@ -130,12 +131,12 @@ Item {
         for (var i = 0; i < degPlan.types.length; i++) {
             var t = degPlan.types[i];
             out.push({ "key": t.key, "label": t.label, "kind": t.kind, "thicknessUm": t.thicknessUm, "density": t.density,
-                       "share": t.share, "ions": t.nIons, "details": (t.slots > 0 ? [t.slots + " スロット"] : []).concat(["重み " + t.weightText]) });
+                       "share": t.share, "ions": t.nIons, "details": (t.slots > 0 ? [i18n.tn("calc.slots", t.slots, {})] : []).concat([i18n.t("calc.weight", { weight: String(t.weightText) })]) });
         }
         var sh = degPlan.shields || [];
         for (var j = 0; j < sh.length; j++)
             out.push({ "key": "shield" + j, "label": sh[j].label, "kind": "shield", "density": sh[j].density, "share": sh[j].share, "ions": 0,
-                       "details": (sh[j].slots > 0 ? [sh[j].slots + " スロット"] : []).concat(["試料に届かない"]) });
+                       "details": (sh[j].slots > 0 ? [i18n.tn("calc.slots", sh[j].slots, {})] : []).concat([i18n.t1("calc.unreached")]) });
         return out;
     }
     readonly property var degRun: backend.degraders.run
@@ -179,7 +180,7 @@ Item {
     // 強調するボタン：③ の「見積もる」か、帯の「実行」（結果を見る・複製）
     readonly property bool runIsPrimary: plan.kind === "result" || plan.kind === "duplicate" || (plan.kind === "run" && phase4 === "now")
 
-    function clockText(s) { var m = Math.floor(s / 60), r = s % 60; return m + " 分 " + (r < 10 ? "0" : "") + r + " 秒" }
+    function clockText(s) { var m = Math.floor(s / 60), r = s % 60; return i18n.t("calc.clock", { m: String(m), s: (r < 10 ? "0" : "") + r }) }
     function minOf(id) {
         for (var i = 0; i < est.perCalc.length; i++) if (est.perCalc[i].id === id) return est.perCalc[i];
         return null;
@@ -256,11 +257,11 @@ Item {
         UiText {
             width: parent.width; wrapMode: Text.Wrap
             muted: true
-            text: "このシーケンスにはまだバッチがありません。2 ビームで「次へ：計算」を押すと、選んだ材料とビームのバッチができ、ここで分け方を決められます。"
+            text: i18n.t1("calc.empty.text")
         }
         AppButton {
             objectName: "calc.emptyToBeam"
-            kind: "secondary"; text: "2 ビームへ"; keys: ["Alt", "2"]
+            kind: "secondary"; text: i18n.t1("calc.empty.to_beam"); keys: ["Alt", "2"]
             onClicked: backend.goToBeams()
         }
     }
@@ -342,7 +343,7 @@ Item {
                     spacing: Theme.space3
                     MixedText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.single ? root.rows[0].title : root.rows.length + " バッチ"
+                        text: root.single ? root.rows[0].title : i18n.tn("calc.batches", root.rows.length, {})
                         role: "heading"
                         maxWidth: content.width - 140
                     }
@@ -360,15 +361,15 @@ Item {
                 id: task1
                 objectName: "calc.task1"
                 number: 1
-                title: "イオン数と計算モード"
-                purpose: "何個のイオンを撃つか、はじかれた原子（反跳原子）の先まで追うか"
+                title: i18n.t1("calc.task1.title")
+                purpose: i18n.t1("calc.task1.purpose")
                 phase: root.phase1
                 Flow {
                     width: parent.width
                     spacing: Theme.space5
                     Column {
                         spacing: 6
-                        UiText { text: "イオン数"; role: "caption"; muted: true }
+                        UiText { text: i18n.t1("calc.ions.label"); role: "caption"; muted: true }
                         // このバッチの数。変えると、ビームの画面の「イオン数」（次に作る計算の数）も同じにする（どちらで見ても同じ数）
                         NumberField {
                             objectName: "calcView.ions"
@@ -376,7 +377,7 @@ Item {
                             readOnly: !root.editable
                             mixed: !root.single && root.rows.some(function (r) { return r.n_ions !== root.rows[0].n_ions })
                             value: String(root.rows.length ? root.rows[0].n_ions : 0)
-                            unit: "個"
+                            unit: i18n.tn("calc.ions.unit", root.rows.length && Number(root.rows[0].n_ions) === 1 ? 1 : 2, {})
                             step: 1000
                             onEdited: (t) => {
                                 if (backend.edit("calc", root.ids(root.rows), "n_ions", t) === "" && root.rows.length)
@@ -387,7 +388,7 @@ Item {
                     Column {
                         spacing: 6
                         readonly property int code: root.single ? root.rows[0].calc : (root.rows.length ? root.rows[0].calc : 1)
-                        UiText { text: "計算モード"; role: "caption"; muted: true }
+                        UiText { text: i18n.t1("calc.mode.label"); role: "caption"; muted: true }
                         Segmented {
                             objectName: "calcView.mode"
                             width: 280
@@ -399,17 +400,17 @@ Item {
                         UiText {
                             objectName: "calc.modeNote"
                             width: 280; wrapMode: Text.Wrap
-                            text: parent.code === 1 ? "損傷を式で見積もる・速い"
-                                : parent.code === 2 ? "反跳原子の連鎖まで追う・数倍〜数十倍遅い"
-                                : parent.code === 3 ? "いまは表面スパッタリング（詳しい設定で選んだ）"
-                                : "詳しい設定で選んだモード（番号 " + parent.code + "）"
+                            text: parent.code === 1 ? i18n.t1("calc.mode.note.1")
+                                : parent.code === 2 ? i18n.t1("calc.mode.note.2")
+                                : parent.code === 3 ? i18n.t1("calc.mode.note.3")
+                                : i18n.t("calc.mode.note.other", { code: String(parent.code) })
                             role: "caption"; muted: true
                         }
                         UiText {    // dpa の目的なら K-P（出典つき。指導教員のコメント 2026-12-15）
                             objectName: "calcView.modeCaution"
                             visible: parent.code === 2
                             width: 280; wrapMode: Text.Wrap
-                            text: "注意：" + backend.fcModeCaution
+                            text: i18n.t("calc.caution", { text: backend.fcModeCaution })
                             role: "caption"
                         }
                     }
@@ -417,7 +418,7 @@ Item {
                 AppButton {     // めったに使わない設定はインスペクター（右の欄）へ
                     objectName: "calc.moreSettings"
                     kind: "quiet"; compact: true; icon: "sidebar"
-                    text: "詳しい設定（ほかのモード・出力ファイル・シード）"
+                    text: i18n.t1("calc.more_settings")
                     keys: ["Ctrl", "I"]
                     onClicked: backend.setInspectorShown(true)
                 }
@@ -428,11 +429,11 @@ Item {
                 id: task2
                 objectName: "calc.splitRow"
                 number: 2
-                title: "並列数"
-                purpose: root.deg ? "ディグレーダーは種類ごとのジョブを、それぞれおまかせの本数で走らせます"
-                                  : "同時に走らせる TRIM の本数。おまかせなら、このPCで一番早く終わる本数になります"
+                title: i18n.t1("calc.task2.title")
+                purpose: root.deg ? i18n.t1("calc.task2.purpose_deg")
+                                  : i18n.t1("calc.task2.purpose")
                 phase: root.phase2
-                statusText: root.phase2 === "wait" ? "③ の見積もりで決まります" : ""
+                statusText: root.phase2 === "wait" ? i18n.t1("calc.task2.wait") : ""
                 // おまかせ（このPCのおすすめ。既定）か手動か。絵も実行もここに出ている本数ちょうど（2026-12-15 本人の決定）。
                 // おまかせのときスライダーと数の欄はすすめた本数を薄い色で出し、動かす・数を入れると手動になる
                 Row {
@@ -449,7 +450,7 @@ Item {
                     UiText {
                         objectName: "calc.concAutoLabel"
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "おまかせ（このPCのおすすめ）"
+                        text: i18n.t1("calc.auto.label")
                         muted: !root.concAuto
                         opacity: root.editable && root.splitOn && !root.deg ? 1 : 0.4
                         MouseArea {     // 文字を押してもスイッチと同じ
@@ -495,7 +496,7 @@ Item {
                     objectName: "calc.degThreads"
                     visible: root.deg
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "ディグレーダーの計算は、種類ごとのジョブをそれぞれおまかせの本数（設定の並列数 " + backend.workers + " まで）に分けて走らせます"
+                    text: i18n.t("calc.deg_threads", { workers: String(backend.workers) })
                     role: "caption"; muted: true
                 }
                 // いまの本数がどう決まったか（絵と実行はこの本数ちょうど）
@@ -503,11 +504,11 @@ Item {
                     objectName: "calc.concNote"
                     visible: !root.deg && root.splitOn && root.concBasis !== "" && root.concBasis !== "nosplit"
                     width: parent.width; wrapMode: Text.Wrap
-                    text: root.concBasis === "ran" ? "この本数で走らせました（" + (root.concAuto ? "おまかせ" : "手動") + "）"
-                          : !root.concAuto ? "手動：ちょうど " + root.threads + " 本で走らせます"
-                          : root.concBasis === "advice" ? "おまかせ：このバッチは " + root.threads + " 本が一番早く終わる見込みです（このPCで測った速さから）"
-                          : root.concBasis === "default" ? "おまかせ：並列数ごとの速さを測り切っていないので " + root.threads + " 本。③ で見積もると決め直します"
-                          : "おまかせ：③ の見積もりで速さを測り、一番早く終わる本数に決めます"
+                    text: root.concBasis === "ran" ? i18n.t1(root.concAuto ? "calc.conc.ran_auto" : "calc.conc.ran_manual")
+                          : !root.concAuto ? i18n.t("calc.conc.manual", { n: String(root.threads) })
+                          : root.concBasis === "advice" ? i18n.tn("calc.conc.advice", root.threads, {})
+                          : root.concBasis === "default" ? i18n.tn("calc.conc.default", root.threads, {})
+                          : i18n.t1("calc.conc.unmeasured")
                     role: "caption"; muted: true
                 }
                 Column {
@@ -517,10 +518,11 @@ Item {
                         objectName: "calc.planText"
                         visible: root.lanePlan.lanes !== undefined
                         text: root.lanePlan.lanes === undefined ? ""
-                              : root.deg ? "種類ごとのジョブ " + root.slotTypes.filter(function (t) { return t.kind !== "shield" }).length + " 本を順に実行して合成"
-                              : !root.splitOn ? root.thousands(root.lanePlan.total || 0) + " 個 → 分けずに 1 本"
-                              : root.undecided ? root.thousands(root.lanePlan.total || 0) + " 個 → 本数は見積もりで決めます"
-                              : root.thousands(root.lanePlan.total || 0) + " 個 → " + root.view.lanes + " 本 × " + root.view.rounds + " 回 ＝ " + root.view.chunks + " チャンク"
+                              : root.deg ? i18n.tn("calc.plan_text.deg", root.slotTypes.filter(function (t) { return t.kind !== "shield" }).length, {})
+                              : !root.splitOn ? i18n.tn("calc.plan_text.nosplit", root.lanePlan.total || 0, { total: root.thousands(root.lanePlan.total || 0) })
+                              : root.undecided ? i18n.tn("calc.plan_text.undecided", root.lanePlan.total || 0, { total: root.thousands(root.lanePlan.total || 0) })
+                              : i18n.tn("calc.plan_text.split", root.lanePlan.total || 0, { total: root.thousands(root.lanePlan.total || 0), lanes: String(root.view.lanes),
+                                                                                           rounds: String(root.view.rounds), chunks: String(root.view.chunks) })
                         role: "bodyStrong"
                         maxWidth: parent.width
                     }
@@ -528,8 +530,8 @@ Item {
                         objectName: "calc.narrowStats"
                         visible: !root.wide && root.lanePlan.lanes !== undefined
                         width: parent.width; wrapMode: Text.Wrap
-                        text: "所要（単独で）" + (root.est.totalMinutes >= 0 ? (root.est.totalText || "—") : "—")
-                              + "　1 列あたり " + (root.view.laneIons.length && !root.undecided ? root.thousands(root.view.laneIons[0]) + " 個" : "—")
+                        text: i18n.t("calc.narrow_stats", { dur: root.est.totalMinutes >= 0 ? (root.est.totalText || "—") : "—",
+                                  ions: root.view.laneIons.length && !root.undecided ? i18n.tn("calc.narrow_ions", root.view.laneIons[0], { count: root.thousands(root.view.laneIons[0]) }) : "—" })
                         role: "caption"
                     }
                 }
@@ -553,7 +555,7 @@ Item {
                     property bool open: false
                     kind: "quiet"; compact: true
                     icon: open ? "chevronDown" : "chevronRight"
-                    text: "分け方の詳細（分割実行・チャンク）"
+                    text: i18n.t1("calc.split_more")
                     visible: !root.deg
                     onClicked: open = !open
                 }
@@ -573,22 +575,21 @@ Item {
                         }
                         UiText {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "分割実行（イオンをチャンクに分けて同時に走らせ、最後に合算する）"
+                            text: i18n.t1("calc.split_run")
                         }
                     }
                     UiText {
                         visible: !root.splittable
                         width: parent.width; wrapMode: Text.Wrap
-                        text: "K-P quick と Full cascade のときだけ分割できます"
+                        text: i18n.t1("calc.split_reason")
                         role: "caption"; muted: true
                     }
                     UiText {
                         objectName: "calc.perChunk"
                         visible: root.lanePlan.lanes !== undefined && root.splitOn && !root.undecided
                         width: parent.width; wrapMode: Text.Wrap
-                        text: "1 チャンク約 " + root.thousands(root.view.perChunk || 0) + " 個。シード（乱数の種）はチャンクごとに 1 つ。"
-                              + "1 列あたりの回数は " + (root.lanePlan.rounds !== undefined ? root.lanePlan.rounds + " 回" : "—")
-                              + "（自動。1 チャンク約 1 分の目安。図では列の下の刻み）"
+                        text: i18n.t("calc.per_chunk", { ions: root.thousands(root.view.perChunk || 0),
+                                  rounds: root.lanePlan.rounds !== undefined ? i18n.tn("calc.per_chunk.rounds", root.lanePlan.rounds, {}) : "—" })
                         role: "caption"; muted: true
                     }
                 }
@@ -600,21 +601,21 @@ Item {
                 id: task3
                 objectName: "calc.task3"
                 number: 3
-                title: "見積もり"
-                purpose: root.deg ? "ディグレーダー付きのバッチは見積もらずに、④ で種類ごとのジョブを走らせます"
-                                  : "少ないイオン（30 個）で、標的の厚さが足りるかと、かかる時間を確かめます"
+                title: i18n.t1("calc.task3.title")
+                purpose: root.deg ? i18n.t1("calc.task3.purpose_deg")
+                                  : i18n.t1("calc.task3.purpose")
                 phase: root.phase3
-                statusText: root.phase3 === "busy" ? "見積もっています（真ん中の窓）"
-                          : root.phase3 === "warn" ? "突き抜けがあります"
-                          : root.phase3 === "done" && root.runnable.length > 0 ? "済み" : ""
+                statusText: root.phase3 === "busy" ? i18n.t1("calc.task3.busy")
+                          : root.phase3 === "warn" ? i18n.t1("calc.task3.warn")
+                          : root.phase3 === "done" && root.runnable.length > 0 ? i18n.t1("calc.task3.done") : ""
                 UiText {
                     objectName: "calc.estimateNote"
                     visible: !root.deg && text !== ""
                     width: parent.width; wrapMode: Text.Wrap
-                    text: root.runnable.length === 0 ? (root.est.trialText !== "" ? root.est.trialText + " から見積もりました" : "")
-                        : root.est.missing.length > 0 ? (root.rows.length > 1 ? "まだ見積もっていないバッチがあります（" + root.est.missing.join("、") + "）。" : "")
-                                                        + "右下の「見積もる」（Ctrl+E）で始めます。初めての条件では 30 秒〜1 分ほど、2 回目からは数秒です"
-                        : root.est.trialText + " から。並列数を変えても、見積もり直さずに所要を出し直します"
+                    text: root.runnable.length === 0 ? (root.est.trialText !== "" ? i18n.t("calc.est.from", { trial: root.est.trialText }) : "")
+                        : root.est.missing.length > 0 ? (root.rows.length > 1 ? i18n.t("calc.est.missing_many", { names: root.est.missing.join(i18n.t1("calc.sep")) })
+                                                                              : i18n.t1("calc.est.missing"))
+                        : i18n.t("calc.est.from_again", { trial: root.est.trialText })
                     role: "caption"; muted: !(root.phase3 === "now")
                 }
                 // 見積もりの飛跡（試し撃ちで標的の厚さが足りるか）
@@ -637,11 +638,11 @@ Item {
                 objectName: "calc.task4"
                 number: 4
                 last: true
-                title: "実行"
-                purpose: root.finished ? "計算が終わりました。結果は分析で開きます（右下の「結果を見る」）"
-                       : "シーケンスに足して、この分け方で走らせます（右下の「実行」・Ctrl+Enter）"
+                title: i18n.t1("calc.task4.title")
+                purpose: root.finished ? i18n.t1("calc.task4.purpose_done")
+                       : i18n.t1("calc.task4.purpose")
                 phase: root.phase4
-                statusText: root.phase4 === "busy" ? "実行中" : root.phase4 === "todo" && !root.deg ? "③ のあと" : ""
+                statusText: root.phase4 === "busy" ? i18n.t1("calc.task4.busy") : root.phase4 === "todo" && !root.deg ? i18n.t1("calc.task4.after3") : ""
                 // 実行の前：所要と終了予定
                 Row {
                     objectName: "calc.runSummary"
@@ -649,7 +650,7 @@ Item {
                     spacing: Theme.space6
                     Column {
                         spacing: 4
-                        UiText { text: "所要（単独で）"; role: "caption"; muted: true }
+                        UiText { text: i18n.t1("calc.dur.alone"); role: "caption"; muted: true }
                         Item {
                             width: 120; height: 40
                             Duration {
@@ -664,7 +665,7 @@ Item {
                     }
                     Column {
                         spacing: 4
-                        UiText { text: "終了予定（いま実行した場合）"; role: "caption"; muted: true }
+                        UiText { text: i18n.t1("calc.finish_now"); role: "caption"; muted: true }
                         Quantity {
                             objectName: "calc.finishAt"
                             value: root.est.finishAtText
@@ -699,13 +700,13 @@ Item {
                         MixedText {
                             objectName: "calc.remaining"
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "残り " + (root.deg ? (root.degRun.remainingText || "—") : backend.run.remainingText)
+                            text: i18n.t("calc.remaining", { time: root.deg ? (root.degRun.remainingText || "—") : backend.run.remainingText })
                             role: "bodyStrong"
                         }
                     }
                     MixedText {
                         visible: !root.deg
-                        text: "終了予定 " + backend.run.finishAllText + "　中止は画面のいちばん下の「中止」"
+                        text: i18n.t("calc.finish_all", { time: backend.run.finishAllText })
                         role: "caption"; muted: true
                     }
                     TipsCarousel {
@@ -720,7 +721,7 @@ Item {
                     visible: !root.single && root.est.totalMinutes >= 0 && root.est.perCalc.length > 0
                     width: parent.width
                     spacing: Theme.space3
-                    UiText { text: "実行の順番と時刻"; role: "bodyStrong" }
+                    UiText { text: i18n.t1("calc.order"); role: "bodyStrong" }
                     EstimateTimeline {
                         objectName: "calc.timeline"
                         width: parent.width
@@ -740,15 +741,16 @@ Item {
                     rowHeight: 40
                     // 左の列は狭いので 3 列（イオン数は ①、終了予定は上の順番と時刻にある）
                     columns: [
-                        { "title": "計算", "width": 0 },
-                        { "title": "所要", "width": 96, "align": "right" },
-                        { "title": "状態", "width": 100 }
+                        { "title": i18n.t1("calc.col.calc"), "width": 0 },
+                        { "title": i18n.t1("calc.col.dur"), "width": 96, "align": "right" },
+                        { "title": i18n.t1("calc.col.state"), "width": 100 }
                     ]
                     rows: root.rows.map(function (r) {
                         var m = root.minOf(r.id);
                         return [r.title, m && m.minutes >= 0 ? { "min": m.minutes } : "—", r.stateLabel];
                     })
-                    footer: ["合計 " + root.thousands(root.rows.reduce(function (s, r) { return s + r.n_ions }, 0)) + " 個",
+                    footer: [i18n.tn("calc.total_ions", root.rows.reduce(function (s, r) { return s + r.n_ions }, 0),
+                                     { count: root.thousands(root.rows.reduce(function (s, r) { return s + r.n_ions }, 0)) }),
                              root.est.totalMinutes >= 0 ? { "min": root.est.totalMinutes } : "—", ""]
                 }
                 Item { id: host4; width: parent.width; height: sceneBox.parent === host4 ? sceneBox.height : 0; visible: height > 0 }
@@ -765,31 +767,31 @@ Item {
         width: parent.width
         busy: root.waiting
         note: !root.ok ? "" : root.waiting ? backend.run.activity
-              : root.runnable.length === 0 ? (root.plan.kind === "result" ? "計算が終わりました" : root.plan.kind === "duplicate" ? "結果のフォルダが見つかりません" : "")
-              : root.deg ? "④ ディグレーダーの計算（種類ごとのジョブ）"
-              : root.phase3 === "now" ? "次は ③ 見積もり"
-              : root.phase3 === "warn" ? "③ の飛跡を確かめてください"
-              : root.est.totalMinutes >= 0 ? "④ 約 " + (root.est.totalText || "") + "で終わります" : "まだ見積もっていません"
-        noteDetail: !root.ok ? "" : root.estimating ? "見積もり　経過 " + root.clockText(backend.run.elapsedSec)
-              : root.runningMine ? "残り " + (root.deg ? (root.degRun.remainingText || "—") : backend.run.remainingText)
-                                   + (root.deg ? "" : "　終了予定 " + backend.run.finishAllText)
-              : root.runnable.length === 0 ? (root.plan.kind === "result" ? "結果は分析で開きます。条件を変えてもう一度走らせるときは「複製して新しく作る」"
-                                                                  : root.plan.kind === "duplicate" ? "同じ条件のバッチを複製すると、もう一度実行できます" : "")
-              : root.deg ? "見積もりはしません。「実行」で種類ごとのジョブと透過のジョブを順に走らせます"
-              : root.phase3 === "now" ? "「実行」も押せます（先に見積もってから走らせます）"
-              : root.phase3 === "warn" ? "突き抜けたイオンがあります。材料の厚さを直すか、このまま実行します"
-              : root.est.totalMinutes >= 0 ? "終了予定 " + root.est.finishAtText + "（いま実行した場合）" : ""
+              : root.runnable.length === 0 ? (root.plan.kind === "result" ? i18n.t1("calc.note.done") : root.plan.kind === "duplicate" ? i18n.t1("calc.note.no_folder") : "")
+              : root.deg ? i18n.t1("calc.note.deg")
+              : root.phase3 === "now" ? i18n.t1("calc.note.next_est")
+              : root.phase3 === "warn" ? i18n.t1("calc.note.check_tracks")
+              : root.est.totalMinutes >= 0 ? i18n.t("calc.note.about", { time: root.est.totalText || "" }) : i18n.t1("calc.note.not_estimated")
+        noteDetail: !root.ok ? "" : root.estimating ? i18n.t("calc.detail.est_elapsed", { time: root.clockText(backend.run.elapsedSec) })
+              : root.runningMine ? (root.deg ? i18n.t("calc.remaining", { time: root.degRun.remainingText || "—" })
+                                             : i18n.t("calc.detail.remaining_finish", { left: backend.run.remainingText, finish: backend.run.finishAllText }))
+              : root.runnable.length === 0 ? (root.plan.kind === "result" ? i18n.t1("calc.detail.result")
+                                                                  : root.plan.kind === "duplicate" ? i18n.t1("calc.detail.duplicate") : "")
+              : root.deg ? i18n.t1("calc.detail.deg")
+              : root.phase3 === "now" ? i18n.t1("calc.detail.also")
+              : root.phase3 === "warn" ? i18n.t1("calc.detail.warn")
+              : root.est.totalMinutes >= 0 ? i18n.t("calc.detail.finish_at", { time: root.est.finishAtText }) : ""
         AppButton {   // 終わったバッチ：同じ条件で新しいバッチを作る（主ボタンは「結果を見る」）
             objectName: "calc.duplicate"
             visible: root.plan.kind === "result"
-            kind: "secondary"; icon: "copy"; text: "複製して新しく作る"; keys: root.wide ? ["Ctrl", "D"] : []
+            kind: "secondary"; icon: "copy"; text: i18n.t1("calc.plan.duplicate"); keys: root.wide ? ["Ctrl", "D"] : []
             onClicked: backend.duplicate("calc", root.ids(root.rows))
         }
         AppButton {   // 終わった計算から、その結果の「照射の計画」（目標 dpa から）へ
             objectName: "calc.planIrradiation"
             readonly property var done: root.rows.filter(function (x) { return x.state === "done" && x.resultId !== "" })
             visible: done.length > 0
-            kind: "secondary"; icon: "clock"; text: "照射時間を見積もる"
+            kind: "secondary"; icon: "clock"; text: i18n.t1("calc.btn.plan_irradiation")
             onClicked: {
                 backend.select("result", done[0].resultId, "single");
             }
@@ -798,14 +800,14 @@ Item {
             objectName: "calc.reestimate"
             visible: !root.deg && root.runnable.length > 0 && root.runState === "idle" && !root.anyRunning
             kind: root.phase3 === "now" ? "primary" : "secondary"
-            text: root.estimated ? "見積もり直す" : "見積もる"; keys: root.wide ? ["Ctrl", "E"] : []
+            text: root.estimated ? i18n.t1("calc.btn.reestimate") : i18n.t1("calc.btn.estimate"); keys: root.wide ? ["Ctrl", "E"] : []
             onClicked: backend.run.estimate(root.ids(root.runnable))
         }
         AppButton {   // 複数のバッチを順に流したいときだけ使う
             objectName: "calc.addToSequence"
             visible: root.runnable.length > 0
             kind: "quiet"; icon: root.allPlaced ? "" : "plus"
-            text: root.allPlaced ? "シーケンスを見る" : "シーケンスに足す"
+            text: root.allPlaced ? i18n.t1("calc.btn.view_sequence") : i18n.t1("calc.btn.add_sequence")
             onClicked: root.addToSequence()
         }
         AppButton {

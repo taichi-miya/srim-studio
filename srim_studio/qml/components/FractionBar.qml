@@ -28,7 +28,7 @@ Item {
         border.width: Theme.lineWidth
         border.color: Theme.line
         visible: root.total <= 0
-        UiText { anchors.centerIn: parent; text: "割合がまだありません"; role: "caption"; muted: true }
+        UiText { anchors.centerIn: parent; text: i18n.t1("degrader.bar.empty"); role: "caption"; muted: true }
     }
     Repeater {
         model: root.total > 0 ? root.entries.length : 0
@@ -75,7 +75,7 @@ Item {
                 id: segLabel
                 anchors.centerIn: parent
                 visible: seg.width > width + 8
-                text: Tone.shortName(seg.e)
+                text: Tone.shortName(seg.e, i18n.t1("degrader.short.open"), i18n.t1("degrader.short.shield"))
                 role: "caption"; medium: true
             }
         }
@@ -84,7 +84,7 @@ Item {
         id: dutyRow
         y: root.barH + 8
         spacing: Theme.space3
-        UiText { anchors.baseline: dutyVal.baseline; text: "ビームが当たる時間"; role: "caption"; muted: true }
+        UiText { anchors.baseline: dutyVal.baseline; text: i18n.t1("degrader.bar.duty"); role: "caption"; muted: true }
         UiText {
             id: dutyVal
             objectName: "fractionBar.duty"
@@ -94,7 +94,7 @@ Item {
         MixedText {
             anchors.verticalCenter: dutyVal.verticalCenter
             visible: root.duty >= 0 && root.dutyText.indexOf("%") < 0
-            text: "（" + (100 * root.duty).toFixed(1) + " %）"
+            text: i18n.t("degrader.bar.percent", { percent: (100 * root.duty).toFixed(1) })
             role: "caption"; muted: true
         }
     }
@@ -104,7 +104,7 @@ Item {
         width: root.width
         visible: root.duty >= 0 && root.duty < 1
         wrapMode: Text.Wrap
-        text: "斜線は遮蔽（ビームが試料に当たらない時間）。電流から出す照射時間はこの分だけ長くなります。"
+        text: i18n.t1("degrader.bar.note")
         role: "caption"; muted: true
     }
 }

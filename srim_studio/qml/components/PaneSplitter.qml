@@ -19,7 +19,7 @@ Item {
     width: 8
     activeFocusOnTab: visible
     Accessible.role: Accessible.Separator
-    Accessible.name: label + "の幅。左右の矢印で変える。ダブルクリックか Enter で元の幅"
+    Accessible.name: i18n.t("shell.splitter.name", {"label": label})
 
     function clamp(w) { return Math.max(minValue, Math.min(maxValue, Math.round(w))) }
 

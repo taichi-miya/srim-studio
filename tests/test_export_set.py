@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 from srim_studio.core import export_set
-from srim_studio.core.export_set import DEFAULT, FORMATS, dialog_filter, main_ext, stem_of, write
+from srim_studio.core.export_set import DEFAULT, FORMATS, dialog_filter, format_label, main_ext, stem_of, write
 from srim_studio.core.figures import FigureData
 from test_xlsx_export import _data
 
@@ -26,7 +26,7 @@ def parts(tmp_path):
 
 def test_format_list_and_default():
     assert [f for f, _ in FORMATS] == ["excel_png", "excel", "csv", "png", "jpeg", "tif"]
-    assert dict(FORMATS)["excel_png"] == "Excel ＋ 画像（PNG）" and dict(FORMATS)["csv"] == "CSV（生データ）"
+    assert format_label("excel_png") == "Excel ＋ 画像（PNG）" and format_label("csv") == "CSV（生データ）"
     assert DEFAULT == "excel_png"
     assert [main_ext(f) for f, _ in FORMATS] == [".xlsx", ".xlsx", ".csv", ".png", ".jpg", ".tif"]
     assert "*.xlsx" in dialog_filter("excel") and "*.jpg" in dialog_filter("jpeg") and "*.tif" in dialog_filter("tif")

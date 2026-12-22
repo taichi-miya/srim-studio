@@ -21,12 +21,11 @@ Column {
     function reparse() { pv = store.preview(input.text); overwrite = ({}); if (input.text !== "") result = "" }
     Timer { id: debounce; interval: 300; onTriggered: root.reparse() }
 
-    MixedText { text: "Tips（計算を待つ間のカード）"; role: "bodyStrong" }
+    MixedText { text: i18n.t1("settings.tips.title"); role: "bodyStrong" }
     UiText {
         objectName: "settings.tips.count"
         width: parent.width; wrapMode: Text.Wrap
-        text: "いま " + (root.store.bundledCount + root.store.userCount) + " 枚（取り込んだ分 " + root.store.userCount + " 枚）。"
-              + "NotebookLM の出力をそのまま貼り付けて取り込めます。保存先はこの PC のアプリのデータフォルダだけです。"
+        text: i18n.t("settings.tips.count", {total: root.store.bundledCount + root.store.userCount, user: root.store.userCount})
         role: "caption"; muted: true
     }
     Row {
@@ -34,14 +33,14 @@ Column {
         AppButton {
             objectName: "settings.tips.paste"
             kind: "secondary"
-            text: root.open ? "貼り付けを閉じる" : "貼り付けて取り込む"
+            text: root.open ? i18n.t1("settings.tips.paste_close") : i18n.t1("settings.tips.paste")
             onClicked: { root.open = !root.open; if (root.open) input.forceActiveFocus() }
         }
         AppButton {
             objectName: "settings.tips.clear"
             visible: root.store.userCount > 0
             kind: "danger"; compact: true; height: 34
-            text: root.armedClear ? "もう一度押すと、取り込んだ " + root.store.userCount + " 枚を消します" : "取り込んだ Tips を消す"
+            text: root.armedClear ? i18n.tn("settings.tips.clear_armed", root.store.userCount, {}) : i18n.t1("settings.tips.clear")
             onClicked: {
                 if (root.armedClear) { root.armedClear = false; root.store.clearUser() }
                 else { root.armedClear = true; disarm.restart() }
@@ -57,7 +56,7 @@ Column {
         spacing: Theme.space2
         UiText {
             width: parent.width; wrapMode: Text.Wrap
-            text: "書式：1 枚は「## 見出し」で始め、本文、「出典: 書名・版・節・ページ」の行の順。カードの間は空行。見出しは 30 字、本文は 120 字くらいまで（長いものは注意を出して取り込みます）。"
+            text: i18n.t1("settings.tips.format")
             role: "caption"; muted: true
         }
         Rectangle {
@@ -98,7 +97,7 @@ Column {
                 }
                 UiText {
                     visible: input.text === ""
-                    text: "## はじき出しは連鎖する\n高いエネルギーで弾かれた原子（PKA）は…\n出典: Was, Fundamentals of Radiation Materials Science, 2nd ed., 3.1, p. 000"
+                    text: i18n.t1("settings.tips.placeholder")
                     role: "body"; muted: true
                 }
             }
@@ -109,9 +108,10 @@ Column {
             objectName: "settings.tips.summary"
             visible: input.text.trim() !== ""
             width: parent.width; wrapMode: Text.Wrap
-            text: "読めたカード " + root.pv.cards.length + " 枚" + (root.pv.rejected.length ? "・取り込まないカード " + root.pv.rejected.length + " 枚" : "")
-                  + (root.pv.conflicts ? "・同じ見出しがあるカード " + root.pv.conflicts + " 枚（上書きするものに印を付けてください）" : "")
-                  + (root.pv.ignored ? "・最初の見出しより前の文は読み飛ばしました" : "")
+            text: i18n.tn("settings.tips.summary_read", root.pv.cards.length, {})
+                  + (root.pv.rejected.length ? i18n.tn("settings.tips.summary_rejected", root.pv.rejected.length, {}) : "")
+                  + (root.pv.conflicts ? i18n.tn("settings.tips.summary_conflicts", root.pv.conflicts, {}) : "")
+                  + (root.pv.ignored ? i18n.t1("settings.tips.summary_ignored") : "")
             role: "caption"; medium: true
         }
         Repeater {
@@ -136,7 +136,7 @@ Column {
                     UiText { width: parent.width; wrapMode: Text.Wrap; text: modelData.citation; role: "caption"; muted: true }
                     Repeater {
                         model: modelData.warnings
-                        UiText { required property var modelData; width: cardCol.width; wrapMode: Text.Wrap; text: "注意：" + modelData; role: "caption"; color: Theme.danger }
+                        UiText { required property var modelData; width: cardCol.width; wrapMode: Text.Wrap; text: i18n.t("settings.tips.warning", {text: modelData}); role: "caption"; color: Theme.danger }
                     }
                     Row {
                         visible: modelData.conflict === true
@@ -146,7 +146,7 @@ Column {
                             checked: root.overwrite[modelData.title] === true
                             onToggled: (v) => { var o = Object.assign({}, root.overwrite); o[modelData.title] = v; root.overwrite = o }
                         }
-                        UiText { anchors.verticalCenter: parent.verticalCenter; text: "同じ見出しがあります。上書きする"; role: "caption" }
+                        UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("settings.tips.overwrite"); role: "caption" }
                     }
                 }
             }
@@ -158,7 +158,7 @@ Column {
                 required property int index
                 objectName: "settings.tips.rejected." + index
                 width: root.width; wrapMode: Text.Wrap
-                text: "取り込まない：" + (modelData.title || "") + "　" + modelData.reason
+                text: i18n.t("settings.tips.rejected", {title: modelData.title || "", reason: modelData.reason})
                 role: "caption"; color: Theme.danger
             }
         }
@@ -168,11 +168,11 @@ Column {
                 objectName: "settings.tips.import"
                 kind: "primary"
                 enabled: root.importable > 0
-                text: root.importable + " 枚を取り込む"
+                text: i18n.tn("settings.tips.import", root.importable, {})
                 onClicked: {
                     var titles = Object.keys(root.overwrite).filter(function (k) { return root.overwrite[k] === true });
                     var r = root.store.commit(input.text, titles);
-                    root.result = r.error !== "" ? r.error : "取り込みました（足した " + r.added + " 枚・上書き " + r.replaced + " 枚・そのまま " + r.skipped + " 枚）";
+                    root.result = r.error !== "" ? r.error : i18n.t("settings.tips.result", {added: r.added, replaced: r.replaced, skipped: r.skipped});
                     if (r.error === "") { input.text = ""; root.open = false }
                 }
             }

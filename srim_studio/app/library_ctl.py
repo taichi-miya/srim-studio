@@ -9,13 +9,13 @@ import json
 
 from PySide6.QtCore import QObject, Signal, Slot
 
+from srim_studio import i18n
 from srim_studio.core.elements import SYMBOLS
-from srim_studio.core.library import (NEEDS_INPUT_LABEL, LibraryContext, load_library, resolve_all, search as lib_search,
-                                      to_material)
+from srim_studio.core.library import (LibraryContext, load_library, resolve_all, search as lib_search,
+                                      tag_label, to_material)
 from srim_studio.core.materials import Material, delete_user_preset, save_user_preset, user_presets
 from srim_studio.core.workspace import LayerSpec, MaterialObj, _now_iso, new_id
 
-NO_ATOMDATA = "SRIM の場所を設定すると、ライブラリの材料を使えます"
 LAYER_UM = 3.0          # 写した材料の層の厚さ（IA v2 の部品棚と同じ）
 
 
@@ -23,14 +23,14 @@ def _row(r: dict) -> dict:
     """一覧の 1 行（詳しくは entry()）。grade は密度のおすすめ度（論文の値の組なら空）。"""
     d = r["density"]
     formula = r["composition"].get("formula", "")
-    title = r["title"]      # 札の 1 行目は短い名前、2 行目は subtitle（どちらも library.json の項目）
+    title = r["title"]      # 札の 1 行目は短い名前、2 行目は subtitle（どちらも辞書の libdata）
     return {"id": "lib:" + r["id"], "entryId": r["id"], "isFormula": title == formula,
             "title": title.strip(), "subtitle": r["subtitle"],
             "grade": d.get("grade", "") if d["status"] == "ok" else "", "name": r["name"], "category": r["category"], "categoryLabel": r["categoryLabel"],
             "formula": r["composition"].get("formula", ""), "phase": r["phase"], "tags": r["tags"],
             "elements": [a["symbol"] for a in r["atoms"]], "status": r["status"], "missing": r["missing"],
             "density": d["value"] if d["status"] == "ok" else None,
-            "densityText": f"{d['value']:g} g/cm³" if d["status"] == "ok" else NEEDS_INPUT_LABEL}
+            "densityText": f"{d['value']:g} g/cm³" if d["status"] == "ok" else i18n.t("cand.lib.needs_input")}
 
 
 class MaterialLibrary(QObject):
@@ -45,7 +45,7 @@ class MaterialLibrary(QObject):
     def _resolved(self) -> list[dict]:
         b = self._b
         precs, psrc = b._param_db()
-        key = (id(b._records), id(precs), id(b._usages), b._cfg.ed_policy, b._cfg.srim_usage_tol_at_pct,
+        key = (i18n.current(), id(b._records), id(precs), id(b._usages), b._cfg.ed_policy, b._cfg.srim_usage_tol_at_pct,
                b._cfg.ed_trace_max_at_pct)
         if self._cache is None or self._cache[0] != key:
             ctx = LibraryContext(b._records, b._sources, precs, psrc, b._usages, b._cfg.ed_policy,
@@ -61,13 +61,13 @@ class MaterialLibrary(QObject):
     @Slot(result="QVariantList")
     def categories(self) -> list:
         rs = self._resolved()
-        return [{"id": c.id, "label": c.label_ja, "count": sum(r["category"] == c.id for r in rs),
+        return [{"id": c.id, "label": c.label, "count": sum(r["category"] == c.id for r in rs),
                  "complete": sum(r["category"] == c.id and r["status"] == "complete" for r in rs)}
                 for c in self._cats]
 
     @Slot(result="QVariantList")
     def tags(self) -> list:
-        return sorted({t for e in self._entries for t in e.tags})
+        return sorted({tag_label(t) for e in self._entries for t in e.tags})
 
     @Slot(str, str, str, str, result="QVariantList")
     def search(self, query: str, category: str, element: str, tag: str) -> list:
@@ -94,7 +94,7 @@ class MaterialLibrary(QObject):
             out.append({"id": "my:" + m.name, "name": m.name, "formula": m.formula, "density": m.density,
                         "densityText": f"{m.density:g} g/cm³", "category": cats.get(m.library_id, ""),
                         "elements": [a.symbol for a in m.atoms], "status": "complete" if ok else "needs_input",
-                        "missing": [] if ok else ["出典"], "grade": "", "isFormula": m.name == m.formula,
+                        "missing": [] if ok else [i18n.t("library.missing_source")], "grade": "", "isFormula": m.name == m.formula,
                         "libraryId": m.library_id, "tags": [], "title": m.name, "subtitle": ""})
         return out
 
@@ -121,7 +121,7 @@ class MaterialLibrary(QObject):
 
         def fn():
             b.ws.materials[mid] = MaterialObj(mid, name, [LayerSpec(mat, LAYER_UM)], mat.note, _now_iso())
-        b._commit(f"材料「{name}」を作る", [("material", mid)], fn)
+        b._commit(i18n.t("library.history.create", name=name), [("material", mid)], fn)
         b._search["material"] = ""
         b._set_selection("material", [mid])
         b._rebuild_rows()
@@ -135,10 +135,10 @@ class MaterialLibrary(QObject):
         b = self._b
         r = next((x for x in self._resolved() if x["id"] == entry_id), None)
         if r is None:
-            b._notify("ライブラリにその材料がありません", "danger")
+            b._notify(i18n.t("library.err.no_entry"), "danger")
             return ""
         if b._atomdata is None:
-            b._notify(NO_ATOMDATA, "danger")
+            b._notify(i18n.t("library.err.no_atomdata"), "danger")
             return ""
         try:
             mat = to_material(r, b._atomdata)
@@ -148,9 +148,9 @@ class MaterialLibrary(QObject):
         mid = self._add(mat, r["name"])
         name = b.ws.materials[mid].name
         if r["missing"]:
-            b._notify_ok(f"「{name}」を材料に入れました。要入力: " + "・".join(r["missing"]), "danger", "undo")
+            b._notify_ok(i18n.t("library.notice.added_missing", name=name, items=i18n.t("library.sep").join(r["missing"])), "danger", "undo")
         else:
-            b._notify_ok(f"「{name}」を材料に入れました（値は出典つき。ここで直せます）", "success", "undo")
+            b._notify_ok(i18n.t("library.notice.added", name=name), "success", "undo")
         return mid
 
     # ---- 自分の材料（利用者プリセット） ----
@@ -165,9 +165,9 @@ class MaterialLibrary(QObject):
         """作業用の材料（1 層）を「自分の材料」に保存する。同じ名前があれば置き換える。"""
         m = self._b.ws.materials.get(str(material_id))
         if m is None:
-            return "材料が見つかりません"
+            return i18n.t("library.err.no_material")
         if len(m.layers) != 1 or not m.layers[0].material.atoms:
-            return "マイ材料に保存できるのは、組成のある 1 層の材料だけです"
+            return i18n.t("library.err.save_one_layer")
         mat = Material.from_dict(json.loads(json.dumps(m.layers[0].material.to_dict())))
         mat.name = m.name
         if m.note and not mat.note:
@@ -175,19 +175,19 @@ class MaterialLibrary(QObject):
         try:
             save_user_preset(mat)
         except OSError as e:
-            return f"マイ材料に保存できませんでした（{e.strerror or e}）"
+            return i18n.t("library.err.save_failed", reason=e.strerror or e)
         self.mineChanged.emit()
-        self._b._notify_ok(f"「{m.name}」をマイ材料に保存しました", "success")
+        self._b._notify_ok(i18n.t("library.notice.saved", name=m.name), "success")
         return ""
 
     @Slot(str, result=str)
     def createFromMine(self, name: str) -> str:
         m = next((x for x in user_presets() if x.name == name), None)
         if m is None:
-            self._b._notify("マイ材料にその名前がありません", "danger")
+            self._b._notify(i18n.t("library.err.no_mine"), "danger")
             return ""
         mid = self._add(m, m.name)
-        self._b._notify_ok(f"「{self._b.ws.materials[mid].name}」を材料に入れました", "success", "undo")
+        self._b._notify_ok(i18n.t("library.notice.added_plain", name=self._b.ws.materials[mid].name), "success", "undo")
         return mid
 
     @Slot(str, int, str, result=str)
@@ -197,14 +197,14 @@ class MaterialLibrary(QObject):
         b = self._b
         m, ly = b._layer(material_id, layer)
         if ly is None:
-            msg = "入れる先の層が見つかりません"
+            msg = i18n.t("library.err.no_target")
             b._notify(msg, "danger")
             return msg
         missing: list = []
         if item_id.startswith("my:"):
             src = next((x for x in user_presets() if x.name == item_id[3:]), None)
             if src is None:
-                msg = "マイ材料にその名前がありません"
+                msg = i18n.t("library.err.no_mine")
                 b._notify(msg, "danger")
                 return msg
             new = Material.from_dict(json.loads(json.dumps(src.to_dict())))
@@ -212,7 +212,7 @@ class MaterialLibrary(QObject):
             eid = item_id[4:] if item_id.startswith("lib:") else item_id
             r = next((x for x in self._resolved() if x["id"] == eid), None)
             if r is None or b._atomdata is None:
-                msg = "ライブラリにその材料がありません" if r is None else NO_ATOMDATA
+                msg = i18n.t("library.err.no_entry") if r is None else i18n.t("library.err.no_atomdata")
                 b._notify(msg, "danger")
                 return msg
             try:
@@ -227,20 +227,20 @@ class MaterialLibrary(QObject):
 
         def fn():
             m.layers[i].material = new
-        b._commit(f"層 {i + 1} に {new.name} を入れる", [("material", material_id)], fn)
+        b._commit(i18n.t("library.history.fill", layer=i + 1, name=new.name), [("material", material_id)], fn)
         if missing:
-            b._notify_ok(f"層 {i + 1} に {new.name} を入れました。要入力: " + "・".join(missing), "danger", "undo")
+            b._notify_ok(i18n.t("library.notice.filled_missing", layer=i + 1, name=new.name, items=i18n.t("library.sep").join(missing)), "danger", "undo")
         else:
-            b._notify_ok(f"層 {i + 1} に {new.name} を入れました（値は出典つき）", "success", "undo")
+            b._notify_ok(i18n.t("library.notice.filled", layer=i + 1, name=new.name), "success", "undo")
         return ""
 
     @Slot(str, result=str)
     def deleteMine(self, name: str) -> str:
         if not any(x.name == name for x in user_presets()):
-            return "マイ材料にその名前がありません"
+            return i18n.t("library.err.no_mine")
         try:
             delete_user_preset(name)
         except OSError as e:
-            return f"削除できませんでした（{e.strerror or e}）"
+            return i18n.t("library.err.delete_failed", reason=e.strerror or e)
         self.mineChanged.emit()
         return ""

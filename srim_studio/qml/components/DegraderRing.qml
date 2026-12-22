@@ -55,7 +55,7 @@ Item {
     }
     function nameOf(k) {
         var i = entryAt(k);
-        return i >= 0 && i < entries.length ? entries[i].name : "未割り当て";
+        return i >= 0 && i < entries.length ? entries[i].name : i18n.t1("degrader.ring.unassigned");
     }
 
     onRingChanged: cv.requestPaint()
@@ -131,7 +131,7 @@ Item {
             readonly property var e: root.entries[root.entryAt(index)]
             x: root.cx + rr * Math.cos(ang) - width / 2
             y: root.cy + rr * Math.sin(ang) - height / 2
-            text: Tone.shortName(e)
+            text: Tone.shortName(e, i18n.t1("degrader.short.open"), i18n.t1("degrader.short.shield"))
             role: "caption"
             medium: true
             numeric: e !== undefined && e.kind === "foil" && e.thicknessUm > 0
@@ -159,7 +159,7 @@ Item {
         UiText {
             anchors.horizontalCenter: parent.horizontalCenter
             readonly property int shownSlot: root.hoverSlot >= 0 ? root.hoverSlot : (root.activeFocus ? root.cursor : -1)
-            text: shownSlot >= 0 ? "スロット " + (shownSlot + 1) : root.count + " スロット"
+            text: shownSlot >= 0 ? i18n.t("degrader.ring.slot", { n: shownSlot + 1 }) : i18n.tn("degrader.ring.count", root.count, {})
             role: shownSlot >= 0 ? "caption" : "bodyStrong"
             numeric: false
         }
@@ -167,7 +167,7 @@ Item {
             objectName: "degraderRingHover"
             anchors.horizontalCenter: parent.horizontalCenter
             readonly property int shownSlot: root.hoverSlot >= 0 ? root.hoverSlot : (root.activeFocus ? root.cursor : -1)
-            text: shownSlot >= 0 ? root.nameOf(shownSlot) : "12 時から時計回り"
+            text: shownSlot >= 0 ? root.nameOf(shownSlot) : i18n.t1("degrader.ring.clockwise")
             role: "caption"; muted: shownSlot < 0
             maxWidth: root.rIn * 1.7
         }

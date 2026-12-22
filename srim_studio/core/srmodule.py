@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .messages import CodedError
 from .trimin import NL, ascii_name
 
 SR_DIR = "SR Module"
@@ -30,8 +31,8 @@ _ROW = re.compile(r"^\s*([\d.]+)\s+(eV|keV|MeV|GeV)\s+([\d.Ee+-]+)\s+([\d.Ee+-]+
                   r"([\d.]+)\s+(A|um|mm|m|km)\s+([\d.]+)\s+(A|um|mm|m|km)\s*$")
 
 
-class SRModuleError(Exception):
-    pass
+class SRModuleError(CodedError):
+    """SR Module の失敗。コード（saved.run.sr.*）を運ぶ（ディグレーダーの計算の失敗として c.error に入る）。"""
 
 
 @dataclass(frozen=True)
@@ -76,9 +77,9 @@ def parse_output(text: str) -> StoppingTable:
             rows.append((float(g[0]) * _E_UNIT[g[1]], float(g[2]), float(g[3]), float(g[4]) * _L_UNIT[g[5]],
                          float(g[6]) * _L_UNIT[g[7]], float(g[8]) * _L_UNIT[g[9]]))
     if len(rows) < 2:
-        raise SRModuleError("SR Module の出力に表がありません")
+        raise SRModuleError("run.sr.no_table")
     if not re.search(r"Stopping Units =\s*keV/micron", text):
-        raise SRModuleError("SR Module の阻止能の単位が keV/micron ではありません")
+        raise SRModuleError("run.sr.units")
     a = np.array(rows, dtype=float)
     return StoppingTable(*(a[:, i] for i in range(6)))
 
@@ -111,7 +112,7 @@ def stopping_table(srim_dir: Path, work_dir: Path, ion_z: int, ion_mass: float, 
             return _CACHE[key]
         src = Path(srim_dir) / SR_DIR
         if not (src / "SRModule.exe").is_file():
-            raise SRModuleError(f"SR Module が見つかりません: {src}")
+            raise SRModuleError("run.sr.not_found", path=str(src))
         w = Path(work_dir) / "_srmodule"
         if not (w / "SRModule.exe").is_file():
             shutil.copytree(src, w, dirs_exist_ok=True)
@@ -123,7 +124,7 @@ def stopping_table(srim_dir: Path, work_dir: Path, ion_z: int, ion_mass: float, 
         (w / "SR.IN").write_bytes(sr_in(ion_z, ion_mass, density, atoms, e_max_keV, gas).encode("ascii", "replace"))
         (runner or _run)(w / "SRModule.exe", w, TIMEOUT_S)
         if not out.is_file():
-            raise SRModuleError("SR Module が出力を書きませんでした")
+            raise SRModuleError("run.sr.no_output")
         table = parse_output(out.read_bytes().decode("latin-1"))
         _CACHE[key] = table
         return table
@@ -139,7 +140,7 @@ def _run(exe: Path, cwd: Path, timeout: float) -> None:
     except subprocess.TimeoutExpired:
         p.kill()            # 自分で起こしたプロセスだけを止める
         p.wait(10)
-        raise SRModuleError(f"SR Module が {timeout} 秒で終わりませんでした") from None
+        raise SRModuleError("run.sr.timeout", seconds=timeout) from None
 
 
 def clear_cache() -> None:

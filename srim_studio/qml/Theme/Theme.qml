@@ -114,7 +114,9 @@ QtObject {
     readonly property var refLineCompare: ({ "color": chartSecondary, "width": 1, "dash": [4, 3] })
 
     // 書体（明るい・暗いで共通）。数字は IBM Plex Mono（もともと等幅なので桁と小数点がそろう）
-    readonly property string fontSans: "IBM Plex Sans JP"
+    // その言語の書体に無い字は、同梱のほかの書体で描かれる（app/qmlcheck.py の FONT_FALLBACK）。i18n の無い見本・初回の窓は日本語の書体
+    readonly property string fontSans: fontSansFor(typeof i18n === "undefined" ? "ja" : i18n.lang)
+    function fontSansFor(lang) { return ({ "ko": "IBM Plex Sans KR", "zh": "IBM Plex Sans SC" })[lang] || "IBM Plex Sans JP" }
     readonly property string fontNum: "IBM Plex Mono"
     readonly property var numFeatures: ({ "tnum": 1 })
 

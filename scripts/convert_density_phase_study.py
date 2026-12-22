@@ -34,6 +34,8 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 import migrate_grades as G  # noqa: E402
 
+from srim_studio.core.locator_alias import english_locator  # noqa: E402
+
 OUT = ROOT / "srim_studio/core/params/data/phase2026_density.json"
 SOURCES_JSON = ROOT / "srim_studio/core/ed/data/sources.json"
 FETCHED = HERE / "data" / "phase_sources.json"
@@ -73,7 +75,7 @@ PHASE = {  # phase_en → 相の鍵（migrate_grades.PHASE_BY_EN と同じ書き
     "beta-si3n4": "beta-Si3N4", "h-bn": "hexagonal", "c-bn": "cubic", "boron carbide (b12c3)": "B4C",
     "uo2 (fluorite)": "fluorite", **{f"{n} mol% y2o3 {ph}": ph for n in "345" for ph in ("tetragonal", "cubic")}, "tho2 (thorianite)": "fluorite", "ceria": "fluorite",
 }
-OVERRIDE = {"beta-quartz": ("D", "高温相（β 石英は約 846 K 以上で安定）の値で、測定温度は未確認。室温の試料には使わない")}
+OVERRIDE = {"beta-quartz": "D"}   # 理由の文は ja/litdata.json の litdata.reason.<記録の id>
 SAME_DATA = {("ZrO2", "monoclinic", 5.81): "density.ZrO2.monoclinic.xray"}  # 調査「前々回5.81と同じセル」
 
 # 出典の欄（正規表現）→ 出典。著者は調査の本文の表記（姓だけ。DOI が見つかれば Crossref の著者を使う）。doi のあるものは Crossref、cite は Crossref の書誌検索、manual は手書き
@@ -279,11 +281,11 @@ def convert(rows: list[dict], src_of: dict[str, str]) -> tuple[list[dict], dict[
         rid = base if used[base] == 1 else f"{base}.{used[base]}"
         rec = {"id": rid, "param": "density", "element": None, "host_formula": host, "phase_ja": r["phase_ja"],
                "phase_en": r["phase_en"], "conditions": r["conditions"], "value": value, "unit": "g/cm3",
-               "uncertainty": unc, "method": METHOD[r["method"]], "source_id": sid, "locator": locator,
+               "uncertainty": unc, "method": METHOD[r["method"]], "source_id": sid, "locator": english_locator(locator),
                "note": "; ".join(notes), "added_by": ADDED_BY, "added_on": ADDED_ON, "verification": conf,
                "phase": phase, "temperature_K": G.temperature_from(r["conditions"])}
         if phase in OVERRIDE:
-            rec["grade_override"], rec["grade_override_reason"] = OVERRIDE[phase]
+            rec["grade_override"], rec["grade_override_reason"] = OVERRIDE[phase], f"litdata.reason.{rid}"
         same = SAME_DATA.get((host, phase, round(value, 3)))
         if same:
             rec["same_data_as"] = same

@@ -40,7 +40,7 @@ def test_no_element_n_or_o_for_steels():
 def test_hbn_monolayer_is_reference_only():
     recs, srcs = load_db(cache_path=NO_CACHE)
     r = next(x for x in recs if x.id == "lit.bn.N.kotakoski2010.monolayer-sputter")
-    assert not r.recommendable and r.grade == "D" and "バルク" in r.grade_reason_ja
+    assert not r.recommendable and r.grade == "D" and "バルク" in r.grade_reason
     assert r in search(recs, srcs, element="N")           # 候補一覧には参考として出る
     for f in ("BN", "AlN", "GaN"):                        # 推薦には使わない（N は要入力のまま）
         n = next(x for x in recommend(parse_formula(f), recs, srcs, "auto") if x.element == "N")

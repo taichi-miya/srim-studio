@@ -80,7 +80,7 @@ def test_via_trail_present(db):
     assert (r.source_id, r.via_source_id, r.via_locator) == ("maury1976", "nordlund2006", "Table 1")
     assert _rec(db, "lit.al2o3.O.pells1983.minimum-orientation-not-").via_source_id == "yuan2017"
     cod = _rec(db, "density.sio2.moganite.heaney2001")
-    assert cod.source_id == "heaney2001" and cod.via_locator.startswith("COD 9002648") and cod.locator == "原典未確認"
+    assert cod.source_id == "heaney2001" and cod.via_locator.startswith("COD 9002648") and cod.locator == "original not checked"
     cod = _rec(db, "density.sio2.coesite.angel2003")   # 2026-12-12 に原典で確認：場所は原典、経路は残す
     assert cod.via_locator.startswith("COD 9007161") and cod.locator == "Table 2 p.170"
     assert _rec(db, "density.8YSZ.ingel").via_source_id == "ghazanfari2017"
@@ -99,7 +99,7 @@ def test_verification_upgrades_and_unverified(db):
     # 原典未確認：値も確度 B もそのまま、出典は原典、注記で知らせる
     r = _rec(db, "density.w.astm-b311.lit2026")
     assert (r.value, r.verification, r.source_id) == (19.0, "B", "hirai2017") and "原典未確認" in r.note
-    assert r.locator == "原典未確認"
+    assert r.locator == "original not checked"
     assert "原典未確認" in _rec(db, "lit.fe.Fe.nordlund2006.averaged").note
 
 
@@ -108,7 +108,7 @@ def test_mismatch_flagged_but_value_kept(db):
     r = ed[CU]
     assert r.value_eV == 19.0 and r.temperature_K == 4.2 and r.verification == "B" and r.source_id == "urban1981"
     assert "16.5 eV（10 K）" in r.needs_check and "17.5 eV（70 K）" in r.needs_check
-    assert r.grade == "D" and r.grade_reason_ja.startswith("要確認：")
+    assert r.grade == "D" and r.grade_reason.startswith("要確認：")
     assert {"text": "要確認", "kind": "check", "tip": r.needs_check} in ed_tags(r, src.get(r.source_id))
     assert any(row["label"] == "要確認" for row in ed_info(r, src.get(r.source_id))["rows"])
     recs = recommend({"Cu": 1.0}, list(ed.values()), src)
@@ -132,7 +132,7 @@ def test_temperatures_in_kelvin(db):
     t = next(x for x in param_tags(bq, psrc.get(bq.source_id)) if x["kind"] == "temperature")
     assert t["text"] == "863 K"
     assert any(row["label"] == "温度" and row["text"].startswith("863.15 K") for row in param_info(bq, None)["rows"])
-    assert bq.grade == "D" and "863 K" in bq.grade_reason_ja
+    assert bq.grade == "D" and "863 K" in bq.grade_reason
     assert _rec(db, "lit.mo.Mo.vajda2004.minimum").temperature_K == 70.0
     assert _rec(db, "density.sic.amorphous.jiang2004").temperature_K == 295.0
     assert _rec(db, "density.mgal2o4.spinel.peterson1991").temperature_K == 293.0
@@ -152,7 +152,7 @@ def test_ma956_duplicate_hidden(db):
 def test_undated_original_label_has_no_year_zero(db):
     _, _, par, _, psrc = db
     r = par["density.fe69-31cr18-98al10-59ti0-543.plansee-spec.lit2026"]
-    assert cite_param(r, psrc) == "Plansee 原典未確認"
+    assert cite_param(r, psrc) == "Plansee original not checked"
 
 
 # 2026-12-12 追記：本人が取った原典 28 本で確かめた 34 件（33 件 A、4H は帰属の誤りで候補から外す）
@@ -176,7 +176,7 @@ def test_addendum_20261212_originals_read(db):
     for rid in ADD_A_1212:
         r = _rec(db, rid)
         assert r.verification == "A" and "[A]" in r.note and "原典未確認" not in r.note, rid
-        assert r.locator and r.locator != "原典未確認", rid
+        assert r.locator and r.locator != "original not checked", rid
     # 値を直した 3 件（原典のセル・モル体積から計算し直し）
     assert _rec(db, "density.fe.gamma-fe-fcc.basinski1955").value == 7.648        # kX → Å の換算漏れ（前 7.697）
     assert "3.6394 kX" in _rec(db, "density.fe.gamma-fe-fcc.basinski1955").conditions

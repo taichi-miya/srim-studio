@@ -13,25 +13,36 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 from srim_studio.core.batch import to_job
 from srim_studio.core.eta import job_seconds
 from srim_studio.core.sequence import SequenceQueue, new_run, new_sequence, run_state, schedule
-from srim_studio.core.messages import render
-from srim_studio.core.workspace import (STATE_LABEL_JA, _parse_dt, date_group, duplicate_calc, energy_text, migrate_sequences,
-                                        sequence_of)
+from srim_studio.core.messages import msg as code_msg, render, saved_value
+from srim_studio import i18n
+from srim_studio.core.workspace import _parse_dt, date_group, duplicate_calc, energy_text, migrate_sequences, sequence_of
 
 from .composition import stack_layers
 
-BATCH_STATE = {"draft": "未実行", "running": "実行中", "done": "完了", "failed": "失敗", "cancelled": "中止",
-               "skipped": "飛ばした", "pending": "待ち"}
-MODE_SHORT = {1: "K-P quick", 2: "Full cascade", 3: "表面スパッタ"}
+BATCH_STATE = {code: f"sequence.state.{code}" for code in
+               ("draft", "running", "done", "failed", "cancelled", "skipped", "pending")}     # コード → キー（表示する時に t()）
+MODE_SHORT = {1: "sequence.mode.1", 2: "sequence.mode.2", 3: "sequence.mode.3"}
 
 # 計算の設定（3 計算の部品棚）。押すと選んでいるバッチのモードとイオン数を変える
+# 名前と説明は sequence.preset.<id>.name／.detail（説明が空のものは無い）。calcPresets() が表示の時に t() する
 CALC_PRESETS = [
-    {"id": "kp", "name": "K-P quick", "calc": 1, "n_ions": 30000, "detail": "損傷を簡易計算"},
-    {"id": "fc", "name": "Full cascade", "calc": 2, "n_ions": 5000, "detail": "反跳原子まで"},
-    {"id": "trial", "name": "少数で確認", "calc": 1, "n_ions": 200, "detail": "動作の確認用"},
-    {"id": "kp_l", "name": "K-P quick 大", "calc": 1, "n_ions": 100000, "detail": ""},
-    {"id": "sp", "name": "表面スパッタ", "calc": 3, "n_ions": 10000, "detail": ""},
-    {"id": "kp_s", "name": "K-P quick 小", "calc": 1, "n_ions": 3000, "detail": ""},
+    {"id": "kp", "calc": 1, "n_ions": 30000, "detail": True},
+    {"id": "fc", "calc": 2, "n_ions": 5000, "detail": True},
+    {"id": "trial", "calc": 1, "n_ions": 200, "detail": True},
+    {"id": "kp_l", "calc": 1, "n_ions": 100000, "detail": False},
+    {"id": "sp", "calc": 3, "n_ions": 10000, "detail": False},
+    {"id": "kp_s", "calc": 1, "n_ions": 3000, "detail": False},
 ]
+
+
+_LEGACY_TITLE_PREFIXES = ("新しいシーケンス", "New sequence")   # i18n: keep 保存済みの題の数え方の互換（訳文を変えても数えられるよう固定）
+
+
+def _new_sequence(title: str):
+    """新しいシーケンス。最初のグループの題も、作った時の言語で付ける（core の new_sequence は日本語の既定名を付ける）。"""
+    s = new_sequence(title)
+    s.groups[0].title = i18n.t("sequence.group_default", n=1)
+    return s
 
 
 def _hm(dt: datetime) -> str:
@@ -42,7 +53,7 @@ def _dur(sec: float | None) -> str:
     if sec is None:
         return "—"
     m = max(1, round(sec / 60))
-    return f"{m // 60} 時間 {m % 60} 分" if m >= 60 else f"{m} 分"
+    return i18n.t("sequence.dur_hm", h=m // 60, m=m % 60) if m >= 60 else i18n.t("sequence.dur_m", m=m)
 
 
 class SequenceController(QObject):
@@ -89,7 +100,7 @@ class SequenceController(QObject):
         tabs = [t for t in ui.get("setupTabs", []) if t in ws.sequences]
         if not tabs:
             if not ws.sequences:
-                s = new_sequence("新しいシーケンス")
+                s = _new_sequence(i18n.t("sequence.new_title"))
                 ws.sequences[s.id] = s
                 ui["seq_counter"] = ui.get("seq_counter", 0) + 1
             tabs = [max(ws.sequences.values(), key=lambda s: s.created_at).id]
@@ -164,10 +175,10 @@ class SequenceController(QObject):
         ws = self._b.ws
         ui = self._ui()
         if "seq_counter" not in ui:      # 旧いファイル：既存の題から旧来の数え方で初期化
-            ui["seq_counter"] = sum(1 for s in ws.sequences.values() if s.title.startswith("新しいシーケンス"))
+            ui["seq_counter"] = sum(1 for s in ws.sequences.values() if s.title.startswith(_LEGACY_TITLE_PREFIXES))
         ui["seq_counter"] += 1
         n = ui["seq_counter"]
-        s = new_sequence("新しいシーケンス" if n == 1 else f"新しいシーケンス {n}")
+        s = _new_sequence(i18n.t("sequence.new_title") if n == 1 else i18n.t("sequence.new_title_n", n=n))   # 作った時の言語の題（保存したら利用者のデータ）
         ws.sequences[s.id] = s
         self._ui().setdefault("setupTabs", []).append(s.id)
         self._ui()["currentSeq"] = s.id
@@ -219,7 +230,7 @@ class SequenceController(QObject):
             if s.group_of(cid) is None:
                 s.place(cid)
         if ids:
-            self._b._notify_ok(f"シーケンス「{s.title}」に {len(ids)} バッチを足しました", "success")
+            self._b._notify_ok(i18n.tn("sequence.added", len(ids), title=s.title), "success")
         self._touch()
 
     @Slot(str, int)
@@ -255,7 +266,7 @@ class SequenceController(QObject):
         s = self.current()
         if s is None:
             return ""
-        g = s.group_batches([str(i) for i in calc_ids])
+        g = s.group_batches([str(i) for i in calc_ids], i18n.t("sequence.group_default", n=len(s.groups) + 1))
         if g is None:
             return ""
         self._touch()
@@ -265,7 +276,7 @@ class SequenceController(QObject):
     def addGroup(self) -> None:
         s = self.current()
         if s is not None:
-            s.add_group()
+            s.add_group(i18n.t("sequence.group_default", n=len(s.groups) + 1))
             self._touch()
 
     @Slot(str, str)
@@ -363,12 +374,12 @@ class SequenceController(QObject):
         b, ws = self._b, self._b.ws
         m, bm = ws.materials.get(c.material_id), ws.beams.get(c.beam_id)
         code = b._state_code(c)
-        label = STATE_LABEL_JA[code]
+        label = i18n.t(f"calc.state.{code}")
         if self._queue is not None and c.id in self._queue.states and self._queue.states[c.id] == "pending":
-            label = "待ち"
+            label = i18n.t(BATCH_STATE["pending"])
         rdir = os.path.normcase(str(Path(c.result_dir).absolute())) if c.result_dir else ""
         ci = b._run.conc_of(c)        # 走らせる本数（3 計算の分割の図と同じ）
-        return {"id": c.id, "title": b._calc_title(c), "mode": MODE_SHORT.get(c.calc, f"モード {c.calc}"),
+        return {"id": c.id, "title": b._calc_title(c), "mode": i18n.t(MODE_SHORT[c.calc]) if c.calc in MODE_SHORT else i18n.t("sequence.mode.other", code=c.calc),
                 "calc": c.calc, "nIons": c.n_ions, "threads": ci["conc"], "threadsSet": c.threads,
                 "concAuto": not c.threads, "concUndecided": ci["basis"] == "unmeasured",
                 "split": c.split, "state": c.state, "stateLabel": label, "stateCode": code,
@@ -447,23 +458,23 @@ class SequenceController(QObject):
                 states.append(st)
                 rdir = os.path.normcase(str(Path(c.result_dir).absolute())) if c.result_dir else ""
                 batches.append({"id": c.id, "title": b._calc_title(c), "state": st,
-                                "stateLabel": BATCH_STATE.get(st, st), "resultId": rdir if rdir in b._results else ""})
+                                "stateLabel": i18n.t(BATCH_STATE[st]) if st in BATCH_STATE else st, "resultId": rdir if rdir in b._results else ""})
             live = r.id == self._run_id and self._queue is not None
             state = "queued" if r.id in self._waiting else ("running" if live else r.state)
             n, done = len(calcs), sum(s == "done" for s in states)
             failed = sum(s == "failed" for s in states)
             progress = ""
             if state == "running":
-                text = f"実行中 {min(n, done + 1)} / {n}"
+                text = i18n.t("sequence.history.running", cur=min(n, done + 1), n=n)
                 progress = f"{min(n, done + 1)} / {n}"
             elif state == "queued":
-                text = "待ち"
+                text = i18n.t("sequence.history.queued")
             elif failed:
-                text = f"{failed} 件が失敗しました"
+                text = i18n.tn("sequence.history.failed", failed)
             elif state == "canceled":
-                text = "中止"
+                text = i18n.t("sequence.history.cancelled")
             else:
-                text = "完了"
+                text = i18n.t("sequence.history.done")
             fields = [r.title, *[x["title"] for x in batches], dt.strftime("%Y-%m-%d"), f"{dt.month}/{dt.day}"]
             if q.strip() and not all(any(t.lower() in f.lower() for f in fields) for t in q.split()):
                 continue
@@ -517,7 +528,7 @@ class SequenceController(QObject):
         r = ws.runs.get(run_id)
         if r is None:
             return ""
-        s = new_sequence(f"{r.title} の複製")
+        s = _new_sequence(i18n.t("sequence.copy_title", title=r.title))
         ws.sequences[s.id] = s
         now = datetime.now()
         for cid in r.batch_ids:
@@ -529,7 +540,7 @@ class SequenceController(QObject):
         self._b._save()
         self._b._refresh()
         self.changed.emit()
-        self._b._notify_ok(f"新しいシーケンス「{s.title}」を作りました", "success")
+        self._b._notify_ok(i18n.t("sequence.created", title=s.title), "success")
         return s.id
 
     # ---- すべて実行 ----
@@ -542,8 +553,9 @@ class SequenceController(QObject):
         ids = self._plain([i for i in s.order() if i in self._b.ws.calcs
                            and self._b.ws.calcs[i].state in ("draft", "failed", "cancelled")])
         if not ids:
-            self._b._notify("見積もるバッチがありません", "danger")
-            return "見積もるバッチがありません"
+            msg = i18n.t("sequence.err.nothing_to_estimate")
+            self._b._notify(msg, "danger")
+            return msg
         return self._b._run.estimate(ids)
 
     @Slot(result=str)
@@ -554,7 +566,7 @@ class SequenceController(QObject):
         if s is None:
             return ""
         if s.unplaced and not s.order():
-            msg = "まだ並びに入っていません。バッチを「シーケンスに足す」で並べてください"
+            msg = i18n.t("sequence.err.not_in_order")
             b._notify(msg, "danger")
             return msg
         ids = [i for i in s.order() if i in ws.calcs and ws.calcs[i].state in ("draft", "failed", "cancelled")]
@@ -579,11 +591,11 @@ class SequenceController(QObject):
     def _enqueue(self, s, ids: list) -> str:
         b, ws = self._b, self._b.ws
         if not ids:
-            msg = "実行できるバッチがありません（実行済みのバッチは複製して新しく作ってください）"
+            msg = i18n.t("sequence.err.nothing_to_run")
             b._notify(msg, "danger")
             return msg
         if self._run_mine_is(s.id) or any(ws.runs[r].sequence_id == s.id for r in self._waiting if r in ws.runs):
-            msg = "このシーケンスはもう実行しています（終わってから、もう一度押してください）"
+            msg = i18n.t("sequence.err.already_running")
             b._notify(msg, "danger")
             return msg
         r = new_run(s.title, ids, s.id)
@@ -594,7 +606,7 @@ class SequenceController(QObject):
         if self._queue is None and b._run.state == "idle" and not b._degraders.busy():
             self._start_next_run(interactive=True)
         else:
-            b._notify_ok(f"「{s.title}」はいまの実行のあとに始めます", "info")
+            b._notify_ok(i18n.t("sequence.queued_after", title=s.title), "info")
         self.changed.emit()
         return ""
 
@@ -627,7 +639,7 @@ class SequenceController(QObject):
             plain = self._plain(r.batch_ids)
             if plain and any(v is None for v in self._seconds(plain).values()):
                 self._pending_start, self._pending_interactive = True, interactive
-                b._notify("未見積もりのバッチがあるので、先に見積もります", "info")
+                b._notify(i18n.t("sequence.est_first"), "info")
                 if b._run._estimate(plain, False):
                     self._pending_start = False
                     self._step()
@@ -647,7 +659,7 @@ class SequenceController(QObject):
             self._pending_start = False
             if self._queue is not None:
                 self._queue.cancel()
-            self._end_run("canceled", "見積もりを中止しました")
+            self._end_run("canceled", code_msg("seq.estimate_cancelled"))
 
     def _step(self) -> None:
         """キューの次のバッチを走らせる。無ければ実行を終える。"""
@@ -679,8 +691,8 @@ class SequenceController(QObject):
                 continue
             q.mark(cid, "failed")
             if c is not None:
-                c.error = msg
-            b._notify(f"バッチを始められませんでした（{msg}）", "danger")
+                c.error = saved_value(msg)      # 画面の文（今の言語）でなくコード。旧い欄は日本語で残る
+            b._notify(i18n.t("sequence.err.start_failed", msg=msg), "danger")
             if not q.remaining():
                 break
         self._end_run(None)
@@ -717,7 +729,7 @@ class SequenceController(QObject):
         if self._queue is None and self._waiting and b._run.state == "idle" and not b._degraders.busy():
             self._start_next_run()
 
-    def _end_run(self, state: str | None, reason: str = "") -> None:
+    def _end_run(self, state: str | None, reason: str | dict = "") -> None:
         b, ws = self._b, self._b.ws
         q, rid = self._queue, self._run_id
         self._queue, self._run_id = None, ""
@@ -734,12 +746,12 @@ class SequenceController(QObject):
             r.finished_at = datetime.now().isoformat(timespec="seconds")
             b._save()
             if r.state == "done":
-                b._notify_ok(f"「{r.title}」の {done} バッチがすべて完了しました", "success", "open_result")
+                b._notify_ok(i18n.tn("sequence.run.done", done, title=r.title), "success", "open_result")
             elif r.state == "failed":
-                b._notify(f"「{r.title}」：{failed} 件が失敗しました（完了 {done} 件）" +
-                          (f"。{render(r.stopped_reason)}" if r.stopped_reason else ""), "danger")
+                b._notify(i18n.t("sequence.run.failed", title=r.title, failed=failed, done=done) +
+                          (i18n.t("sequence.run.failed_reason", reason=render(r.stopped_reason)) if r.stopped_reason else ""), "danger")
             else:
-                b._notify(f"「{r.title}」を中止しました（完了 {done} 件）", "info")
+                b._notify(i18n.t("sequence.run.cancelled", title=r.title, done=done), "info")
         self.changed.emit()
         if self._waiting and b._run.state == "idle" and not b._degraders.busy():
             self._start_next_run()
@@ -791,7 +803,8 @@ class SequenceController(QObject):
 
     @Slot(result="QVariantList")
     def calcPresets(self) -> list:
-        return [dict(p) for p in CALC_PRESETS]
+        return [{**p, "name": i18n.t(f"sequence.preset.{p['id']}.name"),
+                 "detail": i18n.t(f"sequence.preset.{p['id']}.detail") if p["detail"] else ""} for p in CALC_PRESETS]
 
     @Slot(str, "QVariantList", result=str)
     def applyPreset(self, preset_id: str, calc_ids: list) -> str:

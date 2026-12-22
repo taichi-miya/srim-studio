@@ -1,0 +1,31 @@
+{
+  "cli.srim_not_set": "The SRIM location is not set. Specify it with --srim-dir or the environment variable SRIM_STUDIO_SRIM_DIR.",
+  "cli.srim_ok": "SRIM: {path} is usable.",
+  "cli.no_work_dir": "Could not determine the work folder. Choose a work folder in Settings.",
+  "cli.work_dir_ok": "Work folder: {path} is usable.",
+  "cli.time.h_m": "{h} h {m} min",
+  "cli.time.m_s": "{m} min {s} s",
+  "cli.no_draw_active": "Drawing is stopped to calculate faster (identical results were confirmed on this PC).",
+  "cli.batch_unreadable": "Cannot read the batch file: {error}",
+  "cli.batch_empty": "The batch has no jobs.",
+  "cli.estimating": "Estimating… (short runs with a small number of ions)",
+  "cli.estimate_line": {
+    "one": "{name}: {sec} s/ion (single run), {n} ion with {conc} runs at once: about {time}",
+    "other": "{name}: {sec} s/ion (single run), {n} ions with {conc} runs at once: about {time}"
+  },
+  "cli.estimate_failed": "{name}: could not estimate",
+  "cli.estimate_total": "Total: about {time} (up to {workers} runs at once)",
+  "cli.remaining": "  about {time} left",
+  "cli.cancelled": "Cancelled.",
+  "cli.run_failed": "Could not run: {error}",
+  "cli.job_done": "Done: {name} -> {out}",
+  "cli.job_failed": "Failed: {name} ({state}): {error}",
+  "cli.error": "Error: {error}",
+  "cli.summary": "Summary: {path}",
+  "cli.no_gui": "Cannot open the window (PySide6 could not be loaded): {error}",
+  "cli.help.description": "Run SRIM-2013 in parallel and in batches",
+  "cli.help.run": "Run a batch JSON file",
+  "cli.help.estimate_only": "Only estimate and show the duration (short runs with a small number of ions)",
+  "cli.help.draw": "Keep drawing (turns off the “Stop drawing (faster)” setting for this run only)",
+  "cli.help.check": "Check the SRIM location and the work folder"
+}

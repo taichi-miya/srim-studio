@@ -1,0 +1,24 @@
+{
+ "forbidden": [
+  ["(?i)\\bdose\\b", "Dose"],
+  ["(?i)\\bvalence\\b", "Valence"],
+  ["(?i)\\bsum\\b", "Sum"],
+  ["(?i)\\baccuracy\\b", "Accuracy"],
+  ["(?i)\\banalyze\\b", "Analyze"]
+ ],
+ "terms": [
+  ["E_d", "1-6", "E_d"],
+  ["K-P", "3-2", "K-P|Kinchin"],
+  ["Full cascade", "3-2", "Full cascade"],
+  ["Seed", "3-5", "[Ss]eed"],
+  ["Chunk", "3-8", "[Cc]hunk"],
+  ["Parallel runs", "3-8", "[Pp]arallel runs"],
+  ["R_p", "4-4", "R_p"],
+  ["Fluence Φ", "4-5", "Φ"],
+  ["Plastic zone", "4-9", "[Pp]lastic zone"],
+  ["Nanoindentation", "4-9", "[Nn]anoindentation"],
+  ["Degrader", "2-4", "[Dd]egrader"],
+  ["Charge state", "2-2", "[Cc]harge state"]
+ ],
+ "limits": null
+}

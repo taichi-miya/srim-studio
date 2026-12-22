@@ -39,7 +39,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from srim_studio.app.composition import to_atomic  # noqa: E402
+from srim_studio.core.ed.model import LITERAL_CODES  # noqa: E402
 from srim_studio.core.elements import load_atomdata, parse_formula  # noqa: E402
+from srim_studio.core.locator_alias import english_locator  # noqa: E402
 
 CACHE = Path(__file__).resolve().parent / "data" / "srim_usage_crossref.json"
 USAGE_OUT = ROOT / "srim_studio/core/ed/data/srim_usage.json"
@@ -401,6 +403,7 @@ def convert(rows: list[dict], doi_to_id: dict[str, str], weights: dict[str, floa
                 status["ed"] = ed_note
             if ed_all is not None and not at:
                 status["ed"] = "化合物で 1 値（論文の書き方）。組成も at% にできない"
+            status = {k: LITERAL_CODES.get(v, v) for k, v in status.items()}   # 決まった言葉は辞書のキー（litdata）で書く
             target = r["target_name"] + (f"：{sub}" if sub else "")
             sid = doi_to_id[r["doi"]]
             base = f"usage.{sid}.{_slug(sub or r['target_name'])}"
@@ -416,9 +419,10 @@ def convert(rows: list[dict], doi_to_id: dict[str, str], weights: dict[str, floa
                 "target_name": target, "composition_at_pct": at,
                 "composition_text": _comp_text(r["composition"], sub), "composition_basis": unit or "",
                 "density": _num(r["density"]), "ed_eV": ed, "ed_all_eV": all_mark, "ed_other_eV": other,
-                "locator": r["locator"], "srim_mode": mode, "srim_mode_text": r["srim_mode"] if r["srim_mode"] not in MISSING else "",
+                "locator": english_locator(r["locator"]), "srim_mode": mode, "srim_mode_text": r["srim_mode"] if r["srim_mode"] not in MISSING else "",
                 "dpa_definition": r["dpa_definition"] if r["dpa_definition"] not in ("—",) else "",
                 "lattice_eV": {}, "surface_eV": {}, "srim_version": ver, "status": status,
+                **({"composition_kind": "nominal"} if key in NOMINAL_COMPOSITION else {}),
                 "note": r["note"], "verification": r["confidence"], "added_by": ADDED_BY,
                 "added_on": r.get("_added_on", ADDED_ON)})
     return out

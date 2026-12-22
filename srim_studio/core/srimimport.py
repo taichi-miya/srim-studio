@@ -11,13 +11,11 @@ import time
 import zipfile
 from pathlib import Path, PurePosixPath
 
+from srim_studio import i18n
 from .config import config_dir
 from .platform import check_srim_dir
 
 TARGET_NAME = "SRIM-2013"
-NOT_SUPPORTED = ("この形式は取り込めません。TRIM.exe の入っている SRIM のフォルダか、SRIM の .zip を選んでください。"
-                 "SRIM-2013 の配布物（SRIM-2013-Std.exe など）は自己解凍形式なので、一度実行して展開してから、"
-                 "展開したフォルダ（TRIM.exe と SRIM-Setup フォルダがあるところ）を選んでください。")
 
 
 class SrimImportError(Exception):
@@ -33,11 +31,11 @@ def import_target() -> Path:
 def default_roots() -> list[Path]:
     """SRIM がありそうな場所。各フォルダの直下の「SRIM」で始まるフォルダ・zip を見る。"""
     home = Path(os.environ.get("USERPROFILE") or Path.home())
-    roots = [home / "Documents", home / "ドキュメント", home / "Downloads", home / "Desktop"]
+    roots = [home / "Documents", home / "ドキュメント", home / "Downloads", home / "Desktop"]   # i18n: keep Windows の日本語版のフォルダ名
     for k in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
         if v := os.environ.get(k):
-            roots += [Path(v) / "Documents", Path(v) / "ドキュメント", Path(v)]
-    roots += [home / "OneDrive" / "Documents", home / "OneDrive" / "ドキュメント"]
+            roots += [Path(v) / "Documents", Path(v) / "ドキュメント", Path(v)]   # i18n: keep Windows の日本語版のフォルダ名
+    roots += [home / "OneDrive" / "Documents", home / "OneDrive" / "ドキュメント"]   # i18n: keep Windows の日本語版のフォルダ名
     for k in ("ProgramFiles", "ProgramFiles(x86)"):
         if v := os.environ.get(k):
             roots.append(Path(v))
@@ -69,10 +67,10 @@ def find_candidates(roots: list[Path] | None = None, target: Path | None = None)
                 if e.is_dir():
                     seen.add(key)
                     if not check_srim_dir(e):       # 使えないフォルダ（SRIM Outputs など）は出さない
-                        out.append({"path": str(e), "kind": "folder", "ok": True, "note": "SRIM のフォルダ"})
+                        out.append({"path": str(e), "kind": "folder", "ok": True, "note": i18n.t("run.import.note_folder")})
                 elif e.suffix.lower() == ".zip" and e.is_file():
                     seen.add(key)
-                    out.append({"path": str(e), "kind": "zip", "ok": True, "note": "SRIM の zip（取り込むときに中身を確かめます）"})
+                    out.append({"path": str(e), "kind": "zip", "ok": True, "note": i18n.t("run.import.note_zip")})
             except OSError:
                 continue
     out.sort(key=lambda c: (c["kind"] != "folder", c["path"].lower()))
@@ -101,11 +99,11 @@ def _zip_root(names: list[str]) -> str:
         if n.endswith(("/", "\\")):
             parts = parts[:-1]
         if p.is_absolute() or n.startswith(("/", "\\")) or any(_bad_part(x) for x in parts):
-            raise SrimImportError(f"zip の中に、取り出すと外に出てしまう名前か Windows で使えない名前があります（{n}）。取り込みません。")
+            raise SrimImportError(i18n.t("run.import.zip_bad_name", name=n))
         if p.name.lower() == "trim.exe":
             roots.append(p.parent)
     if not roots:
-        raise SrimImportError("zip の中に TRIM.exe が見つかりません。SRIM の zip か確かめてください。")
+        raise SrimImportError(i18n.t("run.import.zip_no_trim"))
     root = min(roots, key=lambda r: len(r.parts))
     return "" if str(root) == "." else str(root) + "/"
 
@@ -126,15 +124,15 @@ def _extract_zip(src: Path, dst: Path, progress) -> int:
     try:
         zf = zipfile.ZipFile(src)
     except (zipfile.BadZipFile, OSError) as e:
-        raise SrimImportError(f"zip を開けませんでした（{e}）") from e
+        raise SrimImportError(i18n.t("run.import.zip_open", error=e)) from e
     with zf:
         infos = zf.infolist()
         if len(infos) > MAX_ZIP_ENTRIES:
-            raise SrimImportError(f"zip の中のファイルが多すぎます（{len(infos)} 個、上限 {MAX_ZIP_ENTRIES}）。SRIM の zip か確かめてください。")
+            raise SrimImportError(i18n.t("run.import.zip_too_many", count=len(infos), limit=MAX_ZIP_ENTRIES))
         root = _zip_root([i.filename for i in infos])
         todo = [i for i in infos if not i.is_dir() and i.filename.replace("\\", "/").startswith(root)]
         if sum(i.file_size for i in todo) > MAX_ZIP_BYTES:
-            raise SrimImportError("zip を展開すると大きすぎます（2 GB を超えます）。SRIM の zip か確かめてください。")
+            raise SrimImportError(i18n.t("run.import.zip_too_big"))
         dst.mkdir(parents=True, exist_ok=True)
         base = dst.resolve()
         written = 0
@@ -142,13 +140,13 @@ def _extract_zip(src: Path, dst: Path, progress) -> int:
             rel = info.filename.replace("\\", "/")[len(root):]
             out = dst.joinpath(*PurePosixPath(rel).parts)
             if not out.resolve().is_relative_to(base):
-                raise SrimImportError(f"zip の中に、取り出すと外に出てしまう名前があります（{info.filename}）。取り込みません。")
+                raise SrimImportError(i18n.t("run.import.zip_escape", name=info.filename))
             out.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(info) as r, open(out, "wb") as w:
                 while chunk := r.read(1 << 20):       # 書いた量でも数える（ヘッダーの大きさを偽った zip に備える）
                     written += len(chunk)
                     if written > MAX_ZIP_BYTES:
-                        raise SrimImportError("zip を展開すると大きすぎます（2 GB を超えます）。SRIM の zip か確かめてください。")
+                        raise SrimImportError(i18n.t("run.import.zip_too_big"))
                     w.write(chunk)
             if progress:
                 progress(n, len(todo))
@@ -161,21 +159,21 @@ def import_srim(src, progress=None, target: Path | None = None) -> dict:
     src = Path(str(src).strip().strip('"'))
     target = Path(target) if target else import_target()
     if not src.exists():
-        raise SrimImportError(f"見つかりません: {src}")
+        raise SrimImportError(i18n.t("run.import.not_found", path=src))
     sa, ta = os.path.normcase(os.path.abspath(src)), os.path.normcase(os.path.abspath(target))
     if sa == ta or sa.startswith(ta + os.sep):
-        raise SrimImportError("これはすでに取り込んだ SRIM です。")
+        raise SrimImportError(i18n.t("run.import.already"))
     if ta.startswith(sa + os.sep):
-        raise SrimImportError("取り込み先が選んだフォルダの中にあります。SRIM のフォルダそのものを選んでください。")
+        raise SrimImportError(i18n.t("run.import.target_inside"))
     if src.is_dir():
         problems = check_srim_dir(src)
         if problems:
-            raise SrimImportError("このフォルダは SRIM として使えません：" + " / ".join(problems))
+            raise SrimImportError(i18n.t("run.import.folder_unusable", problems=" / ".join(problems)))
         copy = _copy_folder
     elif src.suffix.lower() == ".zip":
         copy = _extract_zip
     else:
-        raise SrimImportError(NOT_SUPPORTED)
+        raise SrimImportError(i18n.t("run.import.not_supported"))
     target.parent.mkdir(parents=True, exist_ok=True)
     stage = target.with_name(f".{target.name}.importing-{os.getpid()}")
     shutil.rmtree(stage, ignore_errors=True)
@@ -183,7 +181,7 @@ def import_srim(src, progress=None, target: Path | None = None) -> dict:
         n = copy(src, stage, progress)
         problems = check_srim_dir(stage)
         if problems:
-            raise SrimImportError("取り込んだ中身が SRIM として使えません：" + " / ".join(problems))
+            raise SrimImportError(i18n.t("run.import.copied_unusable", problems=" / ".join(problems)))
         old = target.with_name(f".{target.name}.old-{int(time.time())}")
         if target.exists():
             os.replace(target, old)
@@ -199,5 +197,5 @@ def import_srim(src, progress=None, target: Path | None = None) -> dict:
         raise
     except OSError as e:
         shutil.rmtree(stage, ignore_errors=True)
-        raise SrimImportError(f"写せませんでした（{e.strerror or e}）。ディスクの空きと権限を確かめてください。") from e
+        raise SrimImportError(i18n.t("run.import.copy_failed", error=e.strerror or e)) from e
     return {"path": str(target), "files": n}

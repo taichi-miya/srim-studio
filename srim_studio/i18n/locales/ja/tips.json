@@ -1,0 +1,23 @@
+{
+  "tips.sep": "・",
+  "tips.card_n": "{n} 枚目",
+  "tips.load.unreadable": "{name} を読めません（{error}）",
+  "tips.load.no_list": "{name} に tips の一覧がありません",
+  "tips.load.version": "{name} の version {version} は読めません（{supported} だけ）",
+  "tips.load.wrong_shape": "{where}：形が違います",
+  "tips.load.missing": "{where}：{fields} がありません",
+  "tips.load.duplicate_id": "{where}：id {id} が重なっています",
+  "tips.load.image_format": "{where}：画像 {image} の形式は使えません（{formats}）",
+  "tips.load.image_missing": "{where}：画像 {image} がありません",
+  "tips.check.title_long": "見出しが {max} 字を超えています（{len} 字）",
+  "tips.check.body_long": "本文が {max} 字くらいを超えています（{len} 字）",
+  "tips.reject.json": "JSON を読めません（{error}、{line} 行目）",
+  "tips.reject.no_list": "tips の一覧がありません",
+  "tips.reject.wrong_shape": "形が違います",
+  "tips.reject.no_source": "出典がありません",
+  "tips.reject.no_title_or_body": "見出しか本文がありません",
+  "tips.reject.untitled": "（見出しなし）",
+  "tips.reject.no_title": "見出しがありません",
+  "tips.reject.no_source_line": "出典の行（「出典: …」）がありません",
+  "tips.reject.no_body": "本文がありません"
+}

@@ -1,8 +1,11 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
+from matplotlib import font_manager
 from PIL import Image
 
+from srim_studio import i18n
 from srim_studio.core import figstyle
 from srim_studio.core.figures import FigureData, draw_profile, write_figures
 
@@ -110,3 +113,26 @@ def test_compare_distinguishes_up_to_eight_series():
     series = [{"x": [0.1, 0.2], "y": [i, i + 1], "label": f"S{i}", "accent": False} for i in range(8)]
     lines = draw_compare(series, "Damage [dpa]", 0.3, 9, "paper").axes[0].get_lines()
     assert len({(ln.get_marker(), ln.get_markerfacecolor()) for ln in lines}) == 8
+
+
+@pytest.mark.parametrize("lang", ["ja", "en", "ko"])
+def test_font_order_unchanged_except_chinese(lang):
+    i18n.set_language(lang)
+    assert figstyle.rc("paper")["font.family"] == ["Arial", "Yu Gothic", "Meiryo", "Malgun Gothic", "Microsoft YaHei", "DejaVu Sans"]
+
+
+@pytest.mark.parametrize("lang, words", [
+    ("zh", ["高纯", "单晶硅", "熔融石英", "辐照损伤层", "単結晶シリコン"]),       # 日本語の名前の材料が混ざっても 1 つの書体
+    ("ko", ["고순도", "용융", "석영", "조사", "単結晶シリコン"]),
+    ("ja", ["高純度", "溶融石英", "照射損傷層"])])
+def test_one_font_per_word(lang, words):
+    """図の凡例の 1 語が 2 つの書体で描かれない（中国語で游ゴシックと YaHei が混ざっていた）。"""
+    i18n.set_language(lang)
+    order = figstyle.rc("paper")["font.family"]
+    try:
+        fonts = [(n, font_manager.get_font(font_manager.findfont(n, fallback_to_default=False))) for n in order]
+    except ValueError as e:
+        pytest.skip(f"この PC に図の書体が無い: {e}")
+    for w in words:
+        used = {next(n for n, f in fonts if f.get_char_index(ord(c))) for c in w}
+        assert len(used) == 1, (w, used)

@@ -42,6 +42,7 @@ Item {
                                              - (recTag.visible ? recTag.implicitWidth + headRow.spacing : 0)
                                              - (infoBtn.visible ? infoBtn.width + headRow.spacing : 0)
                 visible: room >= 32                 // 狭いときはラベルを出さない（札の行の「相」などに同じ情報がある）
+                objectName: "candidateLabel"
                 anchors.verticalCenter: parent.verticalCenter; text: root.row.label || ""
                 maxWidth: Math.max(32, room)
             }
@@ -69,7 +70,7 @@ Item {
                 }
                 FocusRing { visible: gradeBadge.activeFocus; targetRadius: Theme.radiusXS }
             }
-            Tag { id: recTag; visible: root.row.recommended === true; anchors.verticalCenter: parent.verticalCenter; text: "おすすめ"; accent: true }
+            Tag { id: recTag; visible: root.row.recommended === true; anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("material.cand.recommended"); accent: true }
             // ⓘ：その場で詳しい札を開く
             Rectangle {
                 id: infoBtn
@@ -81,7 +82,7 @@ Item {
                 color: root.infoOpen ? Theme.selection : (infoHover.hovered ? Theme.hover : "transparent")
                 activeFocusOnTab: visible
                 Accessible.role: Accessible.Button
-                Accessible.name: root.infoOpen ? "詳しい情報を閉じる" : "詳しい情報を開く"
+                Accessible.name: root.infoOpen ? i18n.t1("material.cand.info_close") : i18n.t1("material.cand.info_open")
                 Keys.onReturnPressed: root.infoOpen = !root.infoOpen
                 Keys.onSpacePressed: root.infoOpen = !root.infoOpen
                 HoverHandler { id: infoHover }
@@ -100,7 +101,7 @@ Item {
             objectName: root.prefix + "GradeReason." + root.row.id
             width: parent.width
             visible: gradeBadge.visible && gradeBadge.showReason && !root.infoOpen
-            text: "おすすめ度 " + gradeBadge.grade + "：" + (root.row.gradeReason || "")
+            text: i18n.t("material.cand.grade_reason", {grade: gradeBadge.grade, reason: root.row.gradeReason || ""})
             role: "caption"
             color: gradeBadge.grade === "F" ? Theme.danger : Theme.textMuted
             wrapMode: Text.Wrap
@@ -131,6 +132,7 @@ Item {
                     }
                     MixedText {
                         id: chipText
+                        objectName: "candidateTagText"
                         anchors.centerIn: parent
                         text: chip.modelData.text
                         formulas: false
@@ -173,14 +175,14 @@ Item {
                         required property var modelData
                         width: cardCol.width
                         spacing: Theme.space2
-                        UiText { width: 72; text: infoRow.modelData.label; role: "caption"; muted: true; wrapMode: Text.Wrap }
-                        UiText { width: infoRow.width - 72 - Theme.space2; text: infoRow.modelData.text; role: "caption"; wrapMode: Text.Wrap }
+                        UiText { objectName: "candidateInfoLabel"; width: 72; text: infoRow.modelData.label; role: "caption"; muted: true; wrapMode: Text.Wrap }
+                        UiText { objectName: (root.info.memoLabels || []).indexOf(infoRow.modelData.label) >= 0 ? "candidateInfoMemo" : "candidateInfoText"; width: infoRow.width - 72 - Theme.space2; text: infoRow.modelData.text; role: "caption"; wrapMode: Text.Wrap }
                     }
                 }
                 Row {
                     width: cardCol.width
                     spacing: Theme.space2
-                    UiText { width: 72; text: "出典"; role: "caption"; muted: true }
+                    UiText { width: 72; text: i18n.t1("material.cand.source"); role: "caption"; muted: true }
                     UiText {
                         objectName: root.prefix + "InfoCitation." + root.row.id
                         width: parent.width - 72 - Theme.space2; text: root.info.citation || ""; role: "caption"; wrapMode: Text.Wrap
@@ -200,7 +202,7 @@ Item {
                         role: "caption"; color: Theme.accent; font.underline: doiHover.hovered; wrapMode: Text.WrapAnywhere
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Link
-                        Accessible.name: "DOI をブラウザで開く：" + text
+                        Accessible.name: i18n.t("material.cand.doi_open", {text: text})
                         Keys.onReturnPressed: backend.openLink(link)
                         HoverHandler { id: doiHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: backend.openLink(doiLink.link) }
@@ -209,10 +211,11 @@ Item {
                 Row {
                     width: cardCol.width
                     spacing: Theme.space2
-                    UiText { width: 72; text: "おすすめ度"; role: "caption"; muted: true }
+                    UiText { width: 72; text: i18n.t1("material.cand.grade"); role: "caption"; muted: true }
                     UiText {
+                        objectName: "candidateGradeLine"
                         width: parent.width - 72 - Theme.space2
-                        text: root.info.grade ? root.info.grade + "（" + (root.info.gradeName || "") + "）：" + (root.info.gradeReason || "")
+                        text: root.info.grade ? i18n.t("material.cand.grade_line", {grade: root.info.grade, name: root.info.gradeName || "", reason: root.info.gradeReason || ""})
                                               : (root.info.gradeNote || "—")
                         role: "caption"; wrapMode: Text.Wrap
                     }
@@ -225,7 +228,7 @@ Item {
                     spacing: 2
                     topPadding: Theme.space2
                     Rectangle { width: parent.width; height: Theme.lineWidth; color: Theme.line }
-                    UiText { topPadding: Theme.space1; text: "おすすめ度の基準"; role: "caption"; medium: true }
+                    UiText { topPadding: Theme.space1; text: i18n.t1("material.cand.criteria"); role: "caption"; medium: true }
                     Repeater {
                         model: root.infoOpen ? backend.gradeCriteria : []
                         Row {
@@ -235,8 +238,9 @@ Item {
                             spacing: Theme.space2
                             GradeLetter { width: 18; grade: crit.modelData.grade }
                             UiText {
+                                objectName: "candidateCriteriaText"
                                 width: crit.width - 18 - Theme.space2
-                                text: crit.modelData.name + "：" + crit.modelData.text
+                                text: i18n.t("material.cand.criteria_line", {name: crit.modelData.name, text: crit.modelData.text})
                                 role: "caption"; wrapMode: Text.Wrap
                                 medium: crit.modelData.grade === root.info.grade
                             }
@@ -258,14 +262,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
             Icon { anchors.verticalCenter: parent.verticalCenter; name: "check"; color: Theme.accent }
-            UiText { text: "適用中"; role: "caption"; medium: true; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+            UiText { text: i18n.t1("material.cand.applied"); role: "caption"; medium: true; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
         }
         AppButton {
             id: applyBtn
             objectName: root.prefix + "Apply." + root.row.id
             visible: root.row.applied !== true && root.row.referenceOnly !== true   // 参考の SRIM 使用例は適用しない
             compact: true
-            text: root.row.applyText || "適用"
+            text: root.row.applyText || i18n.t1("material.cand.apply")
             onClicked: root.applyRequested(root.row.id)
         }
     }

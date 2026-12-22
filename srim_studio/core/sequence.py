@@ -7,6 +7,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
+from srim_studio import i18n
 from .messages import from_saved, msg as code_msg, to_saved
 
 ON_FAILURE = ("continue", "stop")
@@ -57,7 +58,7 @@ class Sequence:
     # ---- 変える ----
 
     def add_group(self, title: str = "") -> Group:
-        g = Group(_id("g"), title or f"グループ {len(self.groups) + 1}")
+        g = Group(_id("g"), title or i18n.t("run.sequence.group", n=len(self.groups) + 1))
         self.groups.append(g)
         return g
 
@@ -135,7 +136,7 @@ class Sequence:
             at -= 1
         for b in ids:
             self.detach(b)
-        g = Group(_id("g"), title or f"グループ {len(self.groups) + 1}", list(ids))
+        g = Group(_id("g"), title or i18n.t("run.sequence.group", n=len(self.groups) + 1), list(ids))
         self.groups.insert(min(at, len(self.groups)), g)
         self.drop_empty_groups()
         return g

@@ -22,7 +22,9 @@ Item {
     readonly property var pl: an.plan
     readonly property string mode: pl.mode !== undefined ? pl.mode : "dpa"
     readonly property var modes: ["dpa", "phi", "time"]
+    readonly property var modeLabels: modes.map((m) => i18n.t1("analysis.plan.mode." + m))
     property var planHints: ({})
+    readonly property int propLabelW: (parseInt(i18n.t1("analysis.layout.indent_label_w")) || 150)   // 項目名の欄の幅（英語は長い名前が入るので広げる。数字だけの辞書の値）
 
     function rule(key) {
         var rs = an.rules;
@@ -62,7 +64,7 @@ Item {
             id: col
             width: parent.width
             spacing: 4
-            MixedText { width: parent.width; text: rr.r ? rr.r.label : ""; formulas: false; maxWidth: width; role: "caption" }
+            MixedText { objectName: "rule." + rr.key + ".label"; width: parent.width; text: rr.r ? rr.r.label : ""; formulas: false; maxWidth: width; role: "caption" }
             Row {
                 spacing: Theme.space2
                 NumberField {
@@ -74,14 +76,14 @@ Item {
                     hintDanger: true
                     onEdited: (t) => rr.hint = root.an.setRule(rr.key, t, "")   // 値を変えたら、前の出典は付けない（仮に戻る）
                 }
-                Tag { objectName: "rule." + rr.key + ".tag"; anchors.verticalCenter: parent.verticalCenter; visible: rr.r !== null && rr.r.provisional; text: "仮の既定値" }
+                Tag { objectName: "rule." + rr.key + ".tag"; anchors.verticalCenter: parent.verticalCenter; visible: rr.r !== null && rr.r.provisional; text: i18n.t1("analysis.provisional") }
             }
             Item { width: 1; height: rr.hint !== "" ? 18 : 0 }
             TextField {   // 根拠（出典）を入れると「仮の既定値」が消える
                 objectName: "rule." + rr.key + ".sourceField"
                 width: parent.width
                 value: rr.r && !rr.r.provisional ? rr.r.source : ""
-                placeholder: "出典を入れると「仮」が消えます"
+                placeholder: i18n.t1("analysis.source_hint")
                 onEdited: (t) => rr.hint = root.an.setRule(rr.key, rr.r ? String(rr.r.value) : "", t)
             }
             UiText {
@@ -89,7 +91,7 @@ Item {
                 visible: rr.r !== null && rr.r.source !== "" && rr.r.provisional
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: rr.r ? "出典：" + rr.r.source : ""
+                text: rr.r ? i18n.t("analysis.source_line", { source: rr.r.source }) : ""
                 role: "caption"; muted: true
             }
         }
@@ -107,7 +109,7 @@ Item {
         id: sub
         x: Theme.space4
         y: head.y + head.height + 4
-        text: root.ok ? "結果　" + String(root.info.created).slice(0, 10) + "　" + String(root.info.n_ions).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " 個" : ""
+        text: root.ok ? i18n.tn("analysis.result_meta", root.info.n_ions, { date: String(root.info.created).slice(0, 10), ions: String(root.info.n_ions).replace(/\B(?=(\d{3})+(?!\d))/g, ",") }) : ""
         muted: true
     }
 
@@ -128,7 +130,7 @@ Item {
             Item {
                 width: parent.width
                 height: 40 + (phiField.hint !== "" ? 22 : 0)
-                MixedText { x: Theme.space4; y: 8; text: "照射量 Φ"; muted: true }
+                MixedText { x: Theme.space4; y: 8; text: i18n.t1("analysis.phi"); muted: true }
                 NumberField {
                     id: phiField
                     objectName: "analysis.phi"
@@ -147,14 +149,15 @@ Item {
             Section {
                 id: planSection
                 objectName: "analysis.planSection"
-                title: "照射の計画"
-                note: ["目標 dpa から", "Φ から", "時間から"][root.modes.indexOf(root.mode)]
-                      + (root.po.timeText !== undefined && root.po.timeText !== "—" ? "　必要な時間 " + root.po.timeText : "")
+                title: i18n.t1("analysis.plan.title")
+                note: root.po.timeText !== undefined && root.po.timeText !== "—"
+                      ? i18n.t("analysis.plan.note_time", { mode: root.modeLabels[root.modes.indexOf(root.mode)], time: root.po.timeText })
+                      : root.modeLabels[root.modes.indexOf(root.mode)]
                 Segmented {
                     objectName: "plan.mode"
                     width: parent.width - 2 * Theme.space4
                     small: true
-                    model: ["目標 dpa から", "Φ から", "時間から"]
+                    model: root.modeLabels
                     currentIndex: Math.max(0, root.modes.indexOf(root.mode))
                     onActivated: (i) => root.an.setPlanMode(root.modes[i])
                 }
@@ -164,7 +167,7 @@ Item {
                     visible: root.mode === "dpa"
                     width: parent.width - 2 * Theme.space4
                     spacing: 4
-                    MixedText { text: "目標の dpa（どの深さの平均か）"; role: "caption"; muted: true; formulas: false }
+                    MixedText { text: i18n.t1("analysis.plan.target_label"); role: "caption"; muted: true; formulas: false }
                     Flow {
                         objectName: "plan.regions"
                         width: parent.width
@@ -186,8 +189,9 @@ Item {
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.an.setPlanRegion(rchip.modelData.id) }
                                 MixedText {
                                     id: rlab
+                                    objectName: "plan.regionName"
                                     anchors.centerIn: parent
-                                    text: rchip.modelData.name + (rchip.modelData.representative ? "（代表）" : "")
+                                    text: rchip.modelData.representative ? i18n.t("analysis.plan.rep_suffix", { name: rchip.modelData.name }) : rchip.modelData.name
                                     role: "caption"
                                     formulas: false
                                     medium: rchip.on
@@ -211,7 +215,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: root.po.regionFromUm !== undefined && root.po.regionFromUm !== null
                             value: visible ? root.po.regionFromUm.toFixed(2) + "–" + root.po.regionToUm.toFixed(2) : ""
-                            unit: "µm の平均"
+                            unit: i18n.t1("analysis.plan.mean_unit")
                             muted: true
                         }
                     }
@@ -220,7 +224,7 @@ Item {
                 Column {
                     visible: root.mode === "time"
                     spacing: 4
-                    MixedText { text: "照射時間"; role: "caption"; muted: true; formulas: false }
+                    MixedText { text: i18n.t1("analysis.plan.time"); role: "caption"; muted: true; formulas: false }
                     NumberField {
                         objectName: "plan.time_s"
                         width: 140
@@ -236,8 +240,8 @@ Item {
                 Row {
                     spacing: Theme.space2
                     Repeater {
-                        model: [{ "k": "current_uA", "t": "ビーム電流 I", "u": "µA" }, { "k": "charge", "t": "価数 q", "u": "" },
-                                { "k": "area_cm2", "t": "照射面積 A", "u": "cm²" }]
+                        model: [{ "k": "current_uA", "t": i18n.t1("analysis.plan.current"), "u": "µA" }, { "k": "charge", "t": i18n.t1("analysis.plan.charge"), "u": "" },
+                                { "k": "area_cm2", "t": i18n.t1("analysis.plan.area"), "u": "cm²" }]
                         Column {
                             required property var modelData
                             spacing: 4
@@ -274,16 +278,16 @@ Item {
                 }
                 OutRow {
                     visible: root.mode !== "phi"
-                    out: "phi"; label: root.mode === "dpa" ? "必要な照射量 Φ" : "照射量 Φ"
-                    how: root.mode === "dpa" ? "目標 dpa ÷（" + (root.po.regionName || "") + " の 1 ions/cm² あたりの dpa）" : "φ × 照射時間"
+                    out: "phi"; label: root.mode === "dpa" ? i18n.t1("analysis.plan.out.phi_need") : i18n.t1("analysis.phi")
+                    how: root.mode === "dpa" ? i18n.t("analysis.plan.out.phi_how_dpa", { name: root.po.regionName || "" }) : i18n.t1("analysis.plan.out.phi_how_time")
                     NumParts { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; m: root.po.phi ? root.po.phi.m : "—"; e: root.po.phi ? root.po.phi.e : ""; unit: "ions/cm²"; strong: true }
                 }
                 OutRow {
-                    out: "flux"; label: "粒子フラックス φ"; how: "I ÷（q × 電気素量 × A）"
+                    out: "flux"; label: i18n.t1("analysis.plan.out.flux"); how: i18n.t1("analysis.plan.out.flux_how")
                     NumParts { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; m: root.po.flux ? root.po.flux.m : "—"; e: root.po.flux ? root.po.flux.e : ""; unit: "ions/(cm²·s)" }
                 }
                 OutRow {
-                    out: "time"; label: "必要な時間"; how: root.po.duty !== undefined ? "Φ ÷（φ × 当たる時間 " + root.dutyText + "）" : "Φ ÷ φ"
+                    out: "time"; label: i18n.t1("analysis.plan.out.time"); how: root.po.duty !== undefined ? i18n.t("analysis.plan.out.time_how_duty", { duty: root.dutyText }) : "Φ ÷ φ"
                     MixedText { objectName: "planOut.time.value"; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: root.po.timeText !== undefined ? root.po.timeText : "—"; formulas: false; medium: true }
                 }
                 UiText {
@@ -293,16 +297,16 @@ Item {
                     width: parent.width - 2 * Theme.space4 - 16
                     wrapMode: Text.Wrap
                     role: "caption"; color: Theme.accent
-                    text: "ディグレーダー：ビームが試料に当たる時間は " + root.dutyText + "（遮蔽のスロットの間は当たらない）。必要な時間はその分だけ長くしてあります"
+                    text: i18n.t("analysis.plan.out.duty_note", { duty: root.dutyText })
                 }
                 OutRow {
-                    out: "dpa_rate"; label: "dpa 速度（" + (root.po.regionName || root.an.header.repName || "") + "）"
-                    how: root.po.duty !== undefined ? "φ × 当たる時間 ×（1 ions/cm² あたりの dpa）" : "φ ×（1 ions/cm² あたりの dpa）"
+                    out: "dpa_rate"; label: i18n.t("analysis.plan.out.rate", { name: root.po.regionName || root.an.header.repName || "" })
+                    how: root.po.duty !== undefined ? i18n.t1("analysis.plan.out.rate_how_duty") : i18n.t1("analysis.plan.out.rate_how")
                     NumParts { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; m: root.po.dpaRate ? root.po.dpaRate.m : "—"; e: root.po.dpaRate ? root.po.dpaRate.e : ""; unit: "dpa/s" }
                 }
                 OutRow {
                     id: powerRow
-                    out: "power"; label: "ビームの出力密度 P"; how: "ビームのエネルギー E × φ"
+                    out: "power"; label: i18n.t1("analysis.plan.out.power"); how: i18n.t1("analysis.plan.out.power_how")
                     // 目安と比べるのは、設定で「ビームの出力密度の目安」を入れたときだけ（既定は無し。値はいつも出す。本人 2026-12-12）
                     readonly property bool known: root.po.powerOk !== null && root.po.powerOk !== undefined
                     Row {
@@ -314,7 +318,7 @@ Item {
                             visible: powerRow.known
                             anchors.verticalCenter: parent.verticalCenter
                             readonly property string lim: String(root.ruleValue("beam_power_warn_W_cm2"))
-                            text: root.po.powerOk ? "目安 " + lim + " 未満" : "目安 " + lim + " W/cm² を超えています"
+                            text: i18n.t(root.po.powerOk ? "analysis.plan.out.power_ok" : "analysis.plan.out.power_over", { limit: lim })
                             role: "caption"
                             color: root.po.powerOk ? Theme.success : Theme.danger
                         }
@@ -324,23 +328,23 @@ Item {
                 AppButton {
                     objectName: "plan.showFlow"
                     compact: true; kind: "quiet"; icon: "chart"
-                    text: "求め方を計算の流れで見る"
+                    text: i18n.t1("analysis.plan.show_flow")
                     onClicked: root.an.showFlow()
                 }
             }
 
             Section {
                 objectName: "analysis.regionsSection"
-                title: "深さの範囲"
-                note: root.an.regions.length + " 件"
+                title: i18n.t1("analysis.regions.title")
+                note: i18n.tn("analysis.regions.count", root.an.regions.length, {})
                 trailing: Component {
                     AppButton {
                         objectName: "analysis.addRegion"
-                        compact: true; kind: "quiet"; icon: "plus"; text: "範囲を足す"
+                        compact: true; kind: "quiet"; icon: "plus"; text: i18n.t1("analysis.regions.add")
                         onClicked: root.an.addRegion()
                     }
                 }
-                UiText { text: "● は平均 dpa に使う範囲（押して選ぶ）"; role: "caption"; muted: true }
+                UiText { text: i18n.t1("analysis.regions.legend"); role: "caption"; muted: true }
                 Item { width: 1; height: Theme.space2 }
                 Repeater {
                     model: root.an.regions
@@ -362,7 +366,7 @@ Item {
                             Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: Theme.accent; visible: row.modelData.representative }
                             MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: root.an.setRepresentative(row.modelData.id) }
                         }
-                        MixedText { x: 32; y: 7; width: parent.width - 32 - 66 - 90; text: row.modelData.name; maxWidth: width; medium: row.selected; formulas: false }
+                        MixedText { objectName: "analysis.regionName"; x: 32; y: 7; width: parent.width - 32 - 66 - 90; text: row.modelData.name; maxWidth: width; medium: row.selected; formulas: false }
                                         NumParts {
                             x: parent.width - 66 - implicitWidth; y: 7
                             m: row.modelData.dpa.m; e: row.modelData.dpa.e; role: "caption"; strong: true
@@ -375,19 +379,19 @@ Item {
                             UiText {
                                 objectName: "region." + row.modelData.id + ".ratio"
                                 visible: row.modelData.edgeRatio !== null && row.modelData.edgeRatio !== undefined
-                                text: visible ? "プラトーの端は表面の " + row.modelData.edgeRatio.toFixed(2) + " 倍" : ""
+                                text: visible ? i18n.t("analysis.regions.plateau_ratio", { ratio: row.modelData.edgeRatio.toFixed(2) }) : ""
                                 role: "caption"; color: Theme.accent
                             }
                             UiText {
                                 objectName: "region." + row.modelData.id + ".reset"
                                 visible: row.modelData.manual && row.modelData.auto
-                                text: "自動に戻す"; role: "caption"; medium: true; color: Theme.accent
+                                text: i18n.t1("analysis.regions.reset"); role: "caption"; medium: true; color: Theme.accent
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.an.resetRegion(row.modelData.id) }
                             }
                             UiText {
                                 objectName: "region." + row.modelData.id + ".remove"
                                 visible: row.modelData.removable
-                                text: "消す"; role: "caption"; medium: true; color: Theme.danger
+                                text: i18n.t1("analysis.regions.remove"); role: "caption"; medium: true; color: Theme.danger
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.an.removeRegion(row.modelData.id) }
                             }
                         }
@@ -397,16 +401,16 @@ Item {
                     objectName: "analysis.surfaceNote"
                     width: parent.width - 2 * Theme.space4
                     wrapMode: Text.Wrap
-                    text: "「表面」は、最初の " + Math.round(root.ruleValue("plateau_surface_bins")) + " ビンの平均です"
+                    text: i18n.tn("analysis.regions.surface_note", Math.round(root.ruleValue("plateau_surface_bins")), {})
                     role: "caption"; muted: true
                 }
             }
 
             Section {
                 objectName: "analysis.rulesSection"
-                title: "範囲の決め方のきまり"
-                note: "プラトー " + root.ruleValue("plateau_factor") + " 倍・端 "
-                      + (root.ruleValue("damage_edge_mode") === "peak" ? "ピーク深さ" : Math.round(root.ruleValue("damage_edge_fraction") * 1000) / 10 + " %")
+                title: i18n.t1("analysis.rules.title")
+                note: i18n.t("analysis.rules.note", { factor: String(root.ruleValue("plateau_factor")),
+                                                      edge: root.ruleValue("damage_edge_mode") === "peak" ? i18n.t1("analysis.rules.edge_peak") : Math.round(root.ruleValue("damage_edge_fraction") * 1000) / 10 + " %" })
                 expanded: false
                 RuleRow { key: "plateau_factor" }
                 RuleRow { key: "plateau_surface_bins" }
@@ -419,16 +423,16 @@ Item {
             Section {
                 id: indentSection
                 objectName: "analysis.indentSection"
-                title: "ナノインデンテーション"
+                title: i18n.t1("analysis.indent.title")
                 note: root.hasInd ? "h_max " + root.nm(root.ind.hMaxNm) + " nm" : ""
                 // t の決め方と k を並べて出す：t を変えると h_max（= t/k）が変わる
-                MixedText { width: parent.width - 2 * Theme.space4; text: "損傷層の端 t の決め方"; role: "caption"; muted: true; formulas: false }
+                MixedText { width: parent.width - 2 * Theme.space4; text: i18n.t1("analysis.indent.t_how"); role: "caption"; muted: true; formulas: false }
                 Item { width: 1; height: 4 }
                 Segmented {
                     objectName: "rule.damage_edge_mode"
                     width: parent.width - 2 * Theme.space4
                     small: true
-                    model: ["ピークの何割まで下がる深さ", "ピークの深さ"]
+                    model: [i18n.t1("analysis.indent.mode_fraction"), i18n.t1("analysis.indent.mode_peak")]
                     currentIndex: root.ruleValue("damage_edge_mode") === "peak" ? 1 : 0
                     onActivated: (i) => root.an.setRule("damage_edge_mode", i === 0 ? "fraction" : "peak", "")
                 }
@@ -448,46 +452,46 @@ Item {
                 PropRow {
                     id: ih
                     visible: root.hasInd
-                    label: "押し込みの上限 h_max"
-                    labelWidth: 150
+                    label: i18n.t1("analysis.indent.hmax")
+                    labelWidth: root.propLabelW
                     Quantity { objectName: "indent.hMax"; x: 0; y: ih.textY; value: root.hasInd ? root.nm(root.ind.hMaxNm) : ""; unit: "nm"; strong: true }
-                    UiText { x: 80; y: ih.textY; text: "= t / k（図の実線）"; role: "caption"; muted: true }
+                    UiText { x: 80; y: ih.textY; text: i18n.t1("analysis.indent.hmax_note"); role: "caption"; muted: true }
                 }
                 // 厳しい側の上限（Geng 2024 の R ＝ 3a をこちらで換算）。図の破線（本人の決定 2026-12-15・案 C）
                 PropRow {
                     id: ist
                     visible: root.hasInd && root.ind.strictNm !== undefined
-                    label: "厳しい側の線 t/" + (root.hasInd && root.ind.strictK !== undefined ? root.ind.strictK : "")
-                    labelWidth: 150
+                    label: i18n.t("analysis.indent.strict", { k: root.hasInd && root.ind.strictK !== undefined ? String(root.ind.strictK) : "" })
+                    labelWidth: root.propLabelW
                     Quantity { objectName: "indent.strict"; x: 0; y: ist.textY; value: root.hasInd && root.ind.strictNm !== undefined ? root.nm(root.ind.strictNm) : ""; unit: "nm" }
-                    UiText { x: 80; y: ist.textY; text: "図の破線"; role: "caption"; muted: true }
+                    UiText { x: 80; y: ist.textY; text: i18n.t1("analysis.indent.strict_note"); role: "caption"; muted: true }
                 }
                 PropRow {
                     id: is
                     visible: root.hasInd
-                    label: "安全側の線 t/" + Math.round(root.ruleValue("indent_safe_divisor"))
-                    labelWidth: 150
+                    label: i18n.t("analysis.indent.safe", { k: String(Math.round(root.ruleValue("indent_safe_divisor"))) })
+                    labelWidth: root.propLabelW
                     Quantity { objectName: "indent.safe"; y: is.textY; value: root.hasInd ? root.nm(root.ind.safeNm) : ""; unit: "nm" }
                 }
                 PropRow {
                     id: im
                     visible: root.hasInd
-                    label: "下限（表示だけ）"
-                    labelWidth: 150
+                    label: i18n.t1("analysis.indent.min")
+                    labelWidth: root.propLabelW
                     Quantity { objectName: "indent.min"; y: im.textY; value: root.hasInd ? root.nm(root.ind.minNm) : ""; unit: "nm" }
                 }
                 PropRow {
                     id: ip
                     visible: root.hasInd
-                    label: "塑性域 k·h"
-                    labelWidth: 150
+                    label: i18n.t1("analysis.indent.plastic")
+                    labelWidth: root.propLabelW
                     Quantity { objectName: "indent.plastic"; y: ip.textY; value: root.hasInd ? root.ind.plasticUm.toFixed(2) : ""; unit: "µm" }
                 }
                 PropRow {
                     id: ipd
                     visible: root.hasInd
-                    label: "塑性域の平均（半球の体積平均）"
-                    labelWidth: 150
+                    label: i18n.t1("analysis.indent.plastic_dpa")
+                    labelWidth: root.propLabelW
                     minHeight: 40
                     NumParts {
                         objectName: "indent.plasticDpa"
@@ -497,17 +501,16 @@ Item {
                 }
                 Row {
                     visible: root.hasInd
-                    x: 150
+                    x: root.propLabelW
                     spacing: 4
-                    UiText { text: "0〜h の単純平均"; role: "caption"; muted: true }
+                    UiText { text: i18n.t1("analysis.indent.plastic_simple"); role: "caption"; muted: true }
                     NumParts { objectName: "indent.plasticDpaSimple"; m: root.hasInd ? root.ind.plasticDpaSimple.m : ""; e: root.hasInd ? root.ind.plasticDpaSimple.e : ""; unit: "dpa"; role: "caption"; muted: true }
                 }
                 UiText {
                     visible: root.hasInd
                     width: parent.width - 2 * Theme.space4
                     wrapMode: Text.Wrap
-                    text: "t の定義を変えると h_max が変わります。文献の k は、使った t と組みです（Song 2020 は分布の終わり、Kareer 2018 はピークの深さ）。"
-                          + "厳しい側の線は、Geng 2024 の塑性域の半径 R ＝ 3a（a ＝ h/tan 19.7°）を、こちらで h に換算したもの（約 8.4h）です。"
+                    text: i18n.t1("analysis.indent.note")
                     role: "caption"; muted: true
                 }
             }
@@ -515,27 +518,27 @@ Item {
             Section {
                 id: pillarSection
                 objectName: "analysis.pillarSection"
-                title: "マイクロピラー"
-                note: root.hasPil ? "直径 " + root.pil.diameterUm.toFixed(2) + " µm（縦横比 " + root.ruleValue("pillar_aspect") + " : 1）" : ""
+                title: i18n.t1("analysis.pillar.title")
+                note: root.hasPil ? i18n.t("analysis.pillar.note", { d: root.pil.diameterUm.toFixed(2), aspect: String(root.ruleValue("pillar_aspect")) }) : ""
                 expanded: false
                 onToggled: (open) => { if (open && backend.tour) backend.tour.report("pillar_open", true) }
                 PropRow {
                     id: ph
                     visible: root.hasPil
-                    label: "高さ"
+                    label: i18n.t1("analysis.pillar.height")
                     Quantity { y: ph.textY; value: root.hasPil ? root.pil.heightUm.toFixed(2) : ""; unit: "µm" }
                 }
                 PropRow {
                     id: pd
                     visible: root.hasPil
-                    label: "直径"
+                    label: i18n.t1("analysis.pillar.diameter")
                     Quantity { y: pd.textY; value: root.hasPil ? root.pil.diameterUm.toFixed(2) : ""; unit: "µm" }
                 }
                 PropRow {
                     id: pr
                     visible: root.hasPil
-                    label: "上端と下端の dpa の比"
-                    labelWidth: 150
+                    label: i18n.t1("analysis.pillar.ratio")
+                    labelWidth: root.propLabelW
                     Quantity { objectName: "pillar.ratio"; y: pr.textY; value: root.hasPil ? root.pil.dpaRatioText : "" }
                 }
                 Repeater {
@@ -566,7 +569,7 @@ Item {
         x: Theme.space4
         y: parent.height - height - Theme.space4
         width: parent.width - 2 * Theme.space4
-        kind: "secondary"; icon: "copy"; text: "複製して新しく作る"; keys: ["Ctrl", "D"]   // 強調は中央の「分析を書き出す」だけ
+        kind: "secondary"; icon: "copy"; text: i18n.t1("shell.duplicate_as_new"); keys: ["Ctrl", "D"]   // 強調は中央の「分析を書き出す」だけ
         onClicked: backend.runCommand("sel.duplicate")
     }
 }

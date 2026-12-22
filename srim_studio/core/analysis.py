@@ -14,14 +14,19 @@ from pathlib import Path
 
 import numpy as np
 
+from srim_studio import i18n
+
 from .trimin import Layer, TargetAtom
 
 N_A = 6.02214076e23
 KINDS = ("damage_layer", "plateau", "peak", "custom", "indent", "pillar")
-KIND_JA = {"damage_layer": "損傷層の全体", "plateau": "プラトー", "peak": "ピーク", "custom": "任意",
-           "indent": "押し込みの塑性域", "pillar": "マイクロピラー"}
+KIND_KEY = {k: f"analysis.rule.region.{k}" for k in KINDS}   # 深さの範囲の種類の名前の辞書のキー
 RULES_PATH = Path(__file__).parent / "data" / "analysis_rules.json"
-NO_VACANCY_JA = "空孔がありません"
+
+
+def region_name(kind: str) -> str:
+    """深さの範囲の種類の名前（損傷層の全体・プラトー・ピーク・任意・押し込みの塑性域・マイクロピラー）。"""
+    return i18n.t(KIND_KEY[kind]) if kind in KIND_KEY else kind
 
 
 # ---- きまり（既定値） ----------------------------------------------------
@@ -30,30 +35,80 @@ class Rule:
     key: str
     value: float | str
     unit: str
-    label_ja: str
+    label: str
     source: str
     provisional: bool
 
 
 def load_rules(path: Path | None = None) -> dict[str, Rule]:
-    """きまりの既定値。読んだ結果はファイルの更新時刻ごとに覚えておき、呼ぶたびに新しい dict で返す（Rule は不変）。"""
+    """きまりの既定値。名前・単位の語・出典は今の言語の辞書（analysis.ruledata.<key>.*）から。
+    読んだ結果はファイルの更新時刻と言語ごとに覚えておき、呼ぶたびに新しい dict で返す（Rule は不変）。"""
     p = Path(path or RULES_PATH).resolve()
-    return dict(_load_rules(str(p), p.stat().st_mtime_ns))
+    return dict(_load_rules(str(p), p.stat().st_mtime_ns, i18n.current()))
+
+
+def _rule_text(key: str, part: str, default: str) -> str:
+    k = f"analysis.ruledata.{key}.{part}"
+    return i18n.t(k) if k in i18n.catalog("ja") else default
 
 
 @lru_cache(maxsize=8)
-def _load_rules(path: str, _mtime_ns: int) -> dict[str, Rule]:
+def _load_rules(path: str, _mtime_ns: int, _lang: str) -> dict[str, Rule]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    return {k: Rule(k, v["value"], v.get("unit", ""), v["label_ja"], v.get("source", ""), bool(v["provisional"]))
+    return {k: Rule(k, v["value"], _rule_text(k, "unit", v.get("unit", "")), _rule_text(k, "label", k),
+                    _rule_text(k, "source", ""), bool(v["provisional"]))
             for k, v in data.items()}
 
 
+# 前の版の既定の出典（決めた人・日付・調査の番号が入っていた。ja は 0.1.0〜0.1.7 の文）。この文を保存した作業も既定として読む
+OLD_DEFAULT_SOURCES: dict[str, tuple[str, ...]] = {
+    "damage_edge_fraction": (
+        "文献に根拠なし。「分布の終わり」を数値にしたツールの約束（調査 CS01 §0）",   # i18n: keep 旧い保存データの既定の出典
+        "No basis in the literature. A tool convention that turns “the end of the distribution” into a number (investigation CS01 §0)",
+        "문헌 근거 없음. ‘분포의 끝’을 수치로 나타내기 위해 이 도구에서 정한 규칙(문헌 검토 CS01 §0)",
+        "无文献依据。这是将“分布的末端”数值化的本应用约定（调查 CS01 §0）"),   # i18n: keep 旧い保存データの既定の出典
+    "beam_power_warn_W_cm2": (
+        "研究室ではほとんど考えないので既定は無し（本人 2026-12-12）。値は設定の「ビームの出力密度の目安」で入れる",   # i18n: keep 旧い保存データの既定の出典
+        "None by default, because the app author’s lab hardly considers it (decided 2026-12-12). "
+        "Enter the value in Settings under “Beam power density guideline (optional)”",
+        "제작자의 연구실에서는 거의 고려하지 않으므로 기본값은 없음(제작자 본인 결정, 2026-12-12). "
+        "값은 설정의 ‘빔 출력 밀도의 기준값’에서 입력",
+        "开发者所在课题组几乎不考虑该值，因此默认不设（开发者本人决定，2026-12-12）。值在设置的“束流功率密度的参考值”中填写"),   # i18n: keep 旧い保存データの既定の出典
+}
+
+
+def is_default_source(key: str, source: str) -> bool:
+    """出典が同梱の既定の文か（どの言語の文でも、前の版の文でも。作業ファイルを別の言語で開いても判定が変わらない）。"""
+    k = f"analysis.ruledata.{key}.source"
+    return bool(source) and (source in OLD_DEFAULT_SOURCES.get(key, ())
+                             or any(i18n.catalog(lang).get(k) == source for lang in i18n.LANGUAGES))
+
+
+def rule_source_text(rule: Rule, lang: str) -> str:
+    """書き出す出典。同梱の既定の文（どの言語の文でも）は lang の既定の文、利用者が入れた出典はそのまま。"""
+    if is_default_source(rule.key, rule.source):
+        return i18n.t_in(lang, f"analysis.ruledata.{rule.key}.source")
+    return rule.source
+
+
+def rule_source_lines(rules: dict[str, Rule], lang: str) -> list[str]:
+    """引用リストに書く「きまりの名前: 出典」の行（lang の言語）。出典があり、仮の既定値でないきまりだけ。"""
+    names = i18n.catalog(lang)
+    return [f"{names.get(f'analysis.ruledata.{r.key}.label', r.label)}: {rule_source_text(r, lang)}"
+            for r in rules.values() if r.source and not r.provisional]
+
+
 def with_overrides(rules: dict[str, Rule], overrides: dict[str, dict]) -> dict[str, Rule]:
+    """保存した変更を重ねる。出典が前の版の既定の文なら今の既定の文にし、値も既定のままなら既定のきまりに戻す。"""
     out = dict(rules)
     for k, o in overrides.items():
         if k not in rules:
             raise KeyError(k)
         src = o.get("source") or ""
+        if src in OLD_DEFAULT_SOURCES.get(k, ()):
+            if o["value"] == rules[k].value:
+                continue
+            src = rules[k].source
         out[k] = replace(rules[k], value=o["value"], source=src, provisional=bool(o.get("provisional", not src)))
     return out
 
@@ -68,30 +123,32 @@ def validate_rule(key: str, value) -> str | None:
     """きまりの値として使えなければ日本語の理由、使えれば None。数値は有限で 0 より大きいこと。"""
     base = load_rules()
     if key not in base:
-        return "このきまりはありません"
+        return i18n.t("analysis.err.no_rule")
     if value is None and base[key].value is None:      # 既定で無しのきまり（出力密度の目安）は、無しのままでよい
         return None
     if key in ENUM_RULES:
         if not isinstance(value, str) or value not in ENUM_RULES[key]:
-            return "次のどれかにしてください：" + "、".join(f"「{v}」" for v in ENUM_RULES[key])
+            items = i18n.t("analysis.rule.err.enum_sep").join(i18n.t("analysis.rule.err.enum_item", value=v)
+                                                               for v in ENUM_RULES[key])
+            return i18n.t("analysis.rule.err.enum", values=items)
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        return "数値を入れてください"
+        return i18n.t("analysis.rule.err.number")
     if not value > 0:
-        return "0 より大きい値にしてください"
+        return i18n.t("analysis.rule.err.positive")
     if key in _ODD_BINS + _INT_BINS:
         if value != int(value):
-            return "整数にしてください"
+            return i18n.t("analysis.rule.err.integer")
         if key in _ODD_BINS and int(value) % 2 == 0:
-            return "奇数にしてください（前後を対称にならすため）"
+            return i18n.t("analysis.rule.err.odd")
     if key == "damage_edge_fraction" and value >= 1:
-        return "1 より小さい値にしてください"
+        return i18n.t("analysis.rule.err.below_one")
     if key in _AT_MOST_ONE and value > 1:
-        return "1 以下にしてください"
+        return i18n.t("analysis.rule.err.at_most_one")
     if key == "plateau_factor" and value < 1:
-        return "1 以上にしてください"
+        return i18n.t("analysis.rule.err.at_least_one")
     if key == "pillar_uniform_ratio_max" and value < 1:
-        return "1 以上にしてください"
+        return i18n.t("analysis.rule.err.at_least_one")
     return None
 
 
@@ -201,7 +258,7 @@ def _smooth(y: np.ndarray, width: int) -> np.ndarray:
 def auto_regions(p: Profile, rules: dict[str, Rule], mean_range_um: float) -> AutoRegions:
     y = dpa_per_fluence(p)
     if not (y.size and y.max() > 0):
-        return AutoRegions(None, False, None, NO_VACANCY_JA, None)
+        return AutoRegions(None, False, None, i18n.t("analysis.rule.no_vacancy"), None)
     m = int(np.argmax(y))
     # 損傷層の端
     s = _smooth(y, int(rules["damage_smooth_bins"].value))
@@ -232,9 +289,9 @@ def auto_regions(p: Profile, rules: dict[str, Rule], mean_range_um: float) -> Au
     e = min(float(p.hi_um[j]), float(rules["plateau_rp_cap"].value) * mean_range_um)
     minw = float(rules["plateau_min_width"].value)
     if e > peak[0]:
-        plateau, reason = None, "ピークが表面に近い（プラトーがピーク帯と重なる）ため、プラトーなし"
+        plateau, reason = None, i18n.t("analysis.rule.plateau.near_surface")
     elif e < minw * t:
-        plateau, reason = None, f"幅が損傷層の {e / t:.0%} で、{minw:.0%} 未満のため、プラトーなし"
+        plateau, reason = None, i18n.t("analysis.rule.plateau.too_narrow", width=f"{e / t:.0%}", min=f"{minw:.0%}")
     else:
         plateau, reason = (0.0, e), ""
     return AutoRegions(t, truncated, plateau, reason, peak)
@@ -264,18 +321,41 @@ def cite_parts(source: str) -> list[tuple[str, str]]:
 def short_cite(source: str) -> str:
     """画面の線の名前に添える短い出典（「Kiener 2012・Kareer 2018」）。著者と年が読めなければ文字列のまま。"""
     parts = cite_parts(source)
-    return "・".join(f"{a} {y}" for a, y in parts) if parts else (source or "").strip()
+    return i18n.t("analysis.rule.cite_sep").join(f"{a} {y}" for a, y in parts) if parts else (source or "").strip()
 
 
-def _cite_en(source: str) -> str:
+def _is_default_value(rule: Rule) -> bool:
+    return rule.value == load_rules()[rule.key].value
+
+
+def _cite_en(rule: Rule) -> str:
+    """本文の括弧に入れる短い出典。出典が無ければ、既定のままか利用者が入れた値かを書き分ける。"""
+    source = _methods_source(rule)
     parts = cite_parts(source)
     if parts:
         return "; ".join(f"{a} et al. {y}" for a, y in parts)
-    return source.strip() if (source or "").strip() else "provisional value without a source"
+    return source.strip() or ("provisional value without a source" if _is_default_value(rule) else f"value {USER_RULE_EN}")
+
+
+NO_RULE_SOURCE_EN = "no source (provisional default)"      # methods.txt（どの言語でも英語）。値が同梱の既定のとき
+USER_RULE_EN = "entered by the user, no source given"      # 同。利用者が値を変えて、出典を入れていないとき
+_GRADE_EN = re.compile(r" \(verification [ABC]\)|, verification [ABC](?=\))")      # こちらの確度の印
+
+
+def _methods_source(rule: Rule) -> str:
+    """methods.txt に書く出典。同梱の既定の文は画面の言語に関係なく英語で、確度の印（論文の読者に通じない）は外す。
+    利用者が入れた出典はそのまま。"""
+    text = rule_source_text(rule, "en")
+    return _GRADE_EN.sub("", text) if is_default_source(rule.key, rule.source) else text
+
+
+def _methods_source_line(rule: Rule) -> str:
+    """出典の欄の 1 行分。出典が無ければ、値が同梱の既定のままか利用者が入れたものかを書き分ける。"""
+    return _methods_source(rule) or (NO_RULE_SOURCE_EN if _is_default_value(rule) else USER_RULE_EN)
 
 
 def pie_methods_text(damage_end_um: float, rules: dict[str, Rule], limit_um: float | None = None) -> str:
-    """分析の書き出しの methods.txt：損傷層の端 t と、押し込み深さの上限 2 本（論文用の英文）＋その出典（入れた文字のまま）。
+    """分析の書き出しの methods.txt：損傷層の端 t と、押し込み深さの上限 2 本（論文用の英文）＋その出典。
     limit_um は押し込みの塑性域の帯を手で動かしたときの端（無ければ t）。"""
     k, ks = rules["indent_plastic_factor"], rules["indent_strict_factor"]
     kv, ksv = float(k.value), float(ks.value)
@@ -290,17 +370,17 @@ def pie_methods_text(damage_end_um: float, rules: dict[str, Rule], limit_um: flo
         text += f" The plastic zone of the indents was limited to L = {lim:.2f} µm (set by the user)."
     within = "the damaged layer" if limit_um is None else "L"
     text += (f" For nanoindentation, the indentation depth was limited to h ≤ {sym}/{kv:g} = {lim / kv:.2f} µm, so that a "
-             f"plastic zone taken as {kv:g}h stays within {within} ({_cite_en(k.source)}).")
-    if ks.source == load_rules()["indent_strict_factor"].source and ks.source:
+             f"plastic zone taken as {kv:g}h stays within {within} ({_cite_en(k)}).")
+    if is_default_source("indent_strict_factor", ks.source):
         text += (f" A stricter limit, h ≤ {sym}/{ksv:g} = {lim / ksv:.2f} µm, follows from the hemispherical plastic zone of "
                  f"radius R = 3a used by Geng et al. (2024), with a = h/tan 19.7° for a Berkovich indenter "
                  f"(R ≈ {ksv:g}h; conversion by SRIM Studio).")
     else:
         text += (f" A stricter limit, h ≤ {sym}/{ksv:g} = {lim / ksv:.2f} µm, assumes a plastic zone of {ksv:g}h "
-                 f"({_cite_en(ks.source)}).")
-    srcs = [f"- h ≤ {sym}/{kv:g}: {k.source or '出典なし（仮の既定値）'}",
-            f"- h ≤ {sym}/{ksv:g}: {ks.source or '出典なし（仮の既定値）'}"]
-    return text + "\n\nSources of the indentation limits (as entered):\n" + "\n".join(srcs)
+                 f"({_cite_en(ks)}).")
+    srcs = [f"- h ≤ {sym}/{kv:g}: {_methods_source_line(k)}",
+            f"- h ≤ {sym}/{ksv:g}: {_methods_source_line(ks)}"]
+    return text + "\n\nSources of the indentation limits:\n" + "\n".join(srcs)
 
 
 def pillar(p: Profile, damage_end_um: float, rules: dict[str, Rule]) -> dict:
@@ -316,12 +396,12 @@ def pillar(p: Profile, damage_end_um: float, rules: dict[str, Rule]) -> dict:
     warnings = []
     dmin = float(rules["pillar_min_diameter_um"].value)
     if diameter < dmin:
-        warnings.append(f"直径 {diameter * 1000:.0f} nm が {dmin * 1000:.0f} nm 未満です。断面ピラーか押し込みを検討してください")
+        warnings.append(i18n.t("analysis.rule.pillar.too_thin", d=f"{diameter * 1000:.0f}", min=f"{dmin * 1000:.0f}"))
     warn_ratio = float(rules["pillar_uniform_ratio_max"].value)
     if ratio > warn_ratio:
-        label = "無限大" if math.isinf(ratio) else f"{ratio:.1f}"
-        warnings.append(f"ピラーの高さ内で dpa の最大÷最小が {label} で、{warn_ratio:g} を超えています"
-                        f"（損傷量が一様なのは表面から {uniform * 1000:.0f} nm まで）。断面ピラーを検討してください")
+        label = i18n.t("analysis.pillar.infinite") if math.isinf(ratio) else f"{ratio:.1f}"
+        warnings.append(i18n.t("analysis.rule.pillar.non_uniform", ratio=label, max=f"{warn_ratio:g}",
+                               uniform=f"{uniform * 1000:.0f}"))
     return {"height_um": height, "diameter_um": diameter, "dpa_ratio": ratio, "uniform_height_um": uniform,
             "warnings": warnings}
 
@@ -350,7 +430,7 @@ def default_regions(p: Profile, rules: dict[str, Rule], mean_range_um: float) ->
     spans = [("damage_layer", (0.0, t)), ("plateau", a.plateau), ("peak", a.peak),
              ("indent", (0.0, min(indentation(t, rules)["plastic_um"], end))),
              ("pillar", (0.0, min(pillar(p, t, rules)["height_um"], end)))]
-    return [Region(k, k, KIND_JA[k], s[0], s[1]) for k, s in spans if s is not None]
+    return [Region(k, k, region_name(k), s[0], s[1]) for k, s in spans if s is not None]
 
 
 def new_custom_region(p: Profile, rules: dict[str, Rule], existing: list[Region]) -> Region:
@@ -360,7 +440,8 @@ def new_custom_region(p: Profile, rules: dict[str, Rule], existing: list[Region]
     n = 1
     while f"custom-{n}" in used:
         n += 1
-    return Region(f"custom-{n}", "custom", f"{KIND_JA['custom']} {n}", t / 4, t / 2, manual=True)
+    # 名前は分析の状態に保存される（足した時の言語の名前。シーケンスの「グループ N」と同じ扱い）
+    return Region(f"custom-{n}", "custom", i18n.t("analysis.rule.custom_n", n=n), t / 4, t / 2, manual=True)
 
 
 def region_stats(p: Profile, phi: float, r: Region, rules: dict[str, Rule]) -> dict:

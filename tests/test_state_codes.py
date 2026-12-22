@@ -2,11 +2,14 @@
 from test_app_sequence import make
 from test_ui_shell import app_window, find_all, open_app, process  # noqa: F401
 
-from srim_studio.core.workspace import STATE_CODES, STATE_LABEL_JA
+from srim_studio import i18n
+from srim_studio.core.workspace import STATE_CODES
 
 
 def test_codes_have_labels():
-    assert set(STATE_CODES) | {"degrader"} == set(STATE_LABEL_JA)
+    for lang in ("ja", "en"):
+        cat = i18n.catalog(lang)
+        assert all(cat.get("calc.state." + c) for c in (*STATE_CODES, "degrader")), lang
 
 
 def test_rows_carry_state_code(backend_fake):

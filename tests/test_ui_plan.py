@@ -6,7 +6,7 @@ from test_ui_calc import scroll_to, three_estimated, three_calcs_selected, runne
 from test_ui_result import one_result  # noqa: F401
 from test_ui_shell import app_window, click, find, no_qt_messages, open_app, process, set_text, text_of  # noqa: F401
 
-from srim_studio.core.experiment import Plan, format_duration_ja, plan_outputs
+from srim_studio.core.experiment import Plan, format_duration, plan_outputs
 
 
 def test_default_mode_is_target_dpa_and_section_on_top(one_result):
@@ -51,7 +51,7 @@ def test_target_dpa_gives_time_like_phi_mode(one_result):
     per = raw["stats"][rid]["dpa"] / 1e16
     out = plan_outputs(Plan(0.20, 2, 1.0, "dpa", None, target), None, 3000.0, per, raw["rules"])
     assert out["time_text"] == "4 時間 27 分" and math.isclose(out["phi"], 1e16, rel_tol=1e-9)
-    assert format_duration_ja(out["time_s"]) == a.planOut["timeText"]
+    assert format_duration(out["time_s"]) == a.planOut["timeText"]
     assert "目標 dpa" in text_of(find(app, "planOut.phi.how"))
 
 

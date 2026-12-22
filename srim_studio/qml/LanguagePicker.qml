@@ -3,26 +3,29 @@ import QtQuick.Window
 import Theme
 import components
 
-// 初回起動の言語選択。2 言語を同時に出すので i18n は通さず、文は Python から渡す。
+// 初回起動の言語選択。選べる言語を全部同時に出すので i18n は通さず、文は Python から渡す。
 Window {
     id: win
     objectName: "languagePicker"
     title: "SRIM Studio"
     width: 360
-    height: 330
+    readonly property int fitHeight: Math.max(330, Math.ceil(head.implicitHeight + foot.implicitHeight + 2 * Theme.space5 + 22))   // 言語が増えた分だけ高くする（選択肢と下の一言の間は 22）
     minimumWidth: width
     maximumWidth: width
-    minimumHeight: height
-    maximumHeight: height
-    visible: true
+    height: fitHeight
+    minimumHeight: fitHeight
+    maximumHeight: fitHeight
+    visible: false
+    Component.onCompleted: {            // 並べ終えて高さが決まってから出す（出した後に大きさが変わらない）
+        head.forceLayout(); laters.forceLayout(); foot.forceLayout();
+        visible = true;
+    }
     color: Theme.bg
 
-    property string promptJa: ""
-    property string promptEn: ""
-    property string laterJa: ""
-    property string laterEn: ""
+    property var texts: []              // [{code, prompt, later}]：問いと下の一言。その言語の書体で描く
     property var languages: []          // [{code, name}]
     property string selected: ""
+    readonly property int optionHeight: Theme.controlHeight + Theme.space2
     signal chosen(string code)
 
     Item {
@@ -32,22 +35,20 @@ Window {
         Keys.onEnterPressed: win.chosen(win.selected)
 
         Column {
+            id: head
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space5 }
             spacing: Theme.space2
 
-            Text {
-                width: parent.width
-                text: win.promptJa
-                font { family: Theme.fontSans; pixelSize: Theme.title; weight: Theme.weightStrong }
-                color: Theme.text
-                wrapMode: Text.WordWrap
-            }
-            Text {
-                width: parent.width
-                text: win.promptEn
-                font { family: Theme.fontSans; pixelSize: Theme.title; weight: Theme.weightStrong }
-                color: Theme.text
-                wrapMode: Text.WordWrap
+            Repeater {
+                model: win.texts
+                delegate: Text {
+                    required property var modelData
+                    width: parent.width
+                    text: modelData.prompt
+                    font { family: Theme.fontSansFor(modelData.code); pixelSize: Theme.title; weight: Theme.weightStrong }
+                    color: Theme.text
+                    wrapMode: Text.WordWrap
+                }
             }
             Item { width: 1; height: Theme.space2 }
 
@@ -59,7 +60,7 @@ Window {
                     readonly property bool on: win.selected === modelData.code
                     objectName: "languagePicker.option." + modelData.code
                     width: parent.width
-                    height: Theme.controlHeight + Theme.space2
+                    height: win.optionHeight
                     radius: Theme.radiusS
                     color: on ? Theme.surface : "transparent"
                     border.width: on ? 2 : Theme.lineWidth
@@ -73,7 +74,7 @@ Window {
                     Text {
                         anchors { left: parent.left; leftMargin: Theme.space4; verticalCenter: parent.verticalCenter }
                         text: opt.modelData.name
-                        font { family: Theme.fontSans; pixelSize: Theme.body; weight: opt.on ? Theme.weightStrong : Theme.weightRegular }
+                        font { family: Theme.fontSansFor(opt.modelData.code); pixelSize: Theme.body; weight: opt.on ? Theme.weightStrong : Theme.weightRegular }
                         color: Theme.text
                     }
                     MouseArea {
@@ -85,14 +86,23 @@ Window {
         }
 
         Column {
+            id: foot
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space5 }
             spacing: Theme.space3
-            Text {
+            Column {
+                id: laters
                 width: parent.width
-                text: win.laterJa + "\n" + win.laterEn
-                font { family: Theme.fontSans; pixelSize: Theme.caption; weight: Theme.weightRegular }
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
+                Repeater {
+                    model: win.texts
+                    delegate: Text {
+                        required property var modelData
+                        width: parent.width
+                        text: modelData.later
+                        font { family: Theme.fontSansFor(modelData.code); pixelSize: Theme.caption; weight: Theme.weightRegular }
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                    }
+                }
             }
             AppButton {
                 objectName: "languagePicker.ok"

@@ -9,8 +9,9 @@ from PySide6.QtGui import QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication
 
+from srim_studio import i18n
 from .backend import Backend
-from .i18n_bridge import I18nBridge
+from .i18n_bridge import attach
 from .langpick import choose_startup_language
 from .qmlcheck import QML_DIR, load_fonts
 
@@ -39,9 +40,7 @@ def build_engine(backend: Backend) -> QQmlApplicationEngine:
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(QML_DIR))
     engine.rootContext().setContextProperty("backend", backend)
-    bridge = I18nBridge(engine)
-    engine._i18n = bridge   # engine が持ち続ける（GC で消さない）
-    engine.rootContext().setContextProperty("i18n", bridge)
+    attach(engine)   # QML の i18n（engine が持ち続ける）
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     return engine
 
@@ -58,7 +57,7 @@ def run() -> int:
     app.aboutToQuit.connect(backend.shutdown)
     engine = build_engine(backend)
     if not engine.rootObjects():
-        print("画面を開けません（Main.qml を読み込めませんでした）")
+        print(i18n.t("backend.startup.qml_failed"))
         return 1
     backend.refreshResults()   # 出力先と取り込んだフォルダの結果を読む（読むまで履歴のバッチ・分析は開けない）
     return app.exec()

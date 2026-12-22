@@ -7,6 +7,8 @@
 
 # SRIM Studio（srim-studio）
 
+日本語 | [English](README.en.md)
+
 SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回して合算し、dpa と注入濃度まで出す**道具です。
 
 > SRIM Studio は SRIM-2013 の**非公式**のフロントエンドです。SRIM および J. F. Ziegler 氏とは関係がなく、承認も受けていません。SRIM 本体は同梱しません（お手元の SRIM-2013 を使います）。
@@ -17,6 +19,7 @@ SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回し�
 - 結果から、照射量 Φ に応じた dpa と注入イオン濃度の深さ分布、深さの範囲ごとの平均、ナノインデンテーション・マイクロピラーの見込み、照射実験の設計（ビーム電流 → 照射時間）まで出します。
 - 論文の方法の節に貼る英文（`methods.txt`）と、使った値の出典の一覧（`references.txt`・`references.bib`）を、結果フォルダに書き出します。
 - はじめての人向けに、本物の画面で 1 本の計算を通すチュートリアル（認定バッジつき）があります。
+- 画面は日本語・英語・韓国語・中国語（簡体字）から選べます。韓国語と中国語の文は、母語話者がまだ確認している途中です。
 
 > **SRIM の使い方を日本語で学ぶなら**：Web 教科書「[はじめての照射損傷](https://taichi-miya.github.io/radiation-damage-basics/)」の第Ⅱ部「[SRIM/TRIM 日本語マニュアル](https://taichi-miya.github.io/radiation-damage-basics/srim/00-install/)」に、インストール・入力の決め方・計算モードの選び方・dpa の計算方法をまとめています。
 
@@ -25,6 +28,7 @@ SRIM-2013 の TRIM.exe を、Windows の画面アプリから**並列に回し�
 ## 必要なもの
 
 - Windows 10 / 11（それ以外の OS では動きません。Mac では、仮想環境に Windows 11 を入れて使います：[Mac で使う](docs/mac.md)）
+  - 動作は主に日本語版の Windows で確かめています。韓国語版・中国語版の Windows では、まだ試していません。
 - Python 3.11 以上
 - Git for Windows（GitHub から直接入れるため）
 - SRIM-2013（<http://www.srim.org/> から入手）。配布物を **`SRIM-Setup` フォルダごと** 展開しておきます。
@@ -178,7 +182,15 @@ SRIM の場所が決まっていないと、初めて開いたときに設定の
 | `Delete` | 削除（元に戻せます） |
 
 - 見た目（システムに合わせる／明るい／暗い）・配色・動き（待ちの印などを動かす／減らす）は設定で変えられます。`Ctrl+K` →「テーマを切り替える」でも明暗が替わります。
+- **画面の言語**：初めて開いたときに選びます（0.1.5 以前の設定が残っている PC では、聞かずに日本語で開きます）。あとから変えるときは、設定の「言語 / Language」（`Ctrl+K` →「Language / 言語」でも開きます）で選び、横に出るボタンで再起動します。見積もり・計算の最中と、チュートリアルの練習中は再起動できません。論文用の `methods.txt` は、どの言語でも英語で書きます。材料ライブラリから足して名前を変えていない材料は、英語の名前で書きます。変えた名前や自分で付けた名前は、付けたとおりに書きます。自分で入力した出典も英語に直しません。ただし E_d の文では、漢字やかなの入った出典は、英数字以外の文字が `_` になるか、`a user-specified source` に置き換わります（例：「田中 2020 表3」→ `2020 _3`）。論文に使う前に直してください。入力したとおりの出典は `ed_sources.txt` にあります。
 - 画面を使わずにまとめて流すときは、`Ctrl+K` →「選んだ計算をバッチとして書き出す」で JSON にして `srim-studio run batch.json` を使います（`--estimate-only` で見積もりだけ）。今までの `TRIM.IN` は `Ctrl+K` →「TRIM.IN を読み込む」で取り込めます。
+- `srim-studio check`・`run` の出力も、画面と同じ言語です。日本語版の Windows で韓国語・中国語の出力をファイルに書くと、日本語の文字コードに無い字が `\uXXXX` の形になります。文字のまま残すには、先に次の 2 行を実行します（2 行目は Windows PowerShell 5.1 のため）：
+
+  ```powershell
+  $env:PYTHONIOENCODING = "utf-8"
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8
+  srim-studio check > check.txt
+  ```
 
 ### 計算モード
 
@@ -236,7 +248,7 @@ TRIM.IN の 4 行目の番号（TRIM の見出しでは「1=No;2=Full;3=Sputt;4-
 - **PIE（照射後試験）の見込み**：
   - ナノインデンテーション：損傷層の端を t として、押し込み深さの上限を図に 2 本の線で示します。実線は h ≦ t/5（塑性域を押し込み深さの 5 倍とする。Kiener 2012・Kareer 2018）、破線は厳しい側の h ≦ t/8.4（Geng 2024 の塑性域 R ＝ 3a をこちらで換算）。安全側の t/10（10 % 則）は値だけ出します。塑性域の平均 dpa も出します。
   - マイクロピラー：損傷層に収まる高さと、縦横比から決まる直径。
-- **判断のきまりと「仮の既定値」**：損傷層の端の決め方、k、縦横比、プラトー・ピークの判定などは、分析の右の欄の「範囲の決め方のきまり」「ナノインデンテーション」「マイクロピラー」の節でその場で書き換えられ、出典を添えて表示します。文献に根拠が見つからず、道具の約束として置いた値には「仮の既定値」と出ます。研究室の決まりや文献の値があれば、値を直し、横の欄に出典を入れてください（出典を入れると「仮の既定値」の印は消えます。既定値と出典の一覧は `srim_studio/core/data/analysis_rules.json`）。
+- **判断のきまりと「仮の既定値」**：損傷層の端の決め方、k、縦横比、プラトー・ピークの判定などは、分析の右の欄の「範囲の決め方のきまり」「ナノインデンテーション」「マイクロピラー」の節でその場で書き換えられ、出典を添えて表示します。文献に根拠が見つからず、道具の約束として置いた値には「仮の既定値」と出ます。研究室の決まりや文献の値があれば、値を直し、横の欄に出典を入れてください（出典を入れると「仮の既定値」の印は消えます。既定値の一覧は `srim_studio/core/data/analysis_rules.json`、出典の文は `srim_studio/i18n/locales/ja/analysis.json` の `analysis.ruledata`）。
 - **計算の流れ**：図の下の節で、ビーム電流 → 粒子フラックス → 照射量 Φ、空孔数 → dpa までを、値と単位つきの図で示します（「どう計算している？」からも開けます）。
 - **照射実験の設計**：右の欄のいちばん上の「照射の計画」。既定は「目標 dpa から」で、目標の dpa と、それをどの深さの範囲の平均にするかを選びます（選んだ範囲は図に帯で出ます）。ほかに「Φ から」「時間から」も選べます。ビーム電流 I、価数 q（既定はビームの価数）、照射面積 A と目標から、必要な照射量 Φ、粒子フラックス φ = I／(q·e·A)、必要な照射時間、dpa 速度、ビームの出力密度 P = E·φ を出します。出力密度の目安との比べは既定ではしません（研究室の決まりがあれば、設定の「ビームの出力密度の目安」に入れたときだけ比べます）。ディグレーダー付きでは、ビームが試料に当たる時間の割合（笠田研のホイールなら 5/6）の分だけ時間を長くします。
 
@@ -334,13 +346,18 @@ $env:SRIM_STUDIO_SRIM_DIR = "<SRIM のフォルダ>"
 .venv\Scripts\python -m pytest -m srim                # 本物の TRIM.exe を少数イオンで走らせるテスト
 ```
 
-画面の写真は `scripts\screenshot_*.py` で撮り直せます。README の図は `docs/images/` にあります。
+画面の写真は `scripts\screenshot_*.py` で撮り直せます。README の図は `docs/images/`（英語の画面は `docs/images/en/`）にあります。
 
 ### リリース手順
 
 1. 同梱の引用数を取り直す：`.venv\Scripts\python scripts\update_citation_counts.py`（DOI のある文献だけを対象に、OpenAlex へ DOI だけを送ります。取れなかった DOI は前回の値を残して一覧に出ます）。`srim_studio/core/ed/data/citations.json` の差分を確かめてコミットする。
-2. `.venv\Scripts\python -m pytest -m "not srim"` と、SRIM のある PC で `-m srim` を通す。
-3. 画面が変わったときは `scripts\screenshot_*.py` で撮り直し、README の図（`docs/images/`）も差し替える。
+2. `pyproject.toml` の版を上げ、`CHANGELOG.md` に同じ版の節と公開の日付を書く。`README.md` と `README.en.md` の内容をそろえる。
+3. `.venv\Scripts\python -m pytest -m "not srim"` と、SRIM のある PC で `-m srim` を通す。
+4. 画面が変わったときは撮り直し、README の図（`docs/images/` と `docs/images/en/`）も差し替える。
+5. 公開版にだけある直しが消えないかを見る：公開リポジトリで `git fetch` してから、`scripts\compare_public.py <公開リポジトリのフォルダ> --since <前回書き出したときのコミット>`。出てよいのは `pyproject.toml` の版の行だけ。
+6. 配布物を確かめる：`scripts\check_wheel.py --release`。コミットした中身から wheel を作り、一時的な仮想環境に入れて、選べる言語のすべてで起動する（PyPI からの取得にネットワークが要ります）。
+
+5 と 6 は公開する側の道具で、公開リポジトリには入っていません。
 
 受け入れ確認（単独と 16 分割の一致、並列の速さ、既存の結果との比較、見積もりの精度）は `scripts/acceptance.py` で測ります。
 
@@ -348,12 +365,17 @@ $env:SRIM_STUDIO_SRIM_DIR = "<SRIM のフォルダ>"
 
 ## English summary
 
-**SRIM Studio** (`srim-studio`) is an unofficial front end for SRIM-2013; it is not affiliated with or endorsed by SRIM or J. F. Ziegler, and SRIM itself is not bundled. It is a Windows desktop tool (Python 3.11+, PySide6/Qt Quick, Japanese UI) that runs SRIM-2013's TRIM.exe as several independent runs with different random seeds, merges the outputs into SRIM-formatted files (ion-number-weighted depth profiles, pooled range moments, concatenated event files), and analyses dpa and implanted-ion concentration depth profiles for ion-irradiation experiments, including post-irradiation-testing estimates (nanoindentation depth limits t/5 and t/8.4, micropillars) and beam-time planning. It writes a ready-to-paste methods sentence (`methods.txt`) and a reference list (`references.txt`/`.bib`) with the sources of the displacement energies and other input values. The Analysis view has one Export button with a format menu (Excel + PNG by default; Excel, CSV raw data, PNG, JPEG or TIF) and a save dialog: the workbook holds the merged SRIM tables, a live dpa calculator whose formulas recompute when you change the beam current, fluence, time or averaging range, the reference list, and the region/PIE summary; the figures come in publication and slide sizes (black only, 300 dpi, no titles). Exporting works before a fluence is set. A bundled material library, energy-degrader wheels and a hands-on tutorial with badges are included.
+**The full guide in English is [README.en.md](README.en.md).**
 
-The UI has two modes: Setup (1 material → 2 beam → 3 calculation → 4 sequence) and Analysis, with the run history on the left. The parallel count per batch is either automatic (the count with the shortest predicted time on this PC, from throughput measured during the estimate step) or manual (exactly that count).
+**SRIM Studio** (`srim-studio`) is an unofficial Windows front end for SRIM-2013. It is not affiliated with or endorsed by SRIM or J. F. Ziegler, and SRIM itself is not bundled. It runs TRIM.exe as several independent runs with different random seeds, merges the outputs into files in the SRIM format, and works out dpa and implanted-ion concentration against depth, together with estimates for post-irradiation examination (PIE) and irradiation time. The app is available in Japanese, English, Korean and Simplified Chinese; the Korean and Chinese texts are still being checked by native speakers.
 
-dpa uses the vacancy profile in VACANCY.txt: for Kinchin–Pease quick, vacancies by ions plus vacancies by recoils; for full cascade, the sum of the per-element vacancy columns (the Knock-Ons column is excluded).
+**Requirements**: Windows 10 or 11, Python 3.11 or later, Git for Windows, and SRIM-2013 unpacked together with its `SRIM-Setup` folder (you do not need to run the SRIM installer).
 
-By default ("stop drawing", can be turned off in Settings or with `run --draw`), SRIM Studio patches, in the memory of the TRIM.exe processes it launches only, three 32-bit `win32u.dll` drawing stubs to return without drawing. Nothing on disk is modified, and on first use per PC/TRIM.exe/win32u.dll a same-seed run with and without the patch must give byte-identical outputs, otherwise the feature switches itself off. On the 16-core development PC, an app run with 16 concurrent chunks took 13.2 s for 10,000 K-P ions (7.4x a single patched run). All TRIM processes run on a private, invisible desktop, so no TRIM window appears. Antivirus software may treat the cross-process memory writes as suspicious.
+**Install and start**:
 
-Requirements: Windows 10/11, Python 3.11+, Git for Windows, and SRIM-2013 unpacked together with its `SRIM-Setup` folder (no administrator installation needed). Install with `pipx install git+https://github.com/taichi-miya/srim-studio`, update with `pipx upgrade srim-studio`, and start with `srim-studio`. Settings → "SRIM を取り込む" copies an existing SRIM folder or SRIM .zip into `%LOCALAPPDATA%\SRIMStudio\SRIM-2013`. SRIM itself is not redistributed. SRIM Studio is released under the MIT license.
+```powershell
+pipx install git+https://github.com/taichi-miya/srim-studio
+srim-studio
+```
+
+Choose your language the first time the app opens, then use "Import SRIM" in Settings to copy your SRIM folder or `.zip` for the app to use. Released under the MIT licence.

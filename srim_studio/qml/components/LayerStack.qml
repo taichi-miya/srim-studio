@@ -11,7 +11,7 @@ Item {
     property var layers: [{ "formula": "SiO2", "thickness": 3.0, "density": 2.65 }]
     property int selectedLayer: -1
     property real total: 0                      // 使わない（層の厚さの合計から決める）。古い呼び出し元のために残す
-    property string beamLabel: "イオン"
+    property string beamLabel: i18n.t1("material.stack.beam_default")
     property real beamAngle: 0                  // 入射角 [°]。矢を傾けて描く
     property bool showLabels: true              // false：帯の名前・境目の深さ・下の注記を出さない（小さく描くとき）
     property bool acceptDrops: true
@@ -127,7 +127,7 @@ Item {
         anchors.left: arrow.right
         anchors.leftMargin: Theme.space2
         y: Theme.space1 + 20
-        text: "表面から入る"
+        text: i18n.t1("material.stack.enter")
         role: "caption"
         muted: true
     }
@@ -139,7 +139,7 @@ Item {
         y: root.topPad - height - Theme.space2
         width: root.rulerWidth
         horizontalAlignment: Text.AlignRight
-        text: "深さ [µm]"
+        text: i18n.t1("material.stack.depth")
         role: "caption"
         muted: true
     }
@@ -263,7 +263,7 @@ Item {
                     MixedText {
                         objectName: "stack.layer." + band.index + ".name"
                         anchors.verticalCenter: parent.verticalCenter
-                        text: band.empty ? "層 " + (band.index + 1) + "（空）" : band.modelData.formula
+                        text: band.empty ? i18n.t("material.stack.empty_layer", {layer: band.index + 1}) : band.modelData.formula
                         role: "bodyStrong"
                         formulas: !band.empty
                         color: band.empty ? Theme.textMuted : Theme.text
@@ -283,7 +283,7 @@ Item {
                     UiText {
                         visible: band.empty
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "左の材料をここへドラッグ、または押して選ぶ"
+                        text: i18n.t1("material.stack.drop_hint")
                         role: "caption"
                         muted: true
                     }
@@ -323,7 +323,7 @@ Item {
         visible: root.showLabels
         x: root.stackX
         y: root.bottomY + 12
-        text: "ここから下は計算しない（合計 " + root.fmt(root.depthTotal, 4) + " µm）"
+        text: i18n.t("material.stack.outside", {total: root.fmt(root.depthTotal, 4)})
         role: "caption"
         muted: true
     }

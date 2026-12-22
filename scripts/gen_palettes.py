@@ -16,29 +16,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "srim_studio" / "qml" / "Theme" / "palettes.js"
 
-# (id, 名前, 由来, [3 色], signal にする色の番号)
+# (id, [3 色], signal にする色の番号)。名前と出どころは辞書 srim_studio/i18n/locales/<lang>/palette.json の palette.<id>.name・source
 SOURCES = [
-    ("potting-soil", "ポッティングソイル", "配色でつくる 5 つのデザイン 01", ["#83A290", "#543828", "#FF3500"], 2),
-    ("cannoli-cream", "カノーリクリーム", "配色でつくる 5 つのデザイン 02", ["#EEEFE2", "#004629", "#F95278"], 2),
-    ("acid-lime", "ピジョン×アシッドライム", "配色でつくる 5 つのデザイン 03", ["#90938D", "#FFCAC9", "#CBE300"], 2),
-    ("pumpkin-puree", "パンプキンピューレ", "配色でつくる 5 つのデザイン 04", ["#002835", "#4AA5D1", "#DD5319"], 2),
-    ("butter-cream", "バタークリーム", "配色でつくる 5 つのデザイン 05", ["#58272D", "#A07A02", "#F2E3D3"], 1),
-    ("showa-pop", "昭和ポップ", "レトロ配色 01", ["#767946", "#E9DA8D", "#D47335"], 2),
-    ("kissaten", "純喫茶", "レトロ配色 02", ["#668A89", "#B48754", "#793A42"], 2),
-    ("retro-american", "レトロアメリカン", "レトロ配色 03", ["#9AA172", "#344457", "#EA5318"], 2),
-    ("vintage", "ヴィンテージ", "レトロ配色 04", ["#344457", "#C59F3A", "#D19C8B"], 1),
-    ("kusumi-girly", "くすみガーリー", "レトロ配色 05", ["#B7A3BC", "#C48B8F", "#727865"], 1),
-    ("seventies", "70年代", "レトロ配色 06", ["#64453C", "#BA6144", "#C49F4C"], 1),
-    ("retro-modern", "レトロモダン", "レトロ配色 07", ["#8BAFB6", "#006466", "#C5170F"], 2),
-    ("acid-cobalt", "ミッドナイト×アシッドライム", "アクセント 1 色 A", ["#030407", "#1558C9", "#D4FF24"], 2),
-    ("orchid-signal", "オーキッド×シグナルオレンジ", "アクセント 1 色 B", ["#E7B0DE", "#400849", "#FF5A0A"], 2),
-    ("sage-burgundy", "セージ×バーガンディ", "アクセント 1 色 C", ["#A5A79B", "#E8D2B5", "#590907"], 2),
-    ("forest-crimson", "フォレスト×クリムゾン", "記憶に残るアクセント A", ["#171717", "#06110C", "#A31C1B"], 2),
-    ("lemon-lavender", "レモン×エレクトリックラベンダー", "記憶に残るアクセント B", ["#FFF21A", "#171717", "#A66BFF"], 2),
-    ("mocha-amber", "モカ×バーントアンバー", "記憶に残るアクセント C", ["#5B4632", "#F4D9A0", "#C8792C"], 2),
-    ("cerulean-rose", "セルリアン×ネオンローズ", "忘れられないアクセント A", ["#0A0A0A", "#007BA7", "#FF2D95"], 2),
-    ("aubergine-marigold", "オーベルジーヌ×マリーゴールド", "忘れられないアクセント B", ["#DDE3E8", "#3A0F34", "#EAAA00"], 2),
-    ("mocha-lavender", "モカ×ペールラベンダー", "忘れられないアクセント C", ["#6F4E37", "#E5E4E2", "#E6E0F0"], 0),
+    ("potting-soil", ["#83A290", "#543828", "#FF3500"], 2),
+    ("cannoli-cream", ["#EEEFE2", "#004629", "#F95278"], 2),
+    ("acid-lime", ["#90938D", "#FFCAC9", "#CBE300"], 2),
+    ("pumpkin-puree", ["#002835", "#4AA5D1", "#DD5319"], 2),
+    ("butter-cream", ["#58272D", "#A07A02", "#F2E3D3"], 1),
+    ("showa-pop", ["#767946", "#E9DA8D", "#D47335"], 2),
+    ("kissaten", ["#668A89", "#B48754", "#793A42"], 2),
+    ("retro-american", ["#9AA172", "#344457", "#EA5318"], 2),
+    ("vintage", ["#344457", "#C59F3A", "#D19C8B"], 1),
+    ("kusumi-girly", ["#B7A3BC", "#C48B8F", "#727865"], 1),
+    ("seventies", ["#64453C", "#BA6144", "#C49F4C"], 1),
+    ("retro-modern", ["#8BAFB6", "#006466", "#C5170F"], 2),
+    ("acid-cobalt", ["#030407", "#1558C9", "#D4FF24"], 2),
+    ("orchid-signal", ["#E7B0DE", "#400849", "#FF5A0A"], 2),
+    ("sage-burgundy", ["#A5A79B", "#E8D2B5", "#590907"], 2),
+    ("forest-crimson", ["#171717", "#06110C", "#A31C1B"], 2),
+    ("lemon-lavender", ["#FFF21A", "#171717", "#A66BFF"], 2),
+    ("mocha-amber", ["#5B4632", "#F4D9A0", "#C8792C"], 2),
+    ("cerulean-rose", ["#0A0A0A", "#007BA7", "#FF2D95"], 2),
+    ("aubergine-marigold", ["#DDE3E8", "#3A0F34", "#EAAA00"], 2),
+    ("mocha-lavender", ["#6F4E37", "#E5E4E2", "#E6E0F0"], 0),
 ]
 GRADES = {"gradeS": "#F85997", "gradeA": "#E415CC", "gradeB": "#E11944", "gradeC": "#E2810E", "gradeD": "#C0BD00", "gradeF": "#1593E0"}
 SEL = {"light": 0.12, "dark": 0.20}           # Theme.qml の selection の透明度（signal を重ねる）
@@ -168,9 +168,9 @@ def derive(cols, si, mode):
 
 def main() -> int:
     sets, items = {}, []
-    for pid, name, src, cols, si in SOURCES:
+    for pid, cols, si in SOURCES:
         sets[pid] = {"light": derive(cols, si, "light"), "dark": derive(cols, si, "dark")}
-        items.append({"id": pid, "name": name, "source": src, "colors": cols})
+        items.append({"id": pid, "colors": cols})
     body = ("// scripts/gen_palettes.py が書く。手で直さない（元の配色を直して作り直す）。\n.pragma library\n\n"
             "var sets = " + json.dumps(sets, ensure_ascii=False, indent=1) + ";\n\n"
             "var list = " + json.dumps(items, ensure_ascii=False, indent=1) + ";\n")

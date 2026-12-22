@@ -18,7 +18,9 @@ import weakref
 from ctypes import wintypes
 from pathlib import Path
 
+from srim_studio import i18n
 from . import finish, nodraw
+from .messages import CodedError
 from .platform import powershell_env, powershell_exe, system32
 from .trimin import TrimInput, write_trim_in
 
@@ -30,8 +32,8 @@ MANIFEST = Path(__file__).parent / "data" / "TRIM.exe.manifest"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
-class RuntimeError_(Exception):
-    pass
+class RuntimeError_(CodedError):
+    """SRIM のランタイムを用意できない。コード（saved.run.worker.*）を運ぶ（worker の準備の失敗として rec.error に入る）。"""
 
 
 def _sha256(p: Path) -> str:
@@ -66,7 +68,7 @@ def _cut_cab(data: bytes) -> bytes:
     while True:
         i = data.find(b"MSCF", pos)
         if i < 0:
-            raise RuntimeError_("MSVBvm50.exe の中に CAB が見つかりません。")
+            raise RuntimeError_("run.worker.cab_missing")
         size = struct.unpack_from("<I", data, i + 8)[0]
         if data[i + 4:i + 8] == b"\0\0\0\0" and 0 < size <= len(data) - i:
             return data[i:i + size]
@@ -90,7 +92,7 @@ def ensure_runtime(srim_dir: Path, work_dir: Path) -> Path:
             exe = tmp / "MSVBvm50.exe"
             shutil.copyfile(srim_dir / "SRIM-Setup" / "MSVBvm50.exe", exe)  # 検証したものだけを読む
             if not verify_microsoft_signature(exe):
-                raise RuntimeError_("SRIM-Setup の MSVBvm50.exe に有効な Microsoft の署名がないため使用しません。")
+                raise RuntimeError_("run.worker.vb5_unsigned")
             cab = tmp / "vb5.cab"
             cab.write_bytes(_cut_cab(exe.read_bytes()))
             out = tmp / "out"
@@ -99,7 +101,7 @@ def ensure_runtime(srim_dir: Path, work_dir: Path) -> Path:
                            capture_output=True, creationflags=NO_WINDOW, timeout=60)
             got = out / "MSVBVM50.DLL"
             if not got.is_file():
-                raise RuntimeError_("MSVBvm50.exe から MSVBVM50.DLL を取り出せませんでした。")
+                raise RuntimeError_("run.worker.vb5_extract")
             rec.unlink(missing_ok=True)
             os.replace(got, dll)
             rec.write_text(_sha256(dll))
@@ -335,12 +337,12 @@ class HiddenDesktop:
             _, u32 = _desk_api()
             h = u32.CreateDesktopW(self.name, None, None, 0, 0x10000000, None)   # GENERIC_ALL（自分だけの既定の DACL）
             if not h:
-                self.reason = f"見えないデスクトップを作れませんでした（エラー {ctypes.get_last_error()}）"
+                self.reason = i18n.t("run.worker.desktop_error_code", code=ctypes.get_last_error())
                 return
             self.handle = h
             self.path = f"{_station_name()}\\{self.name}"
         except (OSError, AttributeError) as e:
-            self.reason = f"見えないデスクトップを作れませんでした（{e}）"
+            self.reason = i18n.t("run.worker.desktop_error", error=e)
 
     @property
     def ok(self) -> bool:
@@ -473,7 +475,7 @@ def find_dialogs(desktop: int | None, pid: int) -> list[str]:
         u32.EnumChildWindows(hwnd, _WNDENUMPROC(child), 0)
         title = _window_text(u32, hwnd)
         body = " ".join(" ".join(p.split()) for p in parts)
-        out.append(f"{body}（{title}）" if body and title else body or title or "（文面なし）")
+        out.append(f"{body}（{title}）" if body and title else body or title or i18n.t("run.worker.no_text"))
     return out
 
 
@@ -507,6 +509,7 @@ class TrimRun:
         self.desktop = desktop if desktop is not None and desktop.ok else None
         self.hidden = False                  # 見えないデスクトップで起動できたか
         self.desktop_reason = ""             # できなかった理由（そのときは最小化で起動した）
+        self.error_detail: str | None = None   # 同じダイアログの文面だけ（TRIM 自身の文。訳さない）
         self.error_text: str | None = None   # TRIM が出したエラーのダイアログ（見張りが読んだ文面）
         self.inp = inp
         self.job = job
@@ -531,7 +534,7 @@ class TrimRun:
                                               CREATE_SUSPENDED if suspended else 0)
                 self.hidden = True
             except OSError as e:
-                self.desktop_reason = f"見えないデスクトップで起動できませんでした（{e}）"
+                self.desktop_reason = i18n.t("run.worker.desktop_launch", error=e)
         if self._proc is None:
             si = subprocess.STARTUPINFO()
             si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
@@ -569,14 +572,14 @@ class TrimRun:
         except nodraw.NoDrawError as e:
             self.no_draw_reason = str(e)       # 書き換えずに動いている
         except Exception as e:  # noqa: BLE001  想定外でも、止めて書き換えなしで起動し直す
-            self._relaunch(f"描画の停止で想定外のエラー（{e!r}）")
+            self._relaunch(i18n.t("run.worker.nodraw_unexpected", error=repr(e)))
 
     def _relaunch(self, reason: str) -> None:
         """書き換えなしの状態に戻せなかった TRIM を止め、書き換えなしで起動し直す。"""
         self.no_draw_applied, self.no_draw_reason = False, reason
         self.kill()
         if self._proc is not None and self._proc.poll() is None:   # 止まったのを確かめてから同じフォルダで起動する
-            raise RuntimeError(f"描画を止めかけた TRIM を止められず、起動し直せません（{reason}）")
+            raise RuntimeError(i18n.t("run.worker.relaunch_failed", reason=reason))
         self._launch(False)
 
     def poll(self) -> int | None:
@@ -600,7 +603,7 @@ class TrimRun:
         h = int(p._handle)
         mem = nodraw.ProcessMemory(h)
         if not mem.suspend():
-            self.early_reason = "TRIM を一時停止できませんでした"
+            self.early_reason = i18n.t("run.worker.pause_failed")
             return False
         stopped = False
         try:
@@ -611,13 +614,13 @@ class TrimRun:
                     stopped = True
                 else:
                     self.finished_early = False
-                    why = "TRIM を止められませんでした"
+                    why = i18n.t("run.worker.stop_failed")
             self.early_reason = why or ""
         except Exception as e:  # noqa: BLE001  確かめられなければ止めない
-            self.early_reason = f"出力を確かめられませんでした（{e!r}）"
+            self.early_reason = i18n.t("run.worker.verify_failed", error=repr(e))
         finally:
             if not stopped and not mem.resume():
-                self.early_reason = "TRIM を再開できませんでした"
+                self.early_reason = i18n.t("run.worker.resume_failed")
                 self.kill()          # 止まったままにしない（このチャンクは失敗として扱われ、種を変えてやり直す）
         if not stopped:
             return False
@@ -635,7 +638,8 @@ class TrimRun:
             return self.error_text
         texts = find_dialogs(self.desktop.handle if self.hidden else None, self._proc.pid)
         if texts:
-            self.error_text = "TRIM がエラーを出しました：" + " / ".join(texts)
+            self.error_detail = " / ".join(texts)    # TRIM 自身の文は訳さない。保存はコード＋この文面
+            self.error_text = i18n.t("run.trim_error", detail=self.error_detail)
             self.kill()
         return self.error_text
 

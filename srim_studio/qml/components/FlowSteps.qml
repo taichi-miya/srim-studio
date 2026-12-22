@@ -5,7 +5,7 @@ import Theme
 // done は「その段で何かを選んでいる」（✓）。current は今の段（強調色）。details は段の横に弱い色で書く一言（例「SiO2」）。
 Item {
     id: root
-    property var labels: ["材料", "ビーム", "計算", "結果"]
+    property var labels: [i18n.t1("shell.kind.material"), i18n.t1("shell.kind.beam"), i18n.t1("shell.kind.calc"), i18n.t1("shell.kind.result")]
     property var done: [false, false, false, false]
     property var details: ["", "", "", ""]
     property var detailFormulas: [true, false, true, true]   // 段の横の一言を化学式として下付きにするか

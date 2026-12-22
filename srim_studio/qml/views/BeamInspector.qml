@@ -24,12 +24,12 @@ Item {
         if (e.kind === "shield") {      // 遮蔽はビームを止める物。厚さがあって比べたときだけ結果を出す
             if (c && c.state === "done") for (i = 0; i < c.shields.length; i++)
                 if (c.shields[i].label === e.name && c.shields[i].range_um !== null && c.shields[i].range_um !== undefined)
-                    return c.shields[i].stops === true ? "止まる" : c.shields[i].stops === false ? "止まらない恐れ" : "ビームを止める";
-            return "ビームを止める";
+                    return c.shields[i].stops === true ? i18n.t1("beam.insp.stops") : c.shields[i].stops === false ? i18n.t1("beam.insp.may_not_stop") : i18n.t1("beam.insp.stops_beam");
+            return i18n.t1("beam.insp.stops_beam");
         }
         if (c && c.state === "done") for (i = 0; i < c.foils.length; i++) if (c.foils[i].label === e.name && c.foils[i].energy_out_keV !== null)
-            return "抜けて約 " + (c.foils[i].energy_out_keV / 1000).toPrecision(3) + " MeV";
-        return "未確認";
+            return i18n.t("beam.insp.exits", {energy: (c.foils[i].energy_out_keV / 1000).toPrecision(3)});
+        return i18n.t1("beam.insp.unchecked");
     }
     function fmt(x) { return String(Number(Number(x).toPrecision(8))) }
     Component.onCompleted: { reload(); reloadDeg() }
@@ -37,7 +37,7 @@ Item {
 
     MixedText {
         x: Theme.space4; y: Theme.space4
-        text: root.single ? root.info.energyText + " " + root.info.ion : (root.ok ? root.info.ids.length + " 件のビーム" : "")
+        text: root.single ? root.info.energyText + " " + root.info.ion : (root.ok ? i18n.tn("beam.count", root.info.ids.length, {}) : "")
         role: "title"
         formulas: false
     }
@@ -59,26 +59,26 @@ Item {
             width: parent.width
             Section {
                 visible: root.single
-                title: "基本"
+                title: i18n.t1("beam.insp.basics")
                 PropRow {
-                    label: "イオン"
+                    label: i18n.t1("beam.field.ion")
                     MixedText { y: parent.parent.textY; text: root.single ? root.info.ion : ""; formulas: false }
                 }
                 PropRow {
-                    label: "質量"
+                    label: i18n.t1("beam.field.mass")
                     MixedText {
                         y: parent.parent.textY
                         text: !root.single ? "" : root.fmt(root.info.mass != null ? root.info.mass : (root.info.massDefault != null ? root.info.massDefault : 0)) + " amu"
                     }
                 }
                 PropRow {
-                    label: "出典"
+                    label: i18n.t1("beam.insp.source")
                     MixedText {
                         objectName: "inspector.massSource"
                         y: parent.parent.textY
                         width: parent.width
-                        text: !root.single ? "" : root.info.mass == null ? "既定（SRIM の原子データ）"
-                              : (root.info.massSource !== "" ? root.info.massSource : "出典なし")
+                        text: !root.single ? "" : root.info.mass == null ? i18n.t1("beam.insp.mass_default")
+                              : (root.info.massSource !== "" ? root.info.massSource : i18n.t1("beam.no_source"))
                         muted: root.single && root.info.mass != null && root.info.massSource === ""
                         maxWidth: width
                     }
@@ -87,11 +87,11 @@ Item {
             Section {
                 objectName: "inspector.degrader"
                 visible: root.single && root.degId !== ""
-                title: "ディグレーダー"
+                title: i18n.t1("beam.degrader")
                 note: root.deg.name || ""
                 MixedText {
                     width: root.cw
-                    text: root.deg.dutyText ? "ビームが当たる時間 " + root.deg.dutyText : "未完成（エラーを直してください）"
+                    text: root.deg.dutyText ? i18n.t("beam.insp.duty", {duty: root.deg.dutyText}) : i18n.t1("beam.insp.deg_incomplete")
                     role: "caption"
                     color: root.deg.dutyText ? Theme.textMuted : Theme.danger
                 }
@@ -101,7 +101,7 @@ Item {
                         required property var modelData
                         width: root.cw; height: 26
                         visible: modelData.kind !== "open"
-                        MixedText { anchors.verticalCenter: parent.verticalCenter; text: modelData.name; maxWidth: 150 }
+                        MixedText { objectName: "inspector.degrader.entryName"; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; maxWidth: 150 }
                         MixedText {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
@@ -113,19 +113,19 @@ Item {
                 }
                 UiText {
                     width: root.cw; wrapMode: Text.Wrap; role: "caption"; muted: true
-                    text: "編集と SR Module での確認は、中央の「ディグレーダー」の節で。"
+                    text: i18n.t1("beam.insp.deg_edit_note")
                 }
             }
             Section {
                 id: massSection
                 objectName: "massSection"
                 visible: root.single
-                title: "質量の文献"
-                note: "候補 " + root.rows.length + " 件" + (backend.focusField === "mass" ? "（質量の欄）" : "")
+                title: i18n.t1("beam.insp.mass_lit")
+                note: i18n.tn(backend.focusField === "mass" ? "beam.insp.cand_field" : "beam.insp.cand", root.rows.length, {})
                 UiText {
                     visible: root.rows.length === 0
                     width: root.cw; wrapMode: Text.Wrap; role: "caption"; muted: true
-                    text: "このイオンの質量は登録されていません。手で入力してください（出典なし）"
+                    text: i18n.t1("beam.insp.no_mass")
                 }
                 Repeater {
                     model: root.rows

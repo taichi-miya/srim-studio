@@ -1,0 +1,14 @@
+{
+  "refs.heading": "参考文献（SRIM Studio 导出的列表。包括 SRIM 的论文和计算所用数值的出处）",
+  "refs.used": "    用于：",
+  "refs.use_sep": "、",
+  "refs.use.srim": "使用 SRIM-2013 计算",
+  "refs.use.mass": "离子质量：{symbol}",
+  "refs.use.density": "密度：{name}",
+  "refs.use.atom": "{what}: {symbol}（{name}）",
+  "refs.use.layer": "第 {i} 层",
+  "refs.use.trace": "（借用基体 {host} 的值）",
+  "refs.unresolved_head": "未能从列表中确定出处的值（保留所记录的出处原文）：",
+  "refs.rules_head": "分析规则的依据（保留输入的原文）：",
+  "refs.software_head": "软件（Software credit）："
+}

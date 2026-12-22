@@ -338,11 +338,11 @@ def test_state_persists(backend_with_result, tmp_path, atom_mini, monkeypatch, q
 def test_export_fourth_sheet_matches_analysis(a, tmp_path):
     """今までの analysis.json・regions.csv の中身（範囲ごとの平均・PIE・きまり）は Excel の 4 枚目に入る。"""
     import openpyxl
-    from srim_studio.core.xlsx_export import SHEET_PIE
+    from srim_studio.core.xlsx_export import sheet_name
     a.setPhi("1e16")
     a.setExportFormat(1)
     a.exportTo(str(tmp_path / "x.xlsx"))
-    ws = openpyxl.load_workbook(tmp_path / "x.xlsx")[SHEET_PIE]
+    ws = openpyxl.load_workbook(tmp_path / "x.xlsx")[sheet_name("pie", "ja")]
     texts = _sheet_texts(ws)
     rs = a._regions_sheet()
     assert len(rs["regions"]) == len(a.regions) and any(r["representative"] for r in rs["regions"])
@@ -481,7 +481,7 @@ def test_flow_uses_layer_of_representative_region():
     o2 = TargetAtom("O", 8, 15.9994, 0.6, 50.0, 3.0, 2.0)
     layers = [Layer("A", 10000.0, 2.65, [si, o]), Layer("B", 20000.0, 3.98, [al, o2])]
     p = make_profile(0.1 * np.arange(1, 31), np.full(30, 0.05), np.zeros(30), layers)
-    r = SimpleNamespace(title="t", inp=SimpleNamespace(layers=layers, calc=1, beam=SimpleNamespace(energy_keV=3000.0)),
+    r = SimpleNamespace(duty=1.0, title="t", inp=SimpleNamespace(layers=layers, calc=1, beam=SimpleNamespace(energy_keV=3000.0)),
                         summary={"mean_range_um": 2.0})
     st = empty_state()
     st["phi"], st["representative"] = 1e16, "custom-1"
@@ -559,7 +559,7 @@ def test_flow_layer_and_n_agree_on_layer_boundary():
     o2 = TargetAtom("O", 8, 15.9994, 0.6, 50.0, 3.0, 2.0)
     layers = [Layer("A", 10000.0, 2.65, [si, o]), Layer("B", 20000.0, 3.98, [al, o2])]
     p = make_profile(0.1 * np.arange(1, 31), np.full(30, 0.05), np.zeros(30), layers)
-    r = SimpleNamespace(title="t", inp=SimpleNamespace(layers=layers, calc=1, beam=SimpleNamespace(energy_keV=3000.0)),
+    r = SimpleNamespace(duty=1.0, title="t", inp=SimpleNamespace(layers=layers, calc=1, beam=SimpleNamespace(energy_keV=3000.0)),
                         summary={"mean_range_um": 2.0})
     st = empty_state()
     st["phi"], st["representative"] = 1e16, "custom-1"
@@ -661,9 +661,9 @@ def test_export_cancel_does_nothing(a, backend_with_result, monkeypatch, tmp_pat
 
 
 def test_export_format_saved_and_restored(a, backend_with_result):
-    from srim_studio.core.export_set import FORMATS
+    from srim_studio.core.export_set import FORMATS, format_label
     ids = [f for f, _ in FORMATS]
-    assert a.exportFormat == "excel_png" and a.exportFormatLabels == [t for _, t in FORMATS]
+    assert a.exportFormat == "excel_png" and a.exportFormatLabels == [format_label(f) for f, _ in FORMATS]
     a.setExportFormat(ids.index("tif"))
     assert a.exportFormat == "tif" and a.exportFormatIndex == ids.index("tif")
     assert backend_with_result._cfg.export_format == "tif"
@@ -693,14 +693,14 @@ def test_export_each_format(a, tmp_path):
 
 def test_export_workbook_has_regions_pie_and_methods(a, tmp_path):
     import openpyxl
-    from srim_studio.core.xlsx_export import SHEET_PIE, SHEET_REF
+    from srim_studio.core.xlsx_export import sheet_name
     a.setPhi("1e16")
     a.setExportFormat(1)       # Excel
     a.exportTo(str(tmp_path / "w.xlsx"))
     wb = openpyxl.load_workbook(tmp_path / "w.xlsx")
-    pie = _sheet_texts(wb[SHEET_PIE])
+    pie = _sheet_texts(wb[sheet_name("pie", "ja")])
     assert all(r["name"] in pie for r in a.regions) and "t/8.4" in pie
-    ref = _sheet_texts(wb[SHEET_REF])
+    ref = _sheet_texts(wb[sheet_name("ref", "ja")])
     assert "h ≤ t/5" in ref and "Kiener et al. 2012; Kareer et al. 2018" in ref and "Geng et al. (2024)" in ref
 
 
@@ -810,13 +810,15 @@ def test_sheet4_names_the_fluence_used_for_means_and_old_values(a):
     assert rs["regions_phi"] == pytest.approx(plan["Fluence Φ (plan)"])     # 時間から決めた Φ で平均している（アプリと同じ）
     assert rs["regions_phi"] != 1e16
     pie = {lbl: v for lbl, v, _u in rs["pie"]}
-    assert "Safe-side limit t/10" in pie and "Minimum indentation depth" in pie and "Pillar uniform height" in pie
+    assert "Conservative limit t/10" in pie and "Minimum indentation depth" in pie and "Pillar uniform height" in pie
     assert "Pillar dpa ratio (max/min within height)" in pie
 
 
 def test_tutorial_no_longer_mentions_old_export():
     from pathlib import Path
-    t = (Path(__file__).parents[1] / "srim_studio" / "tutorial" / "chapters.json").read_text(encoding="utf-8")
+    f = Path(__file__).parents[1] / "srim_studio" / "tutorial" / "locales" / "ja" / "chapters.json"
+    assert f.is_file()
+    t = f.read_text(encoding="utf-8")
     assert "分析を書き出す" not in t and "methods.txt に" not in t
 
 

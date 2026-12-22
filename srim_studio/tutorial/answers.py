@@ -25,10 +25,14 @@ def example_json(folder: Path) -> dict:
 
 
 def rules_of(snapshot: dict) -> dict[str, an.Rule]:
-    """例題を作ったときのきまり。あとで足したきまり（厳しい側の線 indent_strict_factor など）は同梱の既定値で補う。"""
-    return {**an.load_rules(),
-            **{k: an.Rule(k, v["value"], v.get("unit", ""), v["label_ja"], v.get("source", ""), bool(v["provisional"]))
-               for k, v in snapshot.items()}}
+    """例題を作ったときのきまり（値と仮の印は写しから。単位・名前・出典は今の言語の辞書から）。
+    あとで足したきまり（厳しい側の線 indent_strict_factor など）は同梱の既定値で補う。"""
+    base = an.load_rules()
+    out = dict(base)
+    for k, v in snapshot.items():
+        b = base.get(k)
+        out[k] = an.Rule(k, v["value"], b.unit if b else "", b.label if b else k, b.source if b else "", bool(v["provisional"]))
+    return out
 
 
 def _inp(result_dir: Path):
@@ -142,7 +146,7 @@ def fmt(value: float, spec: str) -> str:
             mant, e = mant / 10, e + 1
         return f"{mant:.{d - 1}f} × 10^{e}"
     if spec == "dur":
-        return ex.format_duration_ja(value * 60)
+        return ex.format_duration(value * 60)
     if spec == "comma":
         return f"{value:,.0f}"
     return format(value, spec)

@@ -2,6 +2,16 @@
 
 使い方（SRIM Studio の .venv の python。ほかの計算が走っていないときに）:
   python scripts/build_tutorial_examples.py <SRIM-2013 のフォルダ> [--scratch <空の作業フォルダ>] [--out <置き場>]
+  python scripts/build_tutorial_examples.py --texts-only [--out <置き場>]
+
+- --texts-only：SRIM を走らせず（ATOMDATA も読まず）、同梱の例題の文の欄だけを今の形にする。例題 B の degrader.json と
+  各 recipe.json に注意のコード（adjustment_msgs・warning_msgs）と遮蔽の行のコード（label_msg・msg）を足し、ホイールの
+  注記（example.json も）を今の辞書の文にし、例題 A の
+  example.json のきまりの写しを値と仮の印だけにする。methods.txt（どの言語でも英語）の旧い日本語の locator と著者名を、
+  今の methods.txt と同じ表で英語にし、ライブラリの材料の名前も英語にする。例題 B の「a 18-slot」の冠詞と、前の版が崩した
+  流用の印（Table 4_ Fe）も今の書き方に直す。
+  SRIM の出力（chunks・merged）には触らない。何度走らせても同じ。
+- 例題に残す文（旧い欄）は日本語。言語は最初に ja に固定する（今の言語に依らない）。
 
 - 例題 A：3 MeV Si → SiC（ライブラリ「sic-3c」、2 µm）。K-P 10,000 個・Full cascade 1,000 個（種 1）を、アプリの Runner で
   分割せずに TRIM 1 本ずつ。試し撃ち（30 個・種 4242・K-P）を 1.5／2.0／3.0 µm で撃ち、判定を example.json に残す。
@@ -16,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -53,7 +64,7 @@ def _sample_input(atomdata, mat, ion: str, energy_keV: float, thick_um: float, n
 
 
 def _preview(srim: Path, work: Path, inp, dest: Path) -> dict:
-    from srim_studio.core.preview import build_preview, preview_input
+    from srim_studio.core.preview import build_preview, preview_input, verdict
     from srim_studio.core.worker import TrimRun, hidden_desktop, prepare_worker
     p_inp = preview_input(inp)
     w = prepare_worker(srim, work, 9)
@@ -71,7 +82,7 @@ def _preview(srim: Path, work: Path, inp, dest: Path) -> dict:
     r.collect(dest)
     pv = build_preview(dest, p_inp)
     return {"thickness_um": round(sum(ly.width_A for ly in inp.layers) / 1e4, 6), "ions": p_inp.n_ions,
-            "seed": p_inp.seed, "ok": pv.ok, "verdict": pv.verdict_ja, "max_stop_um": None if pv.max_stop_um is None else round(pv.max_stop_um, 4),
+            "seed": p_inp.seed, "ok": pv.ok, "verdict": verdict(pv), "max_stop_um": None if pv.max_stop_um is None else round(pv.max_stop_um, 4),
             "stopped": len(pv.stop_depth_um), "transmitted": pv.transmitted, "backscattered": pv.backscattered}
 
 
@@ -107,8 +118,95 @@ def _copy_result(src: Path, dest: Path, chunks: bool) -> None:
 
 
 def _rules_snapshot() -> dict:
+    """例題に残すきまり：値と仮の印だけ（単位・名前・出典は使う時に今の言語の辞書から。answers.rules_of）。"""
     from srim_studio.core.analysis import RULES_PATH
-    return json.loads(RULES_PATH.read_text(encoding="utf-8"))
+    raw = json.loads(RULES_PATH.read_text(encoding="utf-8"))
+    return {k: {"value": v["value"], "provisional": v["provisional"]} for k, v in raw.items()}
+
+
+def _no_table(_m):
+    raise RuntimeError("SR Module は使わない（遮蔽は十分厚いと本人確認済み）")
+
+
+def _example_b_codes(bdir: Path) -> tuple[list, list[dict]]:
+    """同梱の例題 B のホイールと試料から、注意のコードと遮蔽の行（check_shields）を作り直す（SRIM は使わない）。"""
+    from srim_studio.core import degrader as dg
+    from srim_studio.core.scheduler import Job
+    from srim_studio.core.workspace import _inp_from_dict
+    ex = json.loads((bdir / "example.json").read_text(encoding="utf-8"))
+    recipe = json.loads((bdir / "combined" / "recipe.json").read_text(encoding="utf-8"))
+    sample = Job("B", "tutorial_B_F82H_He_3MeV", _inp_from_dict(recipe["trim_input"]), split=False)
+    plan = dg.plan_jobs(dg.Degrader.from_dict(ex["wheel"]), sample)
+    adj = [t.adjustment().coded for t in plan.types if t.adjustment()]
+    return adj, dg.check_shields(plan.degrader, plan.sample.beam, _no_table)
+
+
+def _put_codes(blk: dict, adj: list, checks: list[dict]) -> None:
+    """degrader.json（か recipe.json の degrader）に、注意と遮蔽の行のコードを足す（_summary_block と同じ並び）。"""
+    from srim_studio.core.messages import msg
+    warns = [msg("degrader.judge.boundary_mixed", label=t["label"]) for t in blk.get("types", [])
+             if t.get("stats", {}).get("boundary_bin_mixed")]
+    new = {}
+    for k, v in blk.items():
+        if k in ("adjustment_msgs", "warning_msgs"):
+            continue
+        new[k] = v
+        if k == "warnings":
+            new["adjustment_msgs"], new["warning_msgs"] = adj, warns
+    blk.clear()
+    blk.update(new)
+    rows = blk.get("shield_checks") or []
+    if len(rows) != len(checks):
+        raise RuntimeError(f"遮蔽の行の数が合いません: {len(rows)} != {len(checks)}")
+    for row, c in zip(rows, checks):
+        row["label_msg"], row["msg"] = c["label_msg"], c["msg"]
+
+
+def _methods_in_english(path: Path) -> None:
+    """methods.txt の中の旧い日本語の locator・同梱の著者名・例題の材料の名前だけを英語にし、ホイールの冠詞と、前の版が
+    「（母相 Fe の値を流用）」を崩した「_ Fe」を直す（ほかの文字・改行はそのまま）。"""
+    from srim_studio.core.library import display
+    from srim_studio.core.degrader import wheel_text
+    from srim_studio.core.locator_alias import LOCATOR_EN
+    from srim_studio.core.outputs import METHODS_AUTHORS_EN
+    from srim_studio.core.sources import replace_all
+    raw = path.read_bytes()
+    longest_first = {k: LOCATOR_EN[k] for k in sorted(LOCATOR_EN, key=len, reverse=True)}
+    names = {display(i, "name", "ja"): display(i, "name", "en") for i in ("sic-3c", "f82h")}
+    text = replace_all(raw.decode("utf-8"), longest_first, METHODS_AUTHORS_EN, names)
+    text = re.sub(r"(Table 4)_ ([A-Z][a-z]?) for ", r"\1 (host \2 value) for ", text)
+    new = re.sub(r"\ban? (\d+)-slot degrader wheel", lambda m: wheel_text(int(m[1])), text).encode("utf-8")
+    if new != raw:
+        path.write_bytes(new)
+
+
+def _wheel_note(wheel: dict) -> None:
+    """例題 B のホイールの注記を、今の辞書の日本語の文に。"""
+    from srim_studio import i18n
+    wheel["note"] = i18n.t_in("ja", f"presetdata.degrader.{wheel['preset_id']}.note")
+
+
+def texts_only(out: Path) -> None:
+    """SRIM を走らせずに、同梱の例題の文の欄だけを今の形にする（書き方は作ったときと同じ。何度走らせても同じ）。"""
+    from srim_studio.core.degrader import DEGRADER_FILE
+    a = out / A_DIR / "example.json"
+    ex = json.loads(a.read_text(encoding="utf-8"))
+    ex["rules"] = {k: {"value": v["value"], "provisional": v["provisional"]} for k, v in ex["rules"].items()}
+    a.write_text(json.dumps(ex, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    bdir = out / B_DIR
+    b = bdir / "example.json"
+    exb = json.loads(b.read_text(encoding="utf-8"))
+    _wheel_note(exb["wheel"])
+    b.write_text(json.dumps(exb, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    adj, checks = _example_b_codes(bdir)
+    for f in [bdir / DEGRADER_FILE, *sorted(bdir.glob("*/recipe.json"))]:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        blk = d["degrader"] if f.name == "recipe.json" else d
+        _put_codes(blk, adj, checks)
+        _wheel_note(blk["degrader"])
+        f.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    for f in sorted(out.rglob("methods.txt")):
+        _methods_in_english(f)
 
 
 def build_a(srim: Path, work: Path, tmp: Path, dest: Path, atomdata) -> None:
@@ -195,10 +293,7 @@ def build_b(srim: Path, work: Path, tmp: Path, dest: Path, atomdata) -> None:
     precs, psrc = load_params(atomdata=atomdata)
     usages = load_srim_usage()
     refs_db = (records + [x for u in usages for x in usage_ed_records(u)], precs, {**psrc, **sources})
-
-    def no_table(_m):
-        raise RuntimeError("SR Module は使わない（遮蔽は十分厚いと本人確認済み）")
-    checks = dg.check_shields(plan.degrader, plan.sample.beam, no_table)
+    checks = dg.check_shields(plan.degrader, plan.sample.beam, _no_table)
     summary = dg.finish(plan, stack, trans, bundle, {"srim-studio": "tutorial-example", "SRIM": "SRIM-2013"},
                         checks, refs_db)
     dest.mkdir(parents=True, exist_ok=True)
@@ -218,13 +313,21 @@ def build_b(srim: Path, work: Path, tmp: Path, dest: Path, atomdata) -> None:
     (dest / "example.json").write_text(json.dumps(ex, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("srim")
+    ap.add_argument("srim", nargs="?", default="")
     ap.add_argument("--scratch", default="")
     ap.add_argument("--out", default=str(ROOT / "srim_studio" / "tutorial" / "examples"))
     ap.add_argument("--only", choices=("A", "B"), default="")
-    a = ap.parse_args()
+    ap.add_argument("--texts-only", action="store_true")
+    a = ap.parse_args(argv)
+    from srim_studio import i18n
+    i18n.set_language("ja")          # 例題に残す旧い欄の文は日本語（今の言語に依らない）
+    if a.texts_only:
+        texts_only(Path(a.out))
+        return 0
+    if not a.srim:
+        ap.error("SRIM-2013 のフォルダを指定してください（--texts-only のときだけ省けます）")
     sys.stdout.reconfigure(encoding="utf-8")
     scratch = Path(a.scratch or tempfile.mkdtemp(prefix="srim_tut_"))
     scratch.mkdir(parents=True, exist_ok=True)

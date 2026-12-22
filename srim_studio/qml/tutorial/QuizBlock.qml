@@ -74,8 +74,8 @@ Column {
     Row {
         spacing: Theme.space2
         UiText { objectName: "quiz.counter"; text: (root.q.pos || 0) + " / " + (root.q.count || 0); role: "caption"; medium: true; numeric: true; anchors.verticalCenter: parent.verticalCenter }
-        Tag { objectName: "quiz.retryTag"; visible: root.q.retry === true; text: "もう一度"; anchors.verticalCenter: parent.verticalCenter }
-        UiText { text: root.q.qtitle || ""; role: "bodyStrong"; anchors.verticalCenter: parent.verticalCenter }
+        Tag { objectName: "quiz.retryTag"; visible: root.q.retry === true; text: i18n.t1("tour.quiz.retry_tag"); anchors.verticalCenter: parent.verticalCenter }
+        UiText { objectName: "quiz.title"; text: root.q.qtitle || ""; role: "bodyStrong"; anchors.verticalCenter: parent.verticalCenter }
     }
     UiText {
         objectName: "quiz." + root.qid + ".prompt"
@@ -101,6 +101,7 @@ Column {
             width: root.width
             spacing: 6
             UiText {
+                objectName: "quiz.part.label"
                 visible: (part.modelData.label || "") !== ""
                 width: parent.width
                 wrapMode: Text.Wrap
@@ -116,7 +117,7 @@ Column {
                     objectName: "quiz." + root.qid + "." + part.modelData.id + ".field"
                     width: 200
                     readOnly: root.locked
-                    placeholder: part.modelData.type === "duration" ? "例 36 分、5 時間 20 分" : "例 1、0.34、9.6e22"
+                    placeholder: part.modelData.type === "duration" ? i18n.t1("tour.quiz.example_duration") : i18n.t1("tour.quiz.example_number")
                     selectOnFocus: false
                     value: root.locked ? (part.modelData.given || "") : (root.drafts[part.index] || "")
                     border.width: part.judged ? 2 : Theme.lineWidth
@@ -127,15 +128,18 @@ Column {
                         function onTextChanged() { if (!root.locked) root.drafts[part.index] = input.input.text }
                     }
                 }
-                UiText { anchors.verticalCenter: parent.verticalCenter; text: part.modelData.unit || ""; muted: true }
+                UiText { id: unitText; objectName: "quiz.unit"; anchors.verticalCenter: parent.verticalCenter; text: part.modelData.unit || ""; muted: true }
                 Row {
                     visible: part.judged
                     spacing: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    Icon { name: part.modelData.ok ? "check" : "close"; color: part.modelData.ok ? Theme.success : Theme.danger; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { id: verdictIcon; name: part.modelData.ok ? "check" : "close"; color: part.modelData.ok ? Theme.success : Theme.danger; anchors.verticalCenter: parent.verticalCenter }
                     UiText {
                         objectName: "quiz." + root.qid + "." + part.modelData.id + ".verdict"
-                        text: part.modelData.ok ? "正解" : "まちがい　正解は " + part.modelData.answerText
+                        // 残りの幅に収まらない長い答え（English の単位など）だけ折り返す
+                        width: Math.min(implicitWidth, Math.max(80, part.width - input.width - unitText.width - verdictIcon.width - 2 * Theme.space2 - 4))
+                        wrapMode: Text.Wrap
+                        text: part.modelData.ok ? i18n.t1("tour.quiz.correct") : i18n.t("tour.quiz.wrong_answer_is", {answer: part.modelData.answerText})
                         role: "caption"; medium: true
                         color: part.modelData.ok ? Theme.success : Theme.danger
                     }
@@ -162,7 +166,8 @@ Column {
                                 : (on ? Theme.accent : Theme.line)
                     activeFocusOnTab: !root.locked
                     Accessible.role: multi ? Accessible.CheckBox : Accessible.RadioButton
-                    Accessible.name: modelData.text + (st === "right" ? "（正解）" : st === "wrong" ? "（まちがい）" : st === "missed" ? "（これが正解）" : "")
+                    Accessible.name: st === "right" ? i18n.t("tour.quiz.opt_right", {text: modelData.text}) : st === "wrong" ? i18n.t("tour.quiz.opt_wrong", {text: modelData.text})
+                                    : st === "missed" ? i18n.t("tour.quiz.opt_missed", {text: modelData.text}) : modelData.text
                     Accessible.checked: on
                     Keys.onSpacePressed: root.pick(part.index, orig, multi)
                     Keys.onReturnPressed: root.pick(part.index, orig, multi)
@@ -187,6 +192,7 @@ Column {
                         x: 34; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 44
                         UiText {
+                            objectName: "quiz.option"
                             width: parent.width
                             wrapMode: Text.Wrap
                             textFormat: Text.RichText
@@ -196,8 +202,8 @@ Column {
                         UiText {
                             objectName: "quiz." + root.qid + "." + part.modelData.id + ".opt." + opt.orig + ".mark"
                             visible: opt.st !== ""
-                            text: opt.st === "right" ? "正解" : opt.st === "wrong" ? "まちがい"
-                                : (opt.multi ? "これも正解（選ぶべきでした）" : "これが正解")
+                            text: opt.st === "right" ? i18n.t1("tour.quiz.correct") : opt.st === "wrong" ? i18n.t1("tour.quiz.incorrect")
+                                : (opt.multi ? i18n.t1("tour.quiz.mark_missed_multi") : i18n.t1("tour.quiz.mark_missed"))
                             role: "caption"; medium: true
                             color: opt.st === "wrong" ? Theme.danger : Theme.success
                         }
@@ -227,7 +233,7 @@ Column {
             width: root.width
             wrapMode: Text.Wrap
             textFormat: Text.RichText
-            text: root.rich("ヒント " + (index + 1) + "：" + modelData)
+            text: root.rich(i18n.t("tour.quiz.hint_n", {n: index + 1, text: modelData}))
             role: "caption"; muted: true
         }
     }
@@ -249,13 +255,13 @@ Column {
                 Icon { name: root.q.ok ? "check" : "close"; color: root.q.ok ? Theme.success : Theme.danger; anchors.verticalCenter: parent.verticalCenter }
                 UiText {
                     objectName: "quiz.result"
-                    text: root.q.ok ? "正解です" : "まちがいです。解説を読んで、この組の最後にもう一度答えます"
+                    text: root.q.ok ? i18n.t1("tour.quiz.result_ok") : i18n.t1("tour.quiz.result_ng")
                     role: "caption"; medium: true; color: root.q.ok ? Theme.success : Theme.danger
                     width: exCol.width - 24; wrapMode: Text.Wrap
                 }
             }
-            UiText { visible: (root.q.solution || "") !== ""; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.RichText; text: root.rich("解き方：" + (root.q.solution || "")); role: "caption" }
-            UiText { visible: (root.q.explain || "") !== ""; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.RichText; text: root.rich(root.q.explain || ""); role: "caption"; muted: true }
+            UiText { objectName: "quiz.solution"; visible: (root.q.solution || "") !== ""; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.RichText; text: root.rich(i18n.t("tour.quiz.solution", {text: root.q.solution || ""})); role: "caption" }
+            UiText { objectName: "quiz.explainText"; visible: (root.q.explain || "") !== ""; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.RichText; text: root.rich(root.q.explain || ""); role: "caption"; muted: true }
         }
     }
     Row {
@@ -268,7 +274,7 @@ Column {
             visible: !root.locked
             enabled: root.ready
             kind: "primary"; compact: true
-            text: "答える"
+            text: i18n.t1("tour.quiz.answer")
             onClicked: root.submit()
         }
         AppButton {
@@ -276,7 +282,7 @@ Column {
             objectName: "quiz.next"
             visible: root.locked
             kind: "primary"; compact: true
-            text: root.q.last ? "確認問題を終える" : (root.q.ok ? "次の問へ" : "次へ（あとでもう一度）")
+            text: root.q.last ? i18n.t1("tour.quiz.finish") : (root.q.ok ? i18n.t1("tour.quiz.next_question") : i18n.t1("tour.quiz.next_retry"))
             keys: ["Enter"]
             onClicked: backend.tour.quizNext()
             Keys.onReturnPressed: backend.tour.quizNext()
@@ -286,7 +292,7 @@ Column {
             objectName: "quiz." + root.qid + ".hint"
             visible: !root.locked && (root.q.hintsLeft || 0) > 0
             kind: "quiet"; compact: true
-            text: (root.q.hints || []).length === 0 ? "ヒント" : "もう 1 つヒント"
+            text: (root.q.hints || []).length === 0 ? i18n.t1("tour.quiz.hint") : i18n.t1("tour.quiz.hint_more")
             onClicked: backend.tour.hint(root.qid)
         }
     }

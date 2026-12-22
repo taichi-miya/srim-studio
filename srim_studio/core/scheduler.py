@@ -27,7 +27,8 @@ from .merge import EVENTS_ONLY_FILES, IncrementalMerge, MergeError, merge_job
 from .platform import physical_cores
 from .preview import Preview, PreviewError, build_preview, preview_input
 from .trimin import Beam, Layer, TargetAtom, TrimInput
-from .messages import msg as code_msg
+from srim_studio import i18n
+from .messages import CodedError, Msg, error_value, msg as code_msg
 from .worker import OUTPUT_NAMES, JobObject, TrimRun, ensure_runtime, hidden_desktop, prepare_worker
 
 SEED_MAX = 99999
@@ -50,8 +51,8 @@ LADDER_IONS = (20, 2000)
 LADDER_SEED0 = 11
 
 
-class SchedulerError(Exception):
-    pass
+class SchedulerError(CodedError):
+    """実行を始められない・準備できない。コード（saved.run.*）か文そのものを渡す。run 全体の失敗として rec.error に入るのでコードを運ぶ。"""
 
 
 @dataclass
@@ -104,7 +105,7 @@ def chunk_count(n: int, conc: int, sec_per_ion: float | None) -> int:
 def plan_chunks(job: Job, workers: int, sec_per_ion: float | None, base_seed: int) -> list[Chunk]:
     n = job.inp.n_ions
     if n < 1:
-        raise ValueError("イオン数は 1 以上にしてください")
+        raise ValueError(i18n.t("run.sched.ions_min"))
     if not job.split or job.inp.calc not in (1, 2):
         k = 1
     else:
@@ -500,7 +501,15 @@ def _clean_speed(v: dict) -> dict:
 def _exit_reason(run, code: int, what: str) -> str:
     """TRIM が出したエラーのダイアログの文面（見張りが読んだもの）があればそれ、無ければ終了コード。"""
     text = getattr(run, "error_text", None)
-    return text if text else f"{what}（終了コード {code}）"
+    return text if text else i18n.t("run.exit_with", what=what, exit=i18n.t("run.exit_code", code=code))
+
+
+def _dialog_value(run) -> str | Msg | None:
+    """計算の失敗として保存する、TRIM のダイアログの文。本物の TrimRun は文面（error_detail）だけを持つのでコードにする。"""
+    detail = getattr(run, "error_detail", None)
+    if detail is not None:
+        return code_msg("run.trim_error", detail=detail)
+    return getattr(run, "error_text", None) or None
 
 
 _WIN_RESERVED = frozenset({"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
@@ -608,7 +617,7 @@ class Runner:
         self._speeds: dict[str, dict] = self._load_speeds()   # 試走で測った値（これだけを保存する）
         self._live: dict[str, dict] = {}                      # 今の実行の実測の EMA（ETA 専用・保存しない）
         self._state = "idle"
-        self._error: str | None = None
+        self._error: str | Msg | None = None
         self._recs: list[_JobRec] = []
         self._queue: deque = deque()
         self._active: dict[int, _Active] = {}
@@ -683,7 +692,7 @@ class Runner:
 
     def _begin(self, state: str) -> None:
         if self._state in ("running", "estimating"):
-            raise SchedulerError("別の計算または見積もりが実行中です。")
+            raise SchedulerError("run.sched.busy")
         if self._thread is not None:
             self._thread.join(5)  # 終了直後（状態は done、スレッドは後片付け中）でも続けて始められるように
         self._cancel.clear()
@@ -757,7 +766,7 @@ class Runner:
             else:
                 verdict = {"ok": False, "reason": reason, **ident}
             if not ok:
-                self.no_draw_notice = f"描画の停止を自動で切りました（{reason}）。通常の速さで計算します"
+                self.no_draw_notice = i18n.t("run.sched.nodraw_off", reason=reason)
         self.no_draw_verdict = verdict
         self._nd_settled = True
         self._use_nd(bool(verdict.get("ok")))
@@ -774,7 +783,7 @@ class Runner:
             runtime = ensure_runtime(self.srim_dir, self.work_dir)
             wdir = prepare_worker(self.srim_dir, self.work_dir, 1, runtime_dll=runtime)
         except Exception as e:  # noqa: BLE001  確かめられなければ、今回は止めない（判定は残さない）
-            return False, f"確認を準備できませんでした（{e}）", detail, False
+            return False, i18n.t("run.sched.check_prep", error=e), detail, False
         outs = {}
         for patched in (False, True):
             res = self._execute(1, wdir, inp, no_draw=patched)
@@ -786,16 +795,16 @@ class Runner:
             _discard_outputs(wdir)
             detail[f"{'patched' if patched else 'plain'}_sec"] = round(secs, 2)
             if not patched and code != 0:
-                return False, _exit_reason(run, code, "確認用の TRIM が異常終了しました"), detail, False
+                return False, _exit_reason(run, code, i18n.t("run.what.check")), detail, False
             if patched:
                 if not run.no_draw_applied:
-                    return False, run.no_draw_reason or "描画を止められませんでした", detail, True
+                    return False, run.no_draw_reason or i18n.t("run.sched.nodraw_failed"), detail, True
                 detail["patch"] = run.no_draw_report
                 if code != 0:
-                    return False, _exit_reason(run, code, "描画を止めた TRIM が異常終了しました"), detail, True
+                    return False, _exit_reason(run, code, i18n.t("run.what.nodraw")), detail, True
         diff = nodraw.compare_outputs(outs[False], outs[True])
         if diff:
-            return False, f"確認で結果が一致しませんでした：{diff}", detail, True
+            return False, i18n.t("run.sched.check_mismatch", diff=diff), detail, True
         return True, "", detail, True
 
     def _execute(self, slot: int, wdir: Path, inp: TrimInput, rec: _JobRec | None = None,
@@ -865,7 +874,7 @@ class Runner:
             try:
                 wdir = prepare_worker(self.srim_dir, self.work_dir, slot, runtime_dll=runtime)
             except Exception as e:  # noqa: BLE001
-                fatal.append(SchedulerError(f"ワーカー {slot} を準備できませんでした: {e}"))
+                fatal.append(SchedulerError("run.sched.worker_prep", slot=slot, error=error_value(e)))
                 return
             try:
                 loop(slot, wdir)
@@ -956,7 +965,7 @@ class Runner:
             runtime = ensure_runtime(self.srim_dir, self.work_dir)
         except Exception as e:  # noqa: BLE001
             with self._lock:
-                self.preview_errors = {j.id: f"見積もりを準備できませんでした: {e}" for j in todo}
+                self.preview_errors = {j.id: i18n.t("run.sched.est_prep", error=e) for j in todo}
             return
 
         def loop(slot: int, wdir: Path) -> None:
@@ -976,15 +985,15 @@ class Runner:
                     run, code, _ = res
                     if code != 0:
                         _discard_outputs(wdir)
-                        raise PreviewError(_exit_reason(run, code, "見積もりで TRIM が異常終了しました"))
+                        raise PreviewError(_exit_reason(run, code, i18n.t("run.what.estimate")))
                     run.collect(dest)
                     pv = build_preview(dest, inp)
                 except PreviewError as e:
                     err = str(e)
                 except OSError as e:
-                    err = f"見積もりの出力を扱えませんでした: {e}"
+                    err = i18n.t("run.sched.est_output", error=e)
                 except Exception as e:  # noqa: BLE001  1 本の失敗で残りの試し撃ちを止めない
-                    err = f"見積もりで予期しないエラーが起きました: {e}"
+                    err = i18n.t("run.sched.est_unexpected", error=e)
                 else:
                     with self._lock:
                         self.previews[j.id] = pv
@@ -995,7 +1004,7 @@ class Runner:
 
         self._pool(1, runtime, loop, fatal)
         if fatal:
-            err = f"見積もりを実行できませんでした: {fatal[0]}"
+            err = i18n.t("run.sched.est_failed", error=fatal[0])
             with self._lock:
                 for j in todo:
                     self.preview_errors.setdefault(j.id, err)
@@ -1021,12 +1030,11 @@ class Runner:
                 run, code, secs = res
                 _discard_outputs(wdir)
                 if code == 0 and self._fell_back(run):
-                    failures[k] = ("描画を止められなかったため、見積もりの速さを保存しませんでした（"
-                                   f"{run.no_draw_reason or '理由不明'}）")
+                    failures[k] = i18n.t("run.sched.speed_not_saved", reason=run.no_draw_reason or i18n.t("run.reason_unknown"))
                 elif code == 0:
                     times[(k, n)] = secs
                 else:
-                    failures[k] = _exit_reason(run, code, "見積もりで TRIM が異常終了しました")
+                    failures[k] = _exit_reason(run, code, i18n.t("run.what.estimate"))
 
         self._pool(1, runtime, loop, fatal)   # 1 本ずつ：同時に走らせると秒/イオンがロック待ちで汚れる（R15）
         return times, failures, fatal
@@ -1059,8 +1067,7 @@ class Runner:
             self._save_speeds()
             if fallback:
                 why = "; ".join(sorted(set(fallback.values())))
-                self.no_draw_notice = ("描画を止めた見積もりが失敗したため、一部の計算は描画ありの速さで見積もりました"
-                                       f"（{why}）。次の見積もりで試し直します")
+                self.no_draw_notice = i18n.t("run.sched.nodraw_fallback", reason=why)
         if fatal:
             raise fatal[0]
         if failures and not self._cancel.is_set():
@@ -1086,7 +1093,7 @@ class Runner:
                     if not self._nd:
                         raise
                     with self._lock:
-                        self.no_draw_notice = f"並列数の見積もりが途中で失敗したので、そこまでの結果で決めました（{e}）"
+                        self.no_draw_notice = i18n.t("run.sched.ladder_partial", error=e)
                     break
                 tp = None if wall is None else ladder_throughput(c, n, wall, sp["overhead_sec"])
                 if tp is None:
@@ -1166,7 +1173,7 @@ class Runner:
         if any(codes):
             bad = next(c for c in codes if c)
             i = next(i for i, c in enumerate(codes) if c)
-            raise SchedulerError(errs[i] or f"並列数の見積もりで TRIM が異常終了しました（終了コード {bad}）")
+            raise SchedulerError(errs[i] or _exit_reason(None, bad, i18n.t("run.what.ladder")))
         return max(e for _, e in spans) - min(s for s, _ in spans)
 
     # ---- 実行 ----
@@ -1174,7 +1181,7 @@ class Runner:
     def start(self, jobs: list[Job]) -> None:
         """全ジョブのチャンクを 1 本のキューに入れ、別スレッドで実行を始める。"""
         if not jobs:
-            raise SchedulerError("ジョブがありません。")
+            raise SchedulerError("run.sched.no_jobs")
         with self._lock:
             self._begin("running")
             self._recs, self._queue = [], deque()
@@ -1227,7 +1234,7 @@ class Runner:
             try:
                 runtime = ensure_runtime(self.srim_dir, self.work_dir)
             except Exception as e:  # noqa: BLE001
-                fatal.append(SchedulerError(f"TRIM を動かす準備ができませんでした: {e}"))
+                fatal.append(SchedulerError("run.sched.trim_prep", error=error_value(e)))
             else:
                 # 走る TRIM の総数は門でどのジョブの conc も超えないので、スレッドと作業フォルダもその最大まで。
                 # 手動の本数は workers より多くても削らない（ちょうどその本数で走らせる。アプリは workers をそれ以上で作る）
@@ -1250,7 +1257,7 @@ class Runner:
             try:
                 self._run_chunk(rec, chunk, slot, wdir, ticket)
             except BaseException as e:  # noqa: BLE001  このジョブだけ失敗にして次へ
-                self._fail_job(rec, chunk, f"予期しないエラーが起きました: {e!r}")
+                self._fail_job(rec, chunk, code_msg("run.unexpected", error=repr(e)))
             finally:
                 self._drop_ticket(ticket)
 
@@ -1305,25 +1312,26 @@ class Runner:
                     chunk.state = "cancelled"
                 return
             if getattr(run, "error_text", None):   # 入力が原因のエラーが多いので、種を変えても繰り返さない
-                self._fail_job(rec, chunk, f"チャンク {chunk.index} で{reason}")
+                self._fail_job(rec, chunk, code_msg("run.chunk_failed", index=chunk.index, reason=reason))
                 return
-        self._fail_job(rec, chunk, f"チャンク {chunk.index} を種を変えて再実行しても失敗しました: {reason}")
+        self._fail_job(rec, chunk, code_msg("run.chunk_retry_failed", index=chunk.index, reason=reason))
 
     @staticmethod
-    def _collect(run: TrimRun, dest: Path, code: int) -> str | None:
+    def _collect(run: TrimRun, dest: Path, code: int) -> str | Msg | None:
+        """チャンクの出力を集める。失敗の理由（rec.error に入る文。コード）か、うまくいけば None。"""
         if dest.exists():
             shutil.rmtree(dest)
         try:
             run.collect(dest)
         except OSError as e:
-            return f"出力を集められませんでした（{e}）"
+            return code_msg("run.collect_failed", error=str(e))
         if code != 0:
-            return _exit_reason(run, code, "TRIM が異常終了しました")
+            return _dialog_value(run) or code_msg("run.trim_exit", code=code)
         if not (dest / "VACANCY.txt").is_file():
-            return "VACANCY.txt が出力されませんでした"
+            return code_msg("run.vacancy_missing")
         return None
 
-    def _fail_job(self, rec: _JobRec, chunk: Chunk | None, msg: str) -> None:
+    def _fail_job(self, rec: _JobRec, chunk: Chunk | None, msg: str | Msg) -> None:
         with self._lock:
             if chunk is not None and chunk.state != "done":
                 chunk.state = "failed"
@@ -1346,10 +1354,10 @@ class Runner:
                 extra = {"only": EVENTS_ONLY_FILES} if rec.job.events_only else {}
                 merge_job(dirs, [c.n_ions for c in rec.chunks], rec.job_dir / "merged", **extra)
         except MergeError as e:
-            self._fail_job(rec, None, str(e))
+            self._fail_job(rec, None, error_value(e))
             return
         except Exception as e:  # noqa: BLE001
-            self._fail_job(rec, None, f"合算できませんでした: {e}")
+            self._fail_job(rec, None, code_msg("run.merge_failed", error=str(e)))
             return
         try:
             if not rec.job.events_only:
@@ -1357,7 +1365,7 @@ class Runner:
                     rec.stage = "writing"
                 self._on_job_merged(rec.job, list(rec.chunks), rec.job_dir)
         except Exception as e:  # noqa: BLE001
-            self._fail_job(rec, None, f"合算後の処理に失敗しました: {e}")
+            self._fail_job(rec, None, code_msg("run.post_merge_failed", error=str(e)))
             return
         with self._lock:
             rec.state = "done"
@@ -1403,11 +1411,11 @@ class Runner:
         try:
             self.summary_path = outputs.write_batch_summary(self.out_dir, rows)
         except Exception as e:  # noqa: BLE001
-            return f"バッチ要約を書けませんでした: {e}"
+            return code_msg("run.sched.summary_failed", error=str(e))
         return None
 
     def _finish(self, fatal: list) -> None:
-        err = str(fatal[0]) if fatal else None
+        err = error_value(fatal[0]) if fatal else None     # run 全体の失敗は rec.error に入る：コードのまま
         summary_err = self._write_summary()
         err = err or summary_err
         with self._lock:

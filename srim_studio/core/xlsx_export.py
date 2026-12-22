@@ -1,27 +1,35 @@
 """結果 1 件を .xlsx に書き出す：①合算データ ②dpa 計算（式が生きている）③引用文献。
 
-Qt を触らない（別スレッドで動く）。openpyxl は write_workbook の中で読み込む（無ければ日本語で知らせる）。
+Qt を触らない（別スレッドで動く）。openpyxl は write_workbook の中で読み込む（無ければ今の言語で知らせる）。
+シート名・注記・入力の案内は WorkbookData.lang（書き出した時の画面の言語）の辞書 excel.* から。英語のラベル・見出し・単位・式・
+定義名はどの言語でも同じ。
 """
 from __future__ import annotations
 
 import re
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
-from .rawtables import RawTable
-from .sources import display_ja
+from srim_studio import i18n
 
-SHEET_RAW = "1_合算データ"
-SHEET_DPA = "2_dpa計算"
-SHEET_REF = "3_引用文献"
-SHEET_PIE = "4_範囲とPIE"
-OPENPYXL_MISSING_JA = ("Excel の書き出しに使う openpyxl が入っていません。pipx なら「pipx inject srim-studio openpyxl」、"
-                       "pip なら「pip install openpyxl」で入れてください")
+from .rawtables import RawTable
+from .sources import display
+
 MODES = ("Fluence", "Time", "Target dpa")
 WEIGHTINGS = ("length", "hemisphere")
 _BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+
+def sheet_name(kind: str, lang: str) -> str:
+    """シート名。kind は "raw"・"dpa"・"ref"・"pie"。"""
+    return i18n.t_in(lang, f"excel.sheet.{kind}")
+
+
+def openpyxl_missing_message() -> str:
+    return i18n.t("excel.err.openpyxl_missing")
 
 
 @dataclass
@@ -56,13 +64,14 @@ class WorkbookData:
     layers: list[LayerRow]
     bin_layer: list[int]          # VACANCY の行ごとの層の番号（1 始まり）
     inputs: PlanInputs
-    caution_ja: str
+    caution: str                  # Full cascade の dpa の注意（lang の文。無ければ空）
     methods_en: str
     refs: object | None           # references.References
     refs_text: str | None         # refs が無いとき（ディグレーダーの結果）：references.txt の本文
     version: str
     regions_sheet: dict | None = None   # 4 枚目「範囲と PIE」（アプリが計算した値。無ければ 3 枚のまま）
     methods_extra: str = ""             # 3 枚目の英文の箱に足す段落（押し込み深さの上限など）
+    lang: str = ""                      # ブックの言語（空なら書く時の画面の言語）
 
 
 _RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
@@ -109,26 +118,28 @@ def write_workbook(path: Path, data: WorkbookData) -> Path:
     try:
         import openpyxl
     except ImportError:
-        raise RuntimeError(OPENPYXL_MISSING_JA) from None
+        raise RuntimeError(openpyxl_missing_message()) from None
     if openpyxl is None:   # sys.modules に None が入っている（テスト・壊れた環境）
-        raise RuntimeError(OPENPYXL_MISSING_JA)
+        raise RuntimeError(openpyxl_missing_message())
     from . import xlsx_style as st
+    data = replace(data, lang=data.lang or i18n.current())
     wb = openpyxl.Workbook()
     raw = wb.active
-    raw.title = SHEET_RAW
-    dpa = wb.create_sheet(SHEET_DPA)
-    ref = wb.create_sheet(SHEET_REF)
+    raw.title = sheet_name("raw", data.lang)
+    dpa = wb.create_sheet(sheet_name("dpa", data.lang))
+    ref = wb.create_sheet(sheet_name("ref", data.lang))
     blocks = _raw_sheet(raw, data, st)
     table_area = _dpa_sheet(wb, dpa, data, blocks, st)
     _ref_sheet(ref, data, st)
     sheets = [(raw, st.MUTED), (dpa, st.BLUE), (ref, st.MUTED)]
     if data.regions_sheet:
-        pie = wb.create_sheet(SHEET_PIE)
+        pie = wb.create_sheet(sheet_name("pie", data.lang))
         _pie_sheet(pie, data, st)
         sheets.append((pie, st.MUTED))
     for ws, color in sheets:
         ws.sheet_properties.tabColor = color
         ws.sheet_view.showGridLines = False
+    st.use_language_font(wb, data.lang)
     wb.active = wb.index(dpa)
     for ws in wb:
         ws.sheet_view.tabSelected = ws is dpa
@@ -175,7 +186,7 @@ def _raw_sheet(ws, data: WorkbookData, st) -> dict[str, tuple[int, int]]:
     """SRIM の表を横に並べる。返り値：ファイル名 → (最初の列, 最初のデータ行)。"""
     meta = [*data.meta, ("Exported", datetime.now().strftime("%Y-%m-%d %H:%M"))]
     st.title(ws, 1, 1, data.title, "  ·  ".join(f"{k} {v}" for k, v in meta))
-    st.put(ws.cell(3, 1), "分けて計算した結果を、イオン数の重みで足し合わせた値（merged/）。単位は SRIM の出力と同じ。",
+    st.put(ws.cell(3, 1), i18n.t_in(data.lang, "excel.raw.note"),
            size=9, color=st.MUTED)
     blocks: dict[str, tuple[int, int]] = {}
     col = 1
@@ -223,31 +234,41 @@ def _define(wb, name: str, ws, ref: str) -> None:
     wb.defined_names[name] = dn
 
 
-def _raw_ref(col: int, row: int) -> str:
+def _raw_ref(sheet: str, col: int, row: int) -> str:
+    """sheet は 1 枚目の名前（quote_sheetname で囲んだもの）。"""
     from openpyxl.utils import get_column_letter
-    return f"'{SHEET_RAW}'!{get_column_letter(col)}{row}"
+    return f"{sheet}!{get_column_letter(col)}{row}"
 
 
-def _vac_formula(vac: RawTable, col: int, row: int, full_cascade: bool) -> str:
+def _vac_formula(sheet: str, vac: RawTable, col: int, row: int, full_cascade: bool) -> str:
     """outputs._vac_column と同じ列を足す。FC：2 列目以降（列 1 の Knock-Ons は足さない）。K-P：列 1＋2。"""
     from openpyxl.utils import get_column_letter
     n = vac.data.shape[1]
     if full_cascade:
         a, b = get_column_letter(col + 2), get_column_letter(col + n - 1)
-        return f"=SUM('{SHEET_RAW}'!{a}{row}:{b}{row})"
+        return f"=SUM({sheet}!{a}{row}:{b}{row})"
     if n >= 3:
-        return f"={_raw_ref(col + 1, row)}+{_raw_ref(col + 2, row)}"
-    return f"={_raw_ref(col + 1, row)}"
+        return f"={_raw_ref(sheet, col + 1, row)}+{_raw_ref(sheet, col + 2, row)}"
+    return f"={_raw_ref(sheet, col + 1, row)}"
 
 
 NOTE_WIDTH = 140   # A〜D の幅に収まる文字幅（全角は 2）
 
 
 def split_note(text: str, width: int = NOTE_WIDTH) -> list[str]:
-    """注記を幅で区切る（句読点・空白の後ろで切れるならそこで）。"""
+    """注記を幅で区切る（句読点・空白の後ろで切れるならそこで）。全角の字が無い段落は、語の途中で切らないよう空白でだけ切る。"""
     import unicodedata
     out = []
     for para in text.split("\n"):
+        if not any(unicodedata.east_asian_width(ch) in "WF" for ch in para):
+            line = ""
+            for word in re.findall(r"[^ ]+ *| +", para):
+                if line and len(line) + len(word.rstrip()) > width:
+                    out.append(line)
+                    line = ""
+                line += word
+            out.append(line)
+            continue
         line, w, cut = "", 0, -1
         for ch in para:
             line += ch
@@ -276,7 +297,11 @@ def _dpa_sheet(wb, ws, data: WorkbookData, blocks: dict[str, tuple[int, int]], s
     from openpyxl.formatting.rule import DataBarRule, FormulaRule
     from openpyxl.styles import Alignment, Font
     from openpyxl.utils import get_column_letter as L
+    from openpyxl.utils.cell import quote_sheetname
     F = st.F
+    lang = data.lang
+    tr = lambda key: i18n.t_in(lang, f"excel.dpa.{key}")  # noqa: E731
+    sheet = quote_sheetname(sheet_name("raw", lang))
     inp = data.inputs
     vac = data.tables[0]
     rng = next((t for t in data.tables if t.name == "RANGE.txt"), None)
@@ -315,7 +340,7 @@ def _dpa_sheet(wb, ws, data: WorkbookData, blocks: dict[str, tuple[int, int]], s
         st.put(ws.cell(r, 1), label)
         ref = f"B{r}"
         if kind == "input":
-            st.input_cell(ws, ref, value, fmt, prompt, choices, rule)
+            st.input_cell(ws, ref, value, fmt, prompt, choices, rule, lang=lang)
         else:
             st.put(ws[ref], value, fmt, color=st.MUTED if kind == "fixed" else st.INK, num=True, align="right")
         st.put(ws.cell(r, 3), unit, size=9, color=st.MUTED)
@@ -336,35 +361,35 @@ def _dpa_sheet(wb, ws, data: WorkbookData, blocks: dict[str, tuple[int, int]], s
     mode = inp.mode if inp.mode in MODES else "Target dpa"
     weight = inp.weighting if inp.weighting in WEIGHTINGS else "length"
     sec("01", "Beam")
-    row("Fluence from", "", "Φ の決め方（下の Φ／照射時間から／目標 dpa から）", "in_mode",
-        value=mode, kind="input", choices=list(MODES), prompt="Φ をどう決めるか選びます")
-    pos = ("decimal", "greaterThan", "0", None, "0 より大きい数を入れてください")
-    depth = ("decimal", "greaterThanOrEqual", "0", None, "0 以上の深さ [µm] を入れてください")
-    row("Beam current", "µA", "ディグレーダーではホイールに入る前に測った電流", "in_current", value=inp.current_uA,
+    row("Fluence from", "", tr("note.in_mode"), "in_mode",
+        value=mode, kind="input", choices=list(MODES), prompt=tr("prompt.in_mode"))
+    pos = ("decimal", "greaterThan", "0", None, tr("error.positive"))
+    depth = ("decimal", "greaterThanOrEqual", "0", None, tr("error.depth"))
+    row("Beam current", "µA", tr("note.in_current"), "in_current", value=inp.current_uA,
         kind="input", fmt=NUM_IN, rule=pos,
-        prompt="ビームの電流 [µA]（ディグレーダーではホイールに入る前の電流。duty は下の欄で掛ける）")
+        prompt=tr("prompt.in_current"))
     row("Charge state q", "", "", "in_charge", value=inp.charge, kind="input", fmt="0",
-        rule=("whole", "greaterThanOrEqual", "1", None, "1 以上の整数（価数）を入れてください"),
-        prompt="イオンの価数（例 2 なら 2+）")
-    row("Irradiated area", "cm²", "直径 d mm の円なら =PI()*(d/20)^2", "in_area", value=inp.area_cm2, kind="input",
-        fmt=NUM_IN, rule=pos, prompt="ビームが当たる面積 [cm²]")
-    row("Irradiation time", "s", "Fluence from が Time のときに使う", "in_time", value=inp.time_s, kind="input",
-        fmt=NUM_IN, rule=pos, prompt="照射時間 [s]（Time のとき）")
-    row("Fluence Φ", "ions/cm²", "Fluence from が Fluence のときに使う", "in_phi", value=inp.phi, kind="input",
-        fmt=st.SCI, rule=pos, prompt="照射量 Φ [ions/cm²]（Fluence のとき。1E16 のように入れる）")
-    row("Beam-on fraction", "", "ふつうは 1。ディグレーダーでは遮蔽以外のスロットの割合（例 15/18）", "in_duty",
+        rule=("whole", "greaterThanOrEqual", "1", None, tr("error.charge")),
+        prompt=tr("prompt.in_charge"))
+    row("Irradiated area", "cm²", tr("note.in_area"), "in_area", value=inp.area_cm2, kind="input",
+        fmt=NUM_IN, rule=pos, prompt=tr("prompt.in_area"))
+    row("Irradiation time", "s", tr("note.in_time"), "in_time", value=inp.time_s, kind="input",
+        fmt=NUM_IN, rule=pos, prompt=tr("prompt.in_time"))
+    row("Fluence Φ", "ions/cm²", tr("note.in_phi"), "in_phi", value=inp.phi, kind="input",
+        fmt=st.SCI, rule=pos, prompt=tr("prompt.in_phi"))
+    row("Beam-on fraction", "", tr("note.in_duty"), "in_duty",
         value=inp.duty, kind="input", fmt="0.000",
-        rule=("decimal", "between", "0", "1", "0〜1 の割合を入れてください（83 % なら 0.83）"),
-        prompt="ビームが積層に当たる時間の割合（ふつうは 1。百分率ではなく 0〜1）")
+        rule=("decimal", "between", "0", "1", tr("error.duty")),
+        prompt=tr("prompt.in_duty"))
     sec("02", "Range and target")
-    row("Range from", "µm", "平均する深さの範囲", "in_from", value=inp.range_from_um, kind="input", fmt="0.000",
-        rule=depth, prompt="平均する範囲の始まり [µm]")
-    row("Range to", "µm", "hemisphere のときは半球の半径 R＝MAX(from, to)", "in_to", value=inp.range_to_um,
-        kind="input", fmt="0.000", rule=depth, prompt="平均する範囲の終わり [µm]")
-    row("Weighting", "", "length＝長さで平均／hemisphere＝半径 R の半球の体積で平均",
-        "in_weight", value=weight, kind="input", choices=list(WEIGHTINGS), prompt="平均の重み付けを選びます")
-    row("Target dpa", "dpa", "Fluence from が Target dpa のときに使う", "in_target", value=inp.target_dpa,
-        kind="input", fmt=NUM_IN, rule=pos, prompt="範囲の平均で狙う dpa（Target dpa のとき）")
+    row("Range from", "µm", tr("note.in_from"), "in_from", value=inp.range_from_um, kind="input", fmt="0.000",
+        rule=depth, prompt=tr("prompt.in_from"))
+    row("Range to", "µm", tr("note.in_to"), "in_to", value=inp.range_to_um,
+        kind="input", fmt="0.000", rule=depth, prompt=tr("prompt.in_to"))
+    row("Weighting", "", tr("note.in_weight"),
+        "in_weight", value=weight, kind="input", choices=list(WEIGHTINGS), prompt=tr("prompt.in_weight"))
+    row("Target dpa", "dpa", tr("note.in_target"), "in_target", value=inp.target_dpa,
+        kind="input", fmt=NUM_IN, rule=pos, prompt=tr("prompt.in_target"))
 
     sec("03", "Material")
     st.header(ws, r, 1, ["Layer", "Density", "Mean atomic mass", "n"], ["", "g/cm³", "amu", "atoms/cm³"], wrap=False)
@@ -379,8 +404,7 @@ def _dpa_sheet(wb, ws, data: WorkbookData, blocks: dict[str, tuple[int, int]], s
         st.bottom(ws, r + 1, 1, 4)
         r += 2
     _define(wb, "m_n", ws, f"D{m0}:D{r - 2}")
-    r = _merged_note(ws, r, "密度と質量は SRIM の計算に使った値（灰色）。変えると SRIM の結果と合わなくなる。"
-                            "n＝ρ·N_A/M（M は組成で重み付けした平均質量）。", st, st.MUTED)
+    r = _merged_note(ws, r, tr("material_note"), st, st.MUTED)
 
     sec("04", "Constants")
     row("Avogadro constant N_A", "1/mol", "", "c_NA", value=N_A, fmt="0.00000000E+00", kind="fixed")
@@ -396,43 +420,40 @@ def _dpa_sheet(wb, ws, data: WorkbookData, blocks: dict[str, tuple[int, int]], s
     row("Mean flux", "ions/(cm²·s)", "φ × Beam-on fraction", "r_flux_mean", fmt=st.SCI, value=iferr(
         'IF(OR(r_flux="",NOT(ISNUMBER(in_duty))),"",IF(AND(in_duty>0,in_duty<=1),r_flux*in_duty,""))'))
     row("Deepest bin edge", "µm", "", "r_dmax", fmt="0.000", value=iferr("MAX(t_to)"))
-    row("Hemisphere radius R", "µm", "MAX(from, to) を 0〜最深のビンに切った値", "r_R", fmt="0.000",
+    row("Hemisphere radius R", "µm", tr("note.r_R"), "r_R", fmt="0.000",
         value=iferr("MAX(0,MIN(MAX(in_from,in_to),r_dmax))"))
-    row("Mean dpa/Φ in range", "dpa/(ions/cm²)", "Weighting の重みで平均", "r_per_phi", fmt=st.SCI, value=iferr(
+    row("Mean dpa/Φ in range", "dpa/(ions/cm²)", tr("note.r_per_phi"), "r_per_phi", fmt=st.SCI, value=iferr(
         'IF(AND(ISNUMBER(in_from),ISNUMBER(in_to)),IF(in_weight="hemisphere",SUMPRODUCT(t_whemi,t_dpp)/SUM(t_whemi),'
         'IF(in_weight="length",SUMPRODUCT(t_wlen,t_dpp)/SUM(t_wlen),"")),"")'))
-    row("Fluence used Φ", "ions/cm²", "Fluence from で切り替わる", "r_phi", fmt=st.SCI, value=iferr(
+    row("Fluence used Φ", "ions/cm²", tr("note.r_phi"), "r_phi", fmt=st.SCI, value=iferr(
         'IF(in_mode="Fluence",IF(ISNUMBER(in_phi),IF(in_phi>0,in_phi,""),""),'
         'IF(in_mode="Time",IF(AND(ISNUMBER(in_time),r_flux_mean<>""),IF(in_time>0,r_flux_mean*in_time,""),""),'
         'IF(in_mode="Target dpa",IF(AND(ISNUMBER(in_target),r_per_phi<>""),'
         'IF(AND(in_target>0,r_per_phi>0),in_target/r_per_phi,""),""),"")))'))
-    row("Irradiation time", "s", "Time のときは入力の値、ほかは Φ ÷ 平均フラックス", "r_time_s", fmt="0.0", value=iferr(
+    row("Irradiation time", "s", tr("note.r_time_s"), "r_time_s", fmt="0.0", value=iferr(
         'IF(in_mode="Time",IF(AND(ISNUMBER(in_time),r_flux_mean<>""),IF(in_time>0,in_time,""),""),'
         'IF(AND(r_phi<>"",r_flux_mean<>""),r_phi/r_flux_mean,""))'))
     row("", "min", "", "r_time_min", fmt="0.00", value=iferr('IF(r_time_s="","",r_time_s/60)'))
     row("", "h", "", "r_time_h", fmt="0.000", value=iferr('IF(r_time_s="","",r_time_s/3600)'))
     row("", "h:mm:ss", "", "r_time_hms", fmt=st.HMS, value=iferr('IF(r_time_s="","",r_time_s/86400)'))
     row("Peak dpa", "dpa", "", "r_peak_dpa", fmt=DPA_FMT, value=iferr('IF(r_phi="","",MAX(t_dpa))'))
-    row("Peak depth", "µm", "ビンの中心", "r_peak_depth", fmt="0.000",
+    row("Peak depth", "µm", tr("note.r_peak_depth"), "r_peak_depth", fmt="0.000",
         value=iferr('IF(MAX(t_dpp)>0,INDEX(t_mid,MATCH(MAX(t_dpp),t_dpp,0)),"")'))
     row("Mean dpa in range", "dpa", "", "r_mean_dpa", fmt=DPA_FMT,
         value=iferr('IF(OR(r_phi="",r_per_phi=""),"",r_per_phi*r_phi)'))
     rng_ok = rng is not None and rng.data.shape[0] == nrow
-    row("Mean implanted in range", "at.%", "深さの長さで平均（アプリと同じ）" if rng_ok else "RANGE.txt が無いので出せない",
+    row("Mean implanted in range", "at.%", tr("mean_at.ok") if rng_ok else tr("mean_at.no_range"),
         "r_mean_at", fmt=DPA_FMT,
         value=iferr('IF(AND(r_phi<>"",ISNUMBER(in_from),ISNUMBER(in_to)),SUMPRODUCT(t_wlen,t_at)/SUM(t_wlen),"")')
         if rng_ok else None)
-    row("dpa rate", "dpa/s", "平均 dpa/Φ × 平均フラックス", "r_dpa_rate", fmt=st.SCI,
+    row("dpa rate", "dpa/s", tr("note.r_dpa_rate"), "r_dpa_rate", fmt=st.SCI,
         value=iferr('IF(OR(r_per_phi="",r_flux_mean=""),"",r_per_phi*r_flux_mean)'))
     st.top(ws, first_result, 1, 4)
 
     r += 1
-    if data.caution_ja:
-        r = _merged_note(ws, r, data.caution_ja, st, st.DANGER)
-    r = _merged_note(ws, r, "dpa = 空孔数 [1/(Å·ion)] ×10⁸ ÷ 原子数密度 n × Φ。空孔数は SRIM の VACANCY.txt の値そのまま"
-                            "（K-P quick なら SRIM の K-P の空孔数。NRT の式で計算し直してはいない）。"
-                            "at.% は母材の原子に対する割合 c/n（濃度が高いと c/(n+c) より大きく出る）。"
-                            "式は名前付きセル（in_…・r_…・t_…）で書いてある。", st, st.MUTED)
+    if data.caution:
+        r = _merged_note(ws, r, data.caution, st, st.DANGER)
+    r = _merged_note(ws, r, tr("formula_note"), st, st.MUTED)
     chart_row = r + 1
 
     # 深さごとの表
@@ -445,14 +466,14 @@ def _dpa_sheet(wb, ws, data: WorkbookData, blocks: dict[str, tuple[int, int]], s
         x = t0 + i
         cells = {
             "t_from": 0 if i == 0 else F(f"={c['t_to']}{x - 1}"),
-            "t_to": F(f"={_raw_ref(vcol, vfirst + i)}/1E4"),
+            "t_to": F(f"={_raw_ref(sheet, vcol, vfirst + i)}/1E4"),
             "t_mid": F(f"=({c['t_from']}{x}+{c['t_to']}{x})/2"),
             "t_layer": int(data.bin_layer[i]) if i < len(data.bin_layer) else 1,
-            "t_vac": F(_vac_formula(vac, vcol, vfirst + i, fc)),
+            "t_vac": F(_vac_formula(sheet, vac, vcol, vfirst + i, fc)),
             "t_n": F(f"=INDEX(m_n,2*{c['t_layer']}{x}-1)"),
             "t_dpp": F(f'=IFERROR({c["t_vac"]}{x}*1E8/{c["t_n"]}{x},"")'),
             "t_dpa": F(f'=IF(OR(r_phi="",{c["t_dpp"]}{x}=""),"",{c["t_dpp"]}{x}*r_phi)'),
-            "t_ion": F(f"={_raw_ref(rcol + 1, rfirst + i)}") if rng_ok else None,
+            "t_ion": F(f"={_raw_ref(sheet, rcol + 1, rfirst + i)}") if rng_ok else None,
             "t_impl": F(f'=IF(OR(r_phi="",{c["t_ion"]}{x}=""),"",{c["t_ion"]}{x}*r_phi)'),
             "t_at": F(f'=IF({c["t_impl"]}{x}="","",{c["t_impl"]}{x}/{c["t_n"]}{x}*100)'),
             "t_wlen": F(f"=MAX(0,MIN({c['t_to']}{x},MIN(MAX(in_from,in_to),r_dmax))"
@@ -548,7 +569,7 @@ def _ref_sheet(ws, data: WorkbookData, st) -> None:
     r = 4
     methods = "\n\n".join(x for x in (data.methods_en, data.methods_extra) if x)
     if methods:
-        st.put(ws.cell(r, 1), "論文の Methods に貼れる文（英語）", size=9, color=st.MUTED)
+        st.put(ws.cell(r, 1), i18n.t_in(data.lang, "excel.ref.methods_head"), size=9, color=st.MUTED)
         r += 1
         cell = ws.cell(r, 1)
         st.put(cell, methods, size=10)
@@ -586,7 +607,7 @@ def _ref_sheet(ws, data: WorkbookData, st) -> None:
     for i, e in enumerate(refs.entries, 1):
         cite = format_citation(e.source)
         link = doi_url(e.source.doi) if e.source.doi else (e.source.url or "")
-        uses = "、".join(e.uses)
+        uses = i18n.t_in(data.lang, "refs.use_sep").join(e.uses)
         st.put(ws.cell(r, 1), i, "0", num=True, align="left")
         st.put(ws.cell(r, 2), cite)
         st.put(ws.cell(r, 4), uses, size=9, color=st.MUTED)
@@ -603,12 +624,12 @@ def _ref_sheet(ws, data: WorkbookData, st) -> None:
         r += 1
     if refs.unresolved:
         r += 1
-        sec("02", "出典を一覧から特定できなかった値（記録された文字のまま）")
+        sec("02", i18n.t_in(data.lang, "excel.ref.unresolved_head"))
         for what, label in refs.unresolved:
-            bullet(f"{what}: {display_ja(label)}")   # 手入力・流用は日本語の形で（references.txt と同じ）
+            bullet(f"{what}: {display(label, data.lang)}")   # 手入力・流用・混合則は表示の形で（references.txt と同じ）
     if refs.rule_sources:
         r += 1
-        sec("03", "解析のきまりの根拠（入力された文字のまま）")
+        sec("03", i18n.t_in(data.lang, "excel.ref.rules_head"))
         for s in refs.rule_sources:
             bullet(s)
     r += 1
@@ -621,13 +642,18 @@ def _ref_sheet(ws, data: WorkbookData, st) -> None:
 PIE_WIDTHS = (50, 14, 12, 12, 14, 14, 14)
 
 
+def _rule_source(source: str | None, provisional: bool, lang: str) -> str:
+    mark = i18n.t_in(lang, "excel.provisional") if provisional else ""
+    return source + mark if source else mark.strip()
+
+
 def _pie_sheet(ws, data: WorkbookData, st) -> None:
     from openpyxl.utils import get_column_letter
     rs = data.regions_sheet or {}
     st.title(ws, 1, 1, "Regions and PIE", data.title)
     for i, w in enumerate(PIE_WIDTHS, 1):
         ws.column_dimensions[get_column_letter(i)].width = w
-    st.put(ws.cell(3, 1), "アプリの分析画面で計算した値（Φ を入れたときの値。式ではない）。Φ が無いと dpa の列は空。",
+    st.put(ws.cell(3, 1), i18n.t_in(data.lang, "excel.pie.note"),
            size=9, color=st.MUTED)
     r = 5
     st.section(ws, r, "01", "Regions", 1, 7)
@@ -649,7 +675,7 @@ def _pie_sheet(ws, data: WorkbookData, st) -> None:
                 st.put(ws.cell(r, j), v, f, size=10 if j > 1 else 10, color=st.INK if j != 2 else st.MUTED)
         st.bottom(ws, r, 1, 7)
         r += 1
-    for num, name, key in (("02", "PIE (post-irradiation testing)", "pie"), ("03", "Irradiation plan", "plan")):
+    for num, name, key in (("02", "PIE (post-irradiation examination)", "pie"), ("03", "Irradiation plan", "plan")):
         rows = rs.get(key) or []
         if not rows:
             continue
@@ -676,7 +702,7 @@ def _pie_sheet(ws, data: WorkbookData, st) -> None:
             if value is not None:
                 st.put(ws.cell(r, 2), value, None, align="right", num=not isinstance(value, str))
             st.put(ws.cell(r, 3), unit, size=9, color=st.MUTED)
-            st.put(ws.cell(r, 4), (source or "") + ("（仮）" if provisional else ""), size=9, color=st.MUTED)
+            st.put(ws.cell(r, 4), _rule_source(source, provisional, data.lang), size=9, color=st.MUTED)
             st.bottom(ws, r, 1, 7)
             r += 1
     st.page_setup(ws, landscape=True)

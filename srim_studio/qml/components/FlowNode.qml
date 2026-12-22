@@ -34,7 +34,7 @@ Item {
     Row {
         x: 10; y: 8
         spacing: 6
-        UiText { text: root.name; role: "caption"; muted: true }
+        UiText { objectName: root.objectName + ".name"; text: root.name; role: "caption"; muted: true }
         MixedText { text: root.symbol; role: "caption"; medium: true; color: Theme.textMuted; visible: root.symbol.length > 0 }
     }
     Item {

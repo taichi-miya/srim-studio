@@ -1,0 +1,7 @@
+{
+  "common.language_prompt": "Choose your language",
+  "common.test_value": "Value {value:.3g}",
+  "common.test_batches": {"one": "{n} batch", "other": "{n} batches"},
+  "common.test_key_param": "Key {key}",
+  "common.bad_param": "{count} items"
+}

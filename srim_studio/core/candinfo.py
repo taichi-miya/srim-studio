@@ -4,54 +4,79 @@
 室温でない温度、相、「引用 405」（取得日はホバー）、「SRIM 使用例」。
 方位・相は E_d の記録の note（「[A] phase bcc; direction <110>」）と method_detail（「146 directions」）から読む。
 画面の書体に ⟨⟩ が無いので、〈〉（CJK の山かっこ）で書く。
+表示の文は辞書（cand.*）から今の言語で作る。表はコード → キーで、import の時には t() しない。
 """
 from __future__ import annotations
 
 import re
 from datetime import datetime
 
+from srim_studio import i18n
 from srim_studio.core.citeformat import doi_url, format_citation
 from srim_studio.core.ed.model import EdRecord, Source
-from srim_studio.core.ed.recommend import TRACE_MAX_AT_PCT, TRACE_NOTE, TRACE_TAG
-from srim_studio.core.grades import GRADE_JA, ROOM_K
+from srim_studio.core.ed.recommend import TRACE_MAX_AT_PCT, TRACE_NOTE_KEY, TRACE_TAG_KEY
+from srim_studio.core.grades import ROOM_K, label as grade_label, reason_text
+from srim_studio.core.params.model import conditions_label, phase_label
 
-KIND_JA = {"experiment": "実験値", "calculation": "計算値", "evaluated": "評価値", "handbook": "評価値",
-           "xray_calc": "実験値", "spec": "製品仕様", "literature_use": "論文での使用値", "derived": "換算値",
-           "srim_default": "SRIM の既定値", "srim_usage": "SRIM 計算での使用値"}
-_PARAM_DETAIL = {"handbook": "便覧", "xray_calc": "X 線回折の格子から", "derived": "文献の数値から換算"}
-VERIFICATION_JA = {"A": "原文で確認", "B": "信頼できる引用を経由して確認", "C": "検索の抜粋だけ（原文未確認）"}
+# 方法 → 札の名前のキー（handbook は札では評価値、xray_calc は実験値）
+KIND_KEY = {"experiment": "cand.kind.experiment", "calculation": "cand.kind.calculation", "evaluated": "cand.kind.evaluated",
+            "handbook": "cand.kind.evaluated", "xray_calc": "cand.kind.experiment", "spec": "cand.kind.spec",
+            "literature_use": "cand.kind.literature_use", "derived": "cand.kind.derived",
+            "srim_default": "material.source.srim_default", "srim_usage": "cand.kind.srim_usage"}
+_PARAM_DETAIL_KEY = {"handbook": "cand.method.handbook", "xray_calc": "cand.detail.xray_calc", "derived": "cand.detail.derived"}
+VERIFICATION_KEY = {"A": "cand.verification.A", "B": "cand.verification.B", "C": "cand.verification.C"}
 ROOM_TOL_SHOW_K = 25.0   # これより室温から離れていれば温度の札を出す
 
-# method_detail の言葉 → 細目の札（上から順に、重ならないように拾う）
+
+def kind_label(method: str) -> str:
+    """札の方法の名前（今の言語）。知らない方法はコードのまま。"""
+    return i18n.t(KIND_KEY[method]) if method in KIND_KEY else method
+
+
+def _param_detail(method: str) -> str:
+    return i18n.t(_PARAM_DETAIL_KEY[method]) if method in _PARAM_DETAIL_KEY else ""
+
+
+def verification_label(v: str) -> str:
+    """確度の文（今の言語）。記録が無ければ「記録なし」。"""
+    return i18n.t(VERIFICATION_KEY.get(v, "cand.verification.none"))
+
+
+# method_detail の言葉 → 細目の札のコード（上から順に、重ならないように拾う）。AIMD・MD・DFT はそのまま出す
 _DETAIL_RULES = [
     (r"\bAIMD\b", "AIMD"),
-    (r"ML-potential MD", "MD（機械学習ポテンシャル）"),
+    (r"ML-potential MD", "ml_md"),
     (r"classical MD", "MD"),
     (r"\bDFT\b|\bGGA\b|\bLDA\b", "DFT"),
-    (r"electron irradiation|electron damage|\belectrons\b|HVEM|\bTEM\b", "電子線照射"),
-    (r"resistivity", "抵抗率"),
-    (r"photoluminescence|EPR|color centers", "分光"),
-    (r"estimated from correlation", "相関からの推定"),
-    (r"adopted from experiment", "実験値を採用"),
-    (r"recommended value \(compilation\)", "推奨値の集成"),
-    (r"ASTM", "ASTM 規格"),
+    (r"electron irradiation|electron damage|\belectrons\b|HVEM|\bTEM\b", "electron"),
+    (r"resistivity", "resistivity"),
+    (r"photoluminescence|EPR|color centers", "spectroscopy"),
+    (r"estimated from correlation", "correlation"),
+    (r"adopted from experiment", "adopted"),
+    (r"recommended value \(compilation\)", "compilation"),
+    (r"ASTM", "astm"),
 ]
+_DETAIL_LITERAL = frozenset({"AIMD", "MD", "DFT"})
+
+
+def _detail_label(code: str) -> str:
+    return code if code in _DETAIL_LITERAL else i18n.t(f"cand.detail_tag.{code}")
 
 
 def detail_tags(method_detail: str) -> list[str]:
     out = []
-    for pat, label in _DETAIL_RULES:
-        if re.search(pat, method_detail or "") and label not in out:
-            if label == "DFT" and "AIMD" in out:
+    for pat, code in _DETAIL_RULES:
+        if re.search(pat, method_detail or "") and code not in out:
+            if code == "DFT" and "AIMD" in out:
                 continue   # AIMD は DFT の分子動力学。重ねて書かない
-            out.append(label)
-    return out
+            out.append(code)
+    return [_detail_label(c) for c in out]
 
 
 def _note_fields(note: str) -> dict[str, str]:
     """「[A] phase bcc; direction <110>; …」から phase・direction・averaged・minimum を拾う。"""
     out: dict[str, str] = {}
-    for part in re.sub(r"^\[[ABC]\]\s*", "", note or "").split(";"):
+    for part in re.split(r";(?![^()]*\))", re.sub(r"^\[[ABC]\]\s*", "", note or "")):   # 括弧の中の ; では切らない
         p = part.strip()
         for key in ("phase", "direction", "averaged", "minimum"):
             if p.startswith(key + " ") or p == key or p.startswith(key + "("):
@@ -79,44 +104,43 @@ def orientation_text(orientation: str, note: str = "", method_detail: str = "") 
     if orientation == "resolved":
         d = f.get("direction", "")
         if not d:
-            return "方向別（方向は原文を参照）"
-        d = re.sub(r"\s*;.*$", "", d)
+            return i18n.t("cand.orient.resolved_unknown")
         m = re.match(r"normal to \((\S+?)\)(.*)$", d)
         if m:
-            return f"({m.group(1)}) 面の法線"
+            return i18n.t("cand.orient.plane_normal", plane=m.group(1))
         m = re.match(r"\(max; (\S+) or (\S+)\)", d)
         if m:
-            return f"最大の方向（{m.group(1)} か {m.group(2)}）"
+            return i18n.t("cand.orient.max_of", a=m.group(1), b=m.group(2))
         m = re.match(r"\((\d+)\) incidence", d)
         if m:
-            return f"({m.group(1)}) 面への入射"
+            return i18n.t("cand.orient.incidence", plane=m.group(1))
         if "basal plane" in d:
-            return "底面（basal plane）の法線"
+            return i18n.t("cand.orient.basal_normal")
         qual = ""
         if "minimum among low-index" in d:
-            qual = "（低指数の方向で最小）"
+            qual = "cand.orient.min_low_index"
         elif "(minimum" in d:
-            qual = "（最小の方向）"
+            qual = "cand.orient.min_direction"
         elif "(max" in d:
-            qual = "（最大の方向）"
+            qual = "cand.orient.max_direction"
         core = re.sub(r"\s*\(.*$", "", d).strip()
         if not re.match(r"^[<\[(]", core):
-            return "方向別（" + d + "）"
-        return _bracket(core) + qual
+            return i18n.t("cand.orient.resolved_text", d=d)
+        return i18n.t(qual, d=_bracket(core)) if qual else _bracket(core)
     if orientation == "averaged":
         if "Wyckoff" in f.get("averaged", ""):
-            return "方位平均（2 つの格子位置の平均）" if "2 Wyckoff" in f.get("averaged", "") else "方位平均"
-        return f"方位平均（{n} 方向）" if n else "方位平均"
+            return i18n.t("cand.orient.averaged_wyckoff2" if "2 Wyckoff" in f.get("averaged", "") else "cand.orient.averaged")
+        return i18n.tn("cand.orient.averaged_n", n) if n else i18n.t("cand.orient.averaged")
     if orientation == "minimum":
         if "orientation not considered" in f.get("minimum", ""):
-            return "最小値（方位は区別せず）"
-        return f"最小値（{n} 方向のうち）" if n else "最小値"
-    return "方位 不明"
+            return i18n.t("cand.orient.minimum_any")
+        return i18n.tn("cand.orient.minimum_n", n) if n else i18n.t("cand.orient.minimum")
+    return i18n.t("cand.orient.unknown")
 
 
 def _orient(r: EdRecord) -> str:
     if r.method == "srim_usage":
-        return "SRIM の入力値（方位の区別なし）"
+        return i18n.t("cand.orient.srim_input")
     return orientation_text(r.orientation, r.note, r.method_detail)
 
 
@@ -142,15 +166,15 @@ def temperature_k(t_K: float | None, *texts: str) -> tuple[float | None, str]:
 
 def kelvin_tag(t_K: float | None) -> str:
     """札の文字：整数の K（例「293 K」）。分からなければ「温度不明」。"""
-    return "温度不明" if t_K is None else f"{round(t_K):d} K"
+    return i18n.t("cand.temp.unknown") if t_K is None else f"{round(t_K):d} K"
 
 
 def kelvin_card(t_K: float | None, orig: str) -> str:
     """ⓘ の札の文字：K（小数はそのまま）と、原文が °C ならその書き方。"""
     if t_K is None:
-        return "温度不明（記載なし）"
+        return i18n.t("cand.temp.unknown_card")
     k = f"{t_K:g} K"
-    return f"{k}（原文 {orig}）" if orig else k
+    return i18n.t("cand.temp.with_original", k=k, orig=orig) if orig else k
 
 
 def temperature_text(t: float | None) -> str:
@@ -167,18 +191,18 @@ def citations_tip(src: Source | None) -> str:
         d = datetime.fromisoformat(d).strftime("%Y-%m-%d")
     except ValueError:
         pass
-    return f"OpenAlex, {d} 時点" if d else "OpenAlex"
+    return i18n.t("cand.tag.citations_tip", date=d) if d else "OpenAlex"
 
 
 def _cite_tag(src: Source | None) -> dict | None:
     if src is None or src.citations is None:
         return None
-    return {"text": f"引用 {src.citations}", "kind": "cite", "tip": citations_tip(src)}
+    return {"text": i18n.t("cand.tag.citations", n=src.citations), "kind": "cite", "tip": citations_tip(src)}
 
 
 def _check_tag(r) -> list[dict]:
     nc = getattr(r, "needs_check", "")
-    return [{"text": "要確認", "kind": "check", "tip": nc}] if nc else []
+    return [{"text": i18n.t("cand.tag.needs_check"), "kind": "check", "tip": nc}] if nc else []
 
 
 def via_text(r, via_src: Source | None) -> str:
@@ -193,33 +217,34 @@ def via_text(r, via_src: Source | None) -> str:
 
 def ed_tags(r: EdRecord, src: Source | None, srim_usage: bool = False) -> list[dict]:
     srim_usage = srim_usage or r.method == "srim_usage"
-    tags = [{"text": KIND_JA.get(r.method, r.method), "kind": "method", "tip": r.method_detail}]
+    tags = [{"text": kind_label(r.method), "kind": "method", "tip": r.method_detail}]
     if r.borrowed_host:   # 微量元素に母相の値を流用した派生の値（目立たせるので要確認と同じ見た目）
-        tags.append({"text": TRACE_TAG, "kind": "check",
-                     "tip": f"{TRACE_NOTE}。値は母相 {r.borrowed_host} の記録（{r.borrowed_from}）のもの"})
+        tags.append({"text": i18n.t(TRACE_TAG_KEY), "kind": "check",
+                     "tip": i18n.t("cand.tag.trace_tip", note=i18n.t(TRACE_NOTE_KEY), host=r.borrowed_host,
+                                   record=r.borrowed_from)})
     tags += _check_tag(r)
     tags += [{"text": t, "kind": "detail", "tip": r.method_detail} for t in detail_tags(r.method_detail)]
     tags.append({"text": _orient(r), "kind": "orientation", "tip": ""})
     if r.temperature_K is not None:   # E_d：温度が記録されていれば K で出す
-        tags.append({"text": kelvin_tag(r.temperature_K), "kind": "temperature", "tip": "計算・測定の温度"})
+        tags.append({"text": kelvin_tag(r.temperature_K), "kind": "temperature", "tip": i18n.t("cand.temp.ed_tip")})
     ph = phase_of(r.note)
     if ph:
-        tags.append({"text": ph, "kind": "phase", "tip": "相"})
+        tags.append({"text": ph, "kind": "phase", "tip": i18n.t("cand.tag.phase")})
     c = _cite_tag(src)
     if c:
         tags.append(c)
     if srim_usage:
-        tags.append({"text": "SRIM 使用例", "kind": "srim", "tip": "この値で SRIM を計算した論文"})
+        tags.append({"text": i18n.t("cand.tag.srim_usage"), "kind": "srim", "tip": i18n.t("cand.tag.srim_usage_tip")})
     return tags
 
 
 def usage_ref_tags(src: Source | None) -> list[dict]:
     """E_d を書いていない SRIM 使用例（参考に並べるだけ）の札。"""
-    tags = [{"text": "E_d の記載なし", "kind": "detail", "tip": "論文は標的の元素の E_d を書いていない"}]
+    tags = [{"text": i18n.t("cand.tag.no_ed"), "kind": "detail", "tip": i18n.t("cand.tag.no_ed_tip")}]
     c = _cite_tag(src)
     if c:
         tags.append(c)
-    tags.append({"text": "SRIM 使用例", "kind": "srim", "tip": "同じ組成で SRIM を計算した論文（参考）"})
+    tags.append({"text": i18n.t("cand.tag.srim_usage"), "kind": "srim", "tip": i18n.t("cand.tag.usage_ref_tip")})
     return tags
 
 
@@ -229,22 +254,25 @@ def usage_ref_info(rows: list[tuple[str, str]], src: Source | None) -> dict:
 
 
 def param_tags(r, src: Source | None) -> list[dict]:
-    tags = [{"text": KIND_JA.get(r.method, r.method), "kind": "method", "tip": ""}]
+    tags = [{"text": kind_label(r.method), "kind": "method", "tip": ""}]
     tags += _check_tag(r)
-    d = _PARAM_DETAIL.get(r.method)
+    d = _param_detail(r.method)
     if d:
         tags.append({"text": d, "kind": "detail", "tip": ""})
-    t_K, orig = temperature_k(getattr(r, "temperature_K", None), r.conditions, r.note)
+    t_K, orig = temperature_k(getattr(r, "temperature_K", None), conditions_label(r), r.note)
     if r.param == "density" or t_K is not None:   # 密度は温度の札を必ず出す（分からなければ「温度不明」）
-        tags.append({"text": kelvin_tag(t_K), "kind": "temperature",
-                     "tip": ("測定・計算の温度" + (f"（原文 {orig}）" if orig else "")) if t_K is not None else "温度の記載なし"})
-    if r.phase_ja:
-        tags.append({"text": r.phase_ja, "kind": "phase", "tip": r.phase_en or "相"})
+        tip = ((i18n.t("cand.temp.param_tip_original", orig=orig) if orig else i18n.t("cand.temp.param_tip"))
+               if t_K is not None else i18n.t("cand.temp.not_stated"))
+        tags.append({"text": kelvin_tag(t_K), "kind": "temperature", "tip": tip})
+    ph = phase_label(r)
+    if ph:   # 日本語では札に phase_ja・吹き出しに phase_en、ほかの言語では札に phase_en
+        tip = r.phase_en if i18n.current() == "ja" and r.phase_en else i18n.t("cand.tag.phase")
+        tags.append({"text": ph, "kind": "phase", "tip": tip})
     c = _cite_tag(src)
     if c:
         tags.append(c)
     if r.method == "literature_use":
-        tags.append({"text": "SRIM 使用例", "kind": "srim", "tip": "論文の計算で使われた値"})
+        tags.append({"text": i18n.t("cand.tag.srim_usage"), "kind": "srim", "tip": i18n.t("cand.tag.literature_use_tip")})
     return tags
 
 
@@ -261,95 +289,109 @@ def _clean_note(note: str) -> str:
     return re.sub(r"^\[[ABC]\]\s*", "", note or "").strip()
 
 
-def _extra_rows(r, via_src: Source | None) -> list[tuple[str, str]]:
+def memo_row(label: str, text: str) -> tuple[str, str, bool]:
+    """ⓘ の札の行のうち、文献の自由文のメモ（訳さない。設計書 §2）を出す行。画面では部品の名前を分ける。"""
+    return (label, text, True)
+
+
+def _extra_rows(r, via_src: Source | None) -> list[tuple]:
     rows = []
     v = via_text(r, via_src)
     if v:
-        rows.append(("経由（孫引き）", v))
+        rows.append(memo_row(i18n.t("cand.info.cited_via"), v))
     if getattr(r, "needs_check", ""):
-        rows.append(("要確認", r.needs_check))
+        rows.append(memo_row(i18n.t("cand.info.needs_check"), r.needs_check))
     return rows
 
 
 def ed_info(r: EdRecord, src: Source | None, grade_reason: str = "", via_src: Source | None = None) -> dict:
     """ⓘ の札の中身（E_d）。"""
     host = r.host_formula if r.host_kind == "compound" and r.host_formula else (
-        "元素の値" if r.host_kind == "element" else "代表値（母材を問わない）")
-    rows = [("値", _value_text(r.value_eV, r.uncertainty_eV, "eV")),
-            ("方法", " ／ ".join(x for x in (KIND_JA.get(r.method, r.method), r.method_detail) if x)),
-            ("方位", _orient(r)),
-            ("温度", kelvin_card(r.temperature_K, "")),
-            ("母材・相", host + (f"（{phase_of(r.note)}）" if phase_of(r.note) else "")),
-            ("論文の場所", r.locator or "—"),
-            ("確度", VERIFICATION_JA.get(r.verification, "記録なし")),
-            ("注記", _clean_note(r.note) or "—")] + _extra_rows(r, via_src)
+        i18n.t("material.cand.label_element") if r.host_kind == "element" else i18n.t("cand.info.representative"))
+    ph = phase_of(r.note)
+    host_row = (i18n.t("cand.info.host_phase"), i18n.t("cand.info.with_phase", host=host, phase=ph) if ph else host)
+    if r.method == "srim_usage":   # SRIM 使用例の記録の母材は論文での標的の呼び名（target_name。訳さないメモ）
+        host_row = memo_row(*host_row)
+    rows = [(i18n.t("cand.info.value"), _value_text(r.value_eV, r.uncertainty_eV, "eV")),
+            (i18n.t("cand.info.method"), " ／ ".join(x for x in (kind_label(r.method), r.method_detail) if x)),
+            (i18n.t("cand.info.orientation"), _orient(r)),
+            (i18n.t("cand.info.temperature"), kelvin_card(r.temperature_K, "")),
+            host_row,
+            memo_row(i18n.t("material.usage.locator"), r.locator or "—"),
+            (i18n.t("cand.info.verification"), verification_label(r.verification)),
+            memo_row(i18n.t("material.usage.note"), _clean_note(r.note) or "—")] + _extra_rows(r, via_src)
     if r.borrowed_host:
-        rows = [("値", _value_text(r.value_eV, r.uncertainty_eV, "eV")),
-                ("きまり", f"{TRACE_NOTE}。合金の微量元素（{TRACE_MAX_AT_PCT:g} at% 以下が既定。設定で変えられる）で、"
-                          f"{r.element} の E_d の記録が無いとき、母相（いちばん多い元素）のおすすめの値を使う。"
-                          f"主成分には使わない。{r.element} そのものの値ではないので、おすすめ度は C まで"),
-                ("流用元", f"母相 {r.borrowed_host} の記録 {r.borrowed_from}"
-                          f"（{host}・{KIND_JA.get(r.method, r.method)}）。出典・論文の場所も母相の記録のもので、"
-                          "引用文献には母相の出典が載る")] + rows[1:]
-    return _info(r.grade, grade_reason or r.grade_reason_ja, rows, src)
+        note = i18n.t(TRACE_NOTE_KEY)
+        rows = [(i18n.t("cand.info.value"), _value_text(r.value_eV, r.uncertainty_eV, "eV")),
+                (i18n.t("cand.info.rule"), i18n.t("cand.info.trace_rule", note=note, max=f"{TRACE_MAX_AT_PCT:g}", el=r.element)),
+                (i18n.t("cand.info.taken_from"), i18n.t("cand.info.trace_from", host=r.borrowed_host, record=r.borrowed_from,
+                                                        what=host, kind=kind_label(r.method)))] + rows[1:]
+    return _info(r.grade, grade_reason or r.grade_reason, rows, src)
 
 
 def param_info(r, src: Source | None, via_src: Source | None = None) -> dict:
-    rows = [("値", _value_text(r.value, r.uncertainty, "g/cm³" if r.unit == "g/cm3" else r.unit)),
-            ("方法", " ／ ".join(x for x in (KIND_JA.get(r.method, r.method), _PARAM_DETAIL.get(r.method, "")) if x)),
-            ("条件", r.conditions or "—"),
-            ("温度", kelvin_card(*temperature_k(r.temperature_K, r.conditions, r.note))),
-            ("物質・相", " ".join(x for x in (r.host_formula or r.element or "", f"（{r.phase_ja}）" if r.phase_ja else "") if x) or "—"),
-            ("論文の場所", r.locator or "—"),
-            ("確度", VERIFICATION_JA.get(r.verification, "記録なし")),
-            ("注記", r.note.replace("default_phase", "標準の相").strip() or "—")] + _extra_rows(r, via_src)
-    return _info(r.grade, r.grade_reason_ja, rows, src)
+    ph = phase_label(r)
+    phase = i18n.t("cand.info.phase_paren", phase=ph) if ph else ""
+    rows = [(i18n.t("cand.info.value"), _value_text(r.value, r.uncertainty, "g/cm³" if r.unit == "g/cm3" else r.unit)),
+            (i18n.t("cand.info.method"), " ／ ".join(x for x in (kind_label(r.method), _param_detail(r.method)) if x)),
+            (i18n.t("cand.info.conditions"), conditions_label(r) or "—"),
+            (i18n.t("cand.info.temperature"), kelvin_card(*temperature_k(r.temperature_K, conditions_label(r), r.note))),
+            (i18n.t("cand.info.substance_phase"), " ".join(x for x in (r.host_formula or r.element or "", phase) if x) or "—"),
+            memo_row(i18n.t("material.usage.locator"), r.locator or "—"),
+            (i18n.t("cand.info.verification"), verification_label(r.verification)),
+            memo_row(i18n.t("material.usage.note"), r.note.replace("default_phase", i18n.t("cand.info.default_phase")).strip() or "—")
+            ] + _extra_rows(r, via_src)
+    return _info(r.grade, r.grade_reason, rows, src)
 
 
 # lattice・surface の SRIM の既定値（本人決定 2026-12-12：「出典なし」ではなく「SRIM の既定値」と書く。誤りや注意の扱いにしない）
-SRIM_DEFAULT_TAG = "SRIM の既定値"
-SRIM_DEFAULT_GRADE_NOTE = "付けない（文献の値ではなく、SRIM が元素ごとに持つ既定値のため）"
-SRIM_MANUAL = "SRIM-2013 の説明書 HELP - TRIM Input、8 章 Damage Energies of Target Atoms"
-_BINDING_WHAT = {
-    "lattice": "lattice（格子の結合エネルギー）は、反跳した原子が格子点を離れるときに失うエネルギー（フォノンになるとみなす）。"
-               "SRIM の説明書では「多くは 1〜3 eV、化合物ではほとんど分かっていない」とされ、スパッタリングの収率にも効く",
-    "surface": "surface（表面の結合エネルギー）。SRIM の説明書では、原子データ（Data/ATOMDATA）の昇華熱が表面の結合エネルギーの"
-               "既定値で、スパッタリングの計算の要とされる",
-}
+SRIM_DEFAULT_GRADE_NOTE_KEY = "cand.binding.grade_note"
+SRIM_MANUAL_KEY = "cand.binding.manual"
+_BINDING_WHAT_KEY = {"lattice": "cand.binding.what_lattice", "surface": "cand.binding.what_surface"}
 
 
 def _binding_what_value(attr: str, locator: str) -> str:
     """「何の値か」の文。SRIM の記録があるか（説明書・同梱の見本で確かめた値か）で書き分ける。"""
     if attr == "surface":
-        return "SRIM の既定値：TRIM が元素ごとに使う昇華熱（Data/ATOMDATA）。誤りではない"
+        return i18n.t("cand.binding.value_surface")
     if locator:
-        return f"SRIM の既定値（記録：{locator}）。誤りではない"
-    return ("SRIM の既定値として、このアプリが入れる値（3 eV。説明書の目安 1〜3 eV の上端）。"
-            "この元素の SRIM の値の記録はまだ無い。誤りではない")
+        return i18n.t("cand.binding.value_record", locator=locator)
+    return i18n.t("cand.binding.value_app")
+
+
+def _binding_what(attr: str) -> str:
+    return i18n.t(_BINDING_WHAT_KEY[attr]) if attr in _BINDING_WHAT_KEY else ""
 
 
 def srim_default_binding_info(attr: str, symbol: str, value: float, locator: str, src: Source | None) -> dict:
     """いま入っている lattice・surface が SRIM の既定値のときの ⓘ の札（おすすめ度は付けない）。"""
-    rows = [("値", f"{value:g} eV（{symbol}）"),
-            ("何の値か", _binding_what_value(attr, locator)),
-            ("意味", _BINDING_WHAT.get(attr, "")),
-            ("説明書", SRIM_MANUAL),
-            ("変えるとき", "文献の値があれば候補の「適用」で、または欄に入力して変えられる")]
+    rows = [(i18n.t("cand.info.value"), i18n.t("cand.binding.value_line", value=f"{value:g}", symbol=symbol)),
+            (i18n.t("cand.binding.what"), _binding_what_value(attr, locator)),
+            (i18n.t("cand.binding.meaning"), _binding_what(attr)),
+            (i18n.t("cand.binding.manual_label"), i18n.t(SRIM_MANUAL_KEY)),
+            (i18n.t("cand.binding.change"), i18n.t("cand.binding.change_text"))]
     out = _info("", "", rows, src)
-    out["gradeNote"] = SRIM_DEFAULT_GRADE_NOTE
+    out["gradeNote"] = i18n.t(SRIM_DEFAULT_GRADE_NOTE_KEY)
     return out
 
 
 def srim_default_param_info(info: dict, attr: str, locator: str = "") -> dict:
     """候補の行（method が srim_default）の ⓘ の札に、SRIM の既定値の説明を足し、おすすめ度を外す。"""
     rows = list(info.get("rows", []))
-    rows.insert(1, {"label": "何の値か", "text": _binding_what_value(attr, locator)})
-    if attr in _BINDING_WHAT:
-        rows.insert(2, {"label": "意味", "text": _BINDING_WHAT[attr]})
-    return {**info, "rows": rows, "grade": "", "gradeName": "", "gradeReason": "", "gradeNote": SRIM_DEFAULT_GRADE_NOTE}
+    rows.insert(1, {"label": i18n.t("cand.binding.what"), "text": _binding_what_value(attr, locator)})
+    if attr in _BINDING_WHAT_KEY:
+        rows.insert(2, {"label": i18n.t("cand.binding.meaning"), "text": _binding_what(attr)})
+    return {**info, "rows": rows, "grade": "", "gradeName": "", "gradeReason": "",
+            "gradeNote": i18n.t(SRIM_DEFAULT_GRADE_NOTE_KEY)}
 
 
-def _info(grade: str, reason: str, rows: list[tuple[str, str]], src: Source | None) -> dict:
-    return {"rows": [{"label": k, "text": v} for k, v in rows],
-            "citation": format_citation(src) if src else "出典が見つかりません",
-            "grade": grade, "gradeName": GRADE_JA.get(grade, ""), "gradeReason": reason, **_doi_fields(src)}
+def info_rows(rows: list[tuple]) -> dict:
+    """(名前, 文) か memo_row の 3 つ組 → 画面の行 rows と、メモの行の名前 memoLabels（English でも訳さずに出す部品）。"""
+    return {"rows": [{"label": t[0], "text": t[1]} for t in rows],
+            "memoLabels": [t[0] for t in rows if len(t) > 2 and t[2]]}
+
+
+def _info(grade: str, reason, rows: list[tuple], src: Source | None) -> dict:
+    return {**info_rows(rows),
+            "citation": format_citation(src) if src else i18n.t("cand.info.no_source"),
+            "grade": grade, "gradeName": grade_label(grade), "gradeReason": reason_text(reason), **_doi_fields(src)}

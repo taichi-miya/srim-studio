@@ -26,7 +26,7 @@ def main() -> int:
     if "--list" in sys.argv:
         for r in pr:
             if r.param == "density":
-                print(f"  {r.grade:2} {r.verification} {r.value:<8g} {r.host_formula[:14]:14} {r.phase[:28]:28} {r.id[:44]:44} {r.grade_reason_ja}")
+                print(f"  {r.grade:2} {r.verification} {r.value:<8g} {r.host_formula[:14]:14} {r.phase[:28]:28} {r.id[:44]:44} {r.grade_reason}")
     base = json.loads((Path(__file__).resolve().parent.parent / "tests/fixtures/recommend_baseline.json").read_text(encoding="utf-8"))
     now = build()
     for kind in ("ed", "density"):

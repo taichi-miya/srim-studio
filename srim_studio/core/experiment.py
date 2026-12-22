@@ -9,6 +9,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from srim_studio import i18n
+
 E_CHARGE = 1.602176634e-19   # [C]（= [J/eV]）
 
 _SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
@@ -16,8 +18,6 @@ _NUM = r"[+-]?(?:\d+\.?\d*|\.\d+)"
 _RE_E = re.compile(rf"^({_NUM})(?:e([+-]?\d+))?$")
 _RE_X10 = re.compile(rf"^({_NUM})[x*]10\^?([+-]?\d+)$")       # 「1.0×10^16」（係数の無い「×10^16」は書き損じかもしれないので読まない）
 _RE_POW = re.compile(r"^([+-]?)10\^([+-]?\d+)$")                # 「10^16」
-_BAD = "数値として読めません（例 1、0.5、1e16、1.0×10^16）"
-_EMPTY = "数値を入れてください（例 1、0.5、1e16）"
 
 
 def parse_quantity(text: str) -> float:
@@ -30,7 +30,7 @@ def parse_quantity(text: str) -> float:
     s = s.replace("−", "-").replace("×", "x").replace("✕", "x").lower()
     s = re.sub(r"\s+", "", s)
     if not s:
-        raise ValueError(_EMPTY)
+        raise ValueError(i18n.t("beamtext.qty.empty"))
     try:       # 係数と指数を 1 つの文字列にしてから float にする（丸めは 1 回だけ：「1.85」は float("1.85") と同じ値）
         if _RE_E.match(s):
             v = float(s)
@@ -39,11 +39,11 @@ def parse_quantity(text: str) -> float:
         elif (m := _RE_POW.match(s)):
             v = float(f"{m.group(1)}1e{m.group(2)}")
         else:
-            raise ValueError(_BAD)
-    except (OverflowError, ValueError):     # 指数が大きすぎる場合も同じ日本語のエラーにする（極小は 0.0 になる）
-        raise ValueError(_BAD) from None
+            raise ValueError(i18n.t("beamtext.qty.bad"))
+    except (OverflowError, ValueError):     # 指数が大きすぎる場合も同じエラーにする（極小は 0.0 になる）
+        raise ValueError(i18n.t("beamtext.qty.bad")) from None
     if not math.isfinite(v):
-        raise ValueError(_BAD)
+        raise ValueError(i18n.t("beamtext.qty.bad"))
     return v
 
 
@@ -72,20 +72,20 @@ def power_density(energy_keV: float, flux: float) -> float:
     return energy_keV * 1e3 * E_CHARGE * flux
 
 
-def format_duration_ja(seconds: float) -> str:
-    """分に丸めて「4 時間 27 分」「27 分」「2 日 3 時間」。1 分未満は「45 秒」。「:」は使わない。"""
+def format_duration(seconds: float) -> str:
+    """分に丸めて「4 時間 27 分」「27 分」「2 日 3 時間」（English は「4 h 27 min」）。1 分未満は「45 秒」。「:」は使わない。"""
     if not math.isfinite(seconds) or seconds < 0:
         return "—"
     if seconds < 59.5:
-        return f"{max(int(round(seconds)), 0)} 秒"
+        return i18n.t("progress.time.s", s=max(int(round(seconds)), 0))
     minutes = int(round(seconds / 60))
     days, rem = divmod(minutes, 1440)
     hours, mins = divmod(rem, 60)
     if days:
-        return f"{days} 日 {hours} 時間"
+        return i18n.t("progress.time.d_h", d=days, h=hours)
     if hours:
-        return f"{hours} 時間 {mins} 分"
-    return f"{mins} 分"
+        return i18n.t("progress.time.h_m", h=hours, m=mins)
+    return i18n.t("progress.time.m", m=mins)
 
 
 @dataclass
@@ -105,15 +105,15 @@ def _bad(v) -> bool:
 def plan_errors(plan: Plan) -> dict[str, str]:
     err: dict[str, str] = {}
     if _bad(plan.current_uA):
-        err["current_uA"] = "ビーム電流は 0 より大きい値にしてください"
+        err["current_uA"] = i18n.t("beamtext.plan.current_uA")
     if plan.charge is None or plan.charge < 1:
-        err["charge"] = "価数は 1 以上の整数にしてください"
+        err["charge"] = i18n.t("beamtext.plan.charge")
     if plan.area_cm2 is None or not (math.isfinite(plan.area_cm2) and plan.area_cm2 > 0):
-        err["area_cm2"] = "照射面積は 0 より大きい値にしてください"
+        err["area_cm2"] = i18n.t("beamtext.plan.area_cm2")
     if plan.mode == "time" and _bad(plan.time_s):
-        err["time_s"] = "照射時間は 0 より大きい値にしてください"
+        err["time_s"] = i18n.t("beamtext.plan.time_s")
     if plan.mode == "dpa" and _bad(plan.target_dpa):
-        err["target_dpa"] = "目標の dpa は 0 より大きい値にしてください"
+        err["target_dpa"] = i18n.t("beamtext.plan.target_dpa")
     return err
 
 
@@ -138,7 +138,7 @@ def plan_outputs(plan: Plan, phi: float | None, energy_keV: float, rep_dpa_per_f
     power = power_density(energy_keV, flux) if flux is not None else None
     warn = rules["beam_power_warn_W_cm2"].value if "beam_power_warn_W_cm2" in rules else None
     out = {"phi": phi, "flux": flux, "time_s": time_s,
-           "time_text": format_duration_ja(time_s) if time_s is not None else None,
+           "time_text": format_duration(time_s) if time_s is not None else None,
            "dpa_rate": rep_dpa_per_fluence * mean if mean is not None else None,
            "power_W_cm2": power,
            "power_ok": (power <= float(warn)) if power is not None and warn is not None else None}

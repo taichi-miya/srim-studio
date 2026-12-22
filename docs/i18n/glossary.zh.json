@@ -1,0 +1,1584 @@
+{
+ "lang": "zh",
+ "terms": [
+  {
+   "ja": "はじき出しのしきいエネルギー",
+   "zh": "离位阈能",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "格子の結合エネルギー",
+   "zh": "晶格结合能",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "表面の結合エネルギー",
+   "zh": "表面结合能",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "昇華熱",
+   "zh": "升华热",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "標的",
+   "zh": "靶材",
+   "variants": [
+    "靶"
+   ],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "試料",
+   "zh": "样品",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "層",
+   "zh": "层",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "層の厚さ",
+   "zh": "层厚",
+   "variants": [
+    "层的厚度"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "組成",
+   "zh": "成分",
+   "variants": [
+    "组成"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "化学式",
+   "zh": "化学式",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "原子比",
+   "zh": "原子比",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "密度",
+   "zh": "密度",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "原子数密度",
+   "zh": "原子数密度",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "相",
+   "zh": "相",
+   "variants": [],
+   "confirmed": false,
+   "check": false
+  },
+  {
+   "ja": "標準の相",
+   "zh": "标准相",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "母相",
+   "zh": "基体",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "微量元素",
+   "zh": "微量元素",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "イオン",
+   "zh": "离子",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "ビーム",
+   "zh": "束流",
+   "variants": [
+    "离子束"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "イオン質量",
+   "zh": "离子质量",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "最多同位体",
+   "zh": "丰度最高的同位素",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "入射角",
+   "zh": "入射角",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "価数",
+   "zh": "电荷数",
+   "variants": [
+    "电荷态"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "イオン数",
+   "zh": "离子数",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "計算モード",
+   "zh": "计算模式",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "K-P quick",
+   "zh": "K-P quick",
+   "variants": [
+    "quick Kinchin–Pease"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "Full cascade",
+   "zh": "Full cascade",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "表面スパッタリング",
+   "zh": "表面溅射",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "反跳",
+   "zh": "反冲",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "一次はじき出し原子",
+   "zh": "初级离位原子",
+   "variants": [
+    "PKA"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "空孔",
+   "zh": "空位",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "置換衝突",
+   "zh": "置换碰撞",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "損傷エネルギー",
+   "zh": "损伤能",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "dpa",
+   "zh": "dpa",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "注入イオン濃度",
+   "zh": "注入离子浓度",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "深さ分布",
+   "zh": "深度分布",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "射影飛程",
+   "zh": "投影射程",
+   "variants": [
+    "R_p"
+   ],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "飛程のばらつき",
+   "zh": "射程歧离",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "突き抜け",
+   "zh": "穿透",
+   "variants": [
+    "穿出"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "透過",
+   "zh": "透射",
+   "variants": [
+    "穿透"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "後方散乱",
+   "zh": "背散射",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "シード",
+   "zh": "随机数种子",
+   "variants": [
+    "种子"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "損傷ピーク",
+   "zh": "损伤峰",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "損傷層",
+   "zh": "损伤层",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "損傷層の全体",
+   "zh": "整个损伤层",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "損傷層の深さ",
+   "zh": "损伤层深度",
+   "variants": [
+    "损伤层的深度"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "プラトー",
+   "zh": "平台区",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ピーク帯",
+   "zh": "峰区",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "任意の範囲",
+   "zh": "自定义范围",
+   "variants": [
+    "任意范围"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "深さの範囲",
+   "zh": "深度范围",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "照射量",
+   "zh": "注量",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "粒子フラックス",
+   "zh": "注量率",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ビーム電流",
+   "zh": "束流强度",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "照射面積",
+   "zh": "辐照面积",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "照射時間",
+   "zh": "辐照时间",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "目標 dpa",
+   "zh": "目标 dpa",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "dpa 速度",
+   "zh": "dpa 速率",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ビームの出力密度",
+   "zh": "束流功率密度",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "照射の計画",
+   "zh": "辐照计划",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "照射後試験",
+   "zh": "辐照后检验",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ナノインデンテーション",
+   "zh": "纳米压痕",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "押し込み深さの上限",
+   "zh": "压入深度上限",
+   "variants": [
+    "压入深度的上限"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "塑性域",
+   "zh": "塑性区",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "半球の体積平均",
+   "zh": "半球体积平均",
+   "variants": [
+    "半球的体积平均"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "厳しい側の線",
+   "zh": "严格基准线",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "安全側の線",
+   "zh": "保守基准线",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "マイクロピラー",
+   "zh": "微柱",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "縦横比",
+   "zh": "高径比",
+   "variants": [
+    "长径比"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "仮の既定値",
+   "zh": "暂定默认值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ディグレーダー",
+   "zh": "降能器",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "スロット",
+   "zh": "槽位",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "穴",
+   "zh": "通孔",
+   "variants": [
+    "开孔"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "箔",
+   "zh": "箔",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "遮蔽",
+   "zh": "遮挡",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ビームが当たる時間の割合",
+   "zh": "束流照射时间的比例",
+   "variants": [
+    "束流照射时间比例"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "寄与",
+   "zh": "贡献",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "そのスロットだけ",
+   "zh": "仅该槽位",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "おすすめ度",
+   "zh": "推荐等级",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "とてもおすすめ",
+   "zh": "强烈推荐",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "おすすめ",
+   "zh": "推荐",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "使える",
+   "zh": "可用",
+   "variants": [
+    "可以使用",
+    "能使用"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "引用経由",
+   "zh": "经引用核实",
+   "variants": [
+    "经引用"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "参考",
+   "zh": "参考",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "おすすめしない",
+   "zh": "不推荐",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "確度",
+   "zh": "核实程度",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "原文で確認",
+   "zh": "已核对原文",
+   "variants": [
+    "核对原文"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "信頼できる引用を経由して確認",
+   "zh": "通过可靠引用核实",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "検索の抜粋だけ",
+   "zh": "仅依据检索摘录",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "実験値",
+   "zh": "实验值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "計算値",
+   "zh": "计算值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "評価値",
+   "zh": "评价值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "便覧",
+   "zh": "手册",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "X 線回折の格子から",
+   "zh": "由 X 射线衍射晶格常数求得",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "文献の数値から換算",
+   "zh": "由文献数值换算",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "製品の値",
+   "zh": "产品数据",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "方位別",
+   "zh": "按取向",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "方位平均",
+   "zh": "取向平均",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "最小値",
+   "zh": "最小值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "方位不明",
+   "zh": "取向不明",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "出典",
+   "zh": "出处",
+   "variants": [
+    "来源"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "引用文献",
+   "zh": "参考文献",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "孫引き",
+   "zh": "转引",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "母相の値を流用",
+   "zh": "借用基体的值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "SRIM 使用例",
+   "zh": "SRIM 使用实例",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "SRIM の既定値",
+   "zh": "SRIM 默认值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "手入力",
+   "zh": "手动输入",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "要入力",
+   "zh": "需输入",
+   "variants": [
+    "需要输入"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "要確認",
+   "zh": "需核实",
+   "variants": [
+    "需要核实"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "記載なし",
+   "zh": "未注明",
+   "variants": [
+    "未记载"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "原典未確認",
+   "zh": "未核对原始文献",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "未確認",
+   "zh": "未核实",
+   "variants": [
+    "未核对",
+    "尚未确认",
+    "未确认"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "単体",
+   "zh": "单质",
+   "variants": [],
+   "confirmed": false,
+   "check": false
+  },
+  {
+   "ja": "合金",
+   "zh": "合金",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "化合物",
+   "zh": "化合物",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "代表値",
+   "zh": "代表值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "公称組成",
+   "zh": "名义成分",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "分析値",
+   "zh": "分析值",
+   "variants": [
+    "分析成分"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "引用数",
+   "zh": "被引次数",
+   "variants": [
+    "引用次数"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "準備",
+   "zh": "准备",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "分析",
+   "zh": "分析",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "材料",
+   "zh": "材料",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "計算",
+   "zh": "计算",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "シーケンス",
+   "zh": "序列",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "バッチ",
+   "zh": "批次",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "実行の履歴",
+   "zh": "运行历史",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "取り込んだ結果",
+   "zh": "导入的结果",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "材料ライブラリ",
+   "zh": "材料库",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "マイ材料",
+   "zh": "我的材料",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "値の候補",
+   "zh": "候选值",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "詳しい設定",
+   "zh": "详细设置",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "コマンド",
+   "zh": "命令",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "設定",
+   "zh": "设置",
+   "variants": [
+    "设定"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "SRIM の場所",
+   "zh": "SRIM 位置",
+   "variants": [
+    "SRIM 的位置"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "作業フォルダ",
+   "zh": "工作文件夹",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "出力先",
+   "zh": "输出位置",
+   "variants": [
+    "输出文件夹"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "結果フォルダ",
+   "zh": "结果文件夹",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "SRIM を取り込む",
+   "zh": "导入 SRIM",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "言語",
+   "zh": "语言",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "並列数",
+   "zh": "并行数",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "おまかせ",
+   "zh": "自动",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "手動",
+   "zh": "手动",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "チャンク",
+   "zh": "分块",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "合算",
+   "zh": "合并",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "合算データ",
+   "zh": "合并数据",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "描画を止めて高速化",
+   "zh": "停止绘图以加速",
+   "variants": [
+    "停止绘图"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "見積も",
+   "zh": "预估",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "試し撃ち",
+   "zh": "试射",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "試走",
+   "zh": "测速",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "飛跡",
+   "zh": "径迹",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "入れる",
+   "zh": "填入",
+   "variants": [
+    "输入",
+    "放入"
+   ],
+   "confirmed": false,
+   "check": false
+  },
+  {
+   "ja": "待ち",
+   "zh": "等待",
+   "variants": [],
+   "confirmed": false,
+   "check": false
+  },
+  {
+   "ja": "実行",
+   "zh": "运行",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "実行中",
+   "zh": "运行中",
+   "variants": [
+    "正在运行"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "すべて実行",
+   "zh": "全部运行",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "未実行",
+   "zh": "未运行",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "未見積もり",
+   "zh": "未预估",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "見積もり済み",
+   "zh": "已预估",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "完了",
+   "zh": "完成",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "失敗",
+   "zh": "失败",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "中止",
+   "zh": "中止",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "所要",
+   "zh": "用时",
+   "variants": [
+    "所需时间",
+    "耗时"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "残り",
+   "zh": "剩余",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "終了予定",
+   "zh": "预计结束",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "書き出",
+   "zh": "导出",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "結果を重ねて比べる",
+   "zh": "叠加比较结果",
+   "variants": [
+    "叠加结果比较",
+    "叠加比较"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "適用",
+   "zh": "应用",
+   "variants": [
+    "采用"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "組を適用",
+   "zh": "应用整组",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "元に戻す",
+   "zh": "撤销",
+   "variants": [
+    "恢复",
+    "还原"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "結果を見る",
+   "zh": "查看结果",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "複製して新しく作る",
+   "zh": "复制并新建",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "標的を厚くする",
+   "zh": "加厚靶材",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "シーケンスに足す",
+   "zh": "添加到序列",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "止まったら残りを止める",
+   "zh": "失败后停止其余",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "止まっても続ける",
+   "zh": "失败后继续",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "論文用の文",
+   "zh": "论文用语句",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "計算の流れ",
+   "zh": "计算流程",
+   "variants": [
+    "计算的流程"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "どう計算している",
+   "zh": "如何计算",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "チュートリアル",
+   "zh": "教程",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "確認問題",
+   "zh": "测验题",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "バッジ",
+   "zh": "徽章",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "修了証",
+   "zh": "结业证书",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "この段を代わりにやる",
+   "zh": "代做这一步",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "練習用の作業",
+   "zh": "练习用工作区",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "練習を終える",
+   "zh": "结束练习",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "Tips",
+   "zh": "Tips",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "例題",
+   "zh": "例题",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "新しい材料",
+   "zh": "新材料",
+   "variants": [
+    "新建材料"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "新しいシーケンス",
+   "zh": "新序列",
+   "variants": [
+    "新建序列"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "移した計算",
+   "zh": "移入的计算",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "単結晶",
+   "zh": "单晶",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "非晶質",
+   "zh": "非晶",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "単斜晶",
+   "zh": "单斜",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "正方晶",
+   "zh": "四方",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "立方晶",
+   "zh": "立方",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "六方晶",
+   "zh": "六方",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "菱面体晶",
+   "zh": "菱方",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "焼結",
+   "zh": "烧结",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "複合材",
+   "zh": "复合材料",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "酸化物",
+   "zh": "氧化物",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "炭化物",
+   "zh": "碳化物",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "窒化物",
+   "zh": "氮化物",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ホウ化物",
+   "zh": "硼化物",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "水素化物",
+   "zh": "氢化物",
+   "variants": [],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "黒鉛",
+   "zh": "石墨",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "核融合",
+   "zh": "聚变",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "原子炉",
+   "zh": "反应堆",
+   "variants": [
+    "核反应堆"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "被覆管",
+   "zh": "包壳管",
+   "variants": [
+    "包壳"
+   ],
+   "confirmed": false,
+   "check": true
+  },
+  {
+   "ja": "ステンレス鋼",
+   "zh": "不锈钢",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  },
+  {
+   "ja": "中性子",
+   "zh": "中子",
+   "variants": [],
+   "confirmed": true,
+   "check": true
+  }
+ ],
+ "forbidden": {
+  "剂量": "線量にも読める。照射量は 注量",
+  "試料": "日本語。样品",
+  "试样": "样品 に統一",
+  "位移阈能": "离位阈能 に統一",
+  "屏蔽": "放射線の遮蔽の意味に読める。ビームを止める遮蔽は 遮挡"
+ },
+ "exceptions": {
+  "libdata.graphite-ig110.name": "原子炉黒鉛の定着した名前は 核石墨",
+  "libdata.graphite-ig110.title": "原子炉黒鉛の定着した名前は 核石墨",
+  "libdata.graphite-nbg18.name": "原子炉黒鉛の定着した名前は 核石墨",
+  "libdata.graphite-nbg18.title": "原子炉黒鉛の定着した名前は 核石墨",
+  "libdata.tag.dosimeter": "線量計は 剂量计 が正しい",
+  "presetdata.degrader.kasada-18.name": "通孔 は箔の無い穴のこと。ここは 18 か所の槽位",
+  "tutorial.example.wheel_b_name": "通孔 は箔の無い穴のこと。ここは 18 か所の槽位",
+  "calc.advice.reason_b": "「余裕が残る」の動詞で、残り時間ではない",
+  "calc.notice.result_hidden": "「フォルダは残る」の動詞で、残り時間ではない",
+  "calc.mode.note.1": "式による概算。预估 は試し計算を指す",
+  "calc.insp.mode.kp.desc": "式による概算。预估 は試し計算を指す",
+  "calc.btn.plan_irradiation": "照射時間を計算で求めるボタン。③の見積もりではない",
+  "tour.practice_other_language": "「バッジは残る」の動詞で、残り時間ではない",
+  "shell.history.empty": "「記録として残る」の動詞で、残り時間ではない"
+ }
+}

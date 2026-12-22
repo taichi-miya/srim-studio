@@ -30,7 +30,7 @@ Item {
     implicitWidth: 96
     implicitHeight: implicitWidth
     Accessible.role: Accessible.Graphic
-    Accessible.name: label !== "" ? label + (earned ? "（もらった）" : "（進み " + Math.round(progress * 100) + " %）") : "バッジ"
+    Accessible.name: label !== "" ? (earned ? i18n.t("tour.badge_earned", {label: label}) : i18n.t("tour.badge_progress", {label: label, percent: String(Math.round(progress * 100))})) : i18n.t1("tour.badge")
 
     onProgressChanged: if (!anim.running) ringShown = progress
     onEarnedChanged: if (!anim.running) fillIn = earned ? 1 : 0

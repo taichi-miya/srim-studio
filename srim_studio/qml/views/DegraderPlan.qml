@@ -24,13 +24,14 @@ Column {
 
     Row {
         spacing: Theme.space3
-        UiText { text: "ディグレーダーの計算"; role: "bodyStrong" }
+        UiText { text: i18n.t1("degrader.plan.title"); role: "bodyStrong" }
         MixedText {
             anchors.baseline: parent.children[0].baseline
             visible: root.ok && root.plan.types !== undefined
-            text: root.ok && root.plan.types ? "種類 " + root.plan.types.length + " 本 ＋ 透過 "
-                  + root.plan.types.filter(function (t) { return t.transmitIons > 0 }).length + " 本　合計 "
-                  + root.thousands(root.plan.totalIons) + " 個　ビームが当たる時間 " + root.plan.dutyText : ""
+            text: root.ok && root.plan.types ? i18n.t("degrader.plan.summary", {
+                      types: root.plan.types.length,
+                      transmit: root.plan.types.filter(function (t) { return t.transmitIons > 0 }).length,
+                      ions: root.thousands(root.plan.totalIons), duty: root.plan.dutyText }) : ""
             role: "caption"; muted: true
         }
     }
@@ -40,9 +41,9 @@ Column {
         visible: root.ok && root.plan.types !== undefined
         width: Math.min(parent.width, 760)
         rowHeight: 32
-        columns: [{ "title": "種類", "width": 0 }, { "title": "重み", "width": 64, "align": "right" },
-                  { "title": "層（上から）", "width": 220 }, { "title": "イオン", "width": 88, "align": "right" },
-                  { "title": "透過を見る", "width": 96, "align": "right" }]
+        columns: [{ "title": i18n.t1("degrader.plan.col.type"), "width": 0 }, { "title": i18n.t1("degrader.plan.col.weight"), "width": 64, "align": "right" },
+                  { "title": i18n.t1("degrader.plan.col.layers"), "width": 220 }, { "title": i18n.t1("degrader.plan.col.ions"), "width": 88, "align": "right" },
+                  { "title": i18n.t1("degrader.plan.col.transmit"), "width": 96, "align": "right" }]
         rows: root.ok && root.plan.types ? root.plan.types.map(function (t) {
             return [t.label, t.weightText, t.layers.join(" → "), root.thousands(t.nIons), t.transmitIons > 0 ? root.thousands(t.transmitIons) : "—"];
         }) : []
@@ -60,14 +61,14 @@ Column {
         width: parent.width
         wrapMode: Text.Wrap
         role: "caption"; muted: true
-        text: "ふつうの見積もりはしません。「実行」で種類ごとのジョブと透過のジョブを 1 つの列で走らせ、終わったら合成と種類ごとの結果を書きます。"
+        text: i18n.t1("degrader.plan.note")
     }
     // 実行中：ジョブごとの進み具合
     Row {
         visible: root.running
         spacing: Theme.space3
         ProgressBar { objectName: "degraderPlan.progress"; width: 240; anchors.verticalCenter: parent.verticalCenter; value: root.run.progress }
-        UiText { anchors.verticalCenter: parent.verticalCenter; text: "実行中 " + Math.round(root.run.progress * 100) + " %"; muted: true }
+        UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t("degrader.plan.running", { percent: Math.round(root.run.progress * 100) }); muted: true }
     }
     Repeater {
         model: root.running ? root.run.jobs : []
@@ -76,7 +77,7 @@ Column {
             spacing: Theme.space2
             UiText { width: 300; text: modelData.name; role: "caption"; elide: Text.ElideRight }
             ProgressBar { width: 120; anchors.verticalCenter: parent.verticalCenter; value: modelData.totalIons > 0 ? modelData.doneIons / modelData.totalIons : 0 }
-            UiText { text: modelData.state === "done" ? "完了" : modelData.state === "running" ? "実行中" : "待ち"; role: "caption"; muted: true }
+            UiText { text: modelData.state === "done" ? i18n.t1("degrader.plan.job.done") : modelData.state === "running" ? i18n.t1("degrader.plan.job.running") : i18n.t1("degrader.plan.job.queued"); role: "caption"; muted: true }
         }
     }
 }

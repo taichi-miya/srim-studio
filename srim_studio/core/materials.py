@@ -6,6 +6,8 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from srim_studio import i18n
+
 from .ed.model import EdRecord, Source
 from .ed.recommend import recommend, trace_label_suffix
 from .elements import Element, parse_formula
@@ -44,8 +46,15 @@ class Material:
 
 def builtin_presets() -> list[Material]:
     """同梱プリセット。E_d・密度とその出典は材料ライブラリの解決結果を写したもの（scripts/gen_presets.py、
-    一致は tests/test_presets_library.py で確かめる）。作業場所に写した材料は、写したときの値のまま。"""
-    return [Material.from_dict(d) for d in json.loads(PRESETS_PATH.read_text(encoding="utf-8"))]
+    一致は tests/test_presets_library.py で確かめる）。作業場所に写した材料は、写したときの値のまま。
+    メモは呼んだ時の言語（辞書 presetdata.material.<名前>.note。写した後は利用者のデータ）。保存の出典は言語に依らない。"""
+    out = []
+    for d in json.loads(PRESETS_PATH.read_text(encoding="utf-8")):
+        key = f"presetdata.material.{d['name']}.note"
+        if key in i18n.catalog("ja"):
+            d["note"] = i18n.t(key)
+        out.append(Material.from_dict(d))
+    return out
 
 
 # 同梱プリセット → 材料ライブラリの項目（名前や化学式だけでは SiO2・SiC などが一つに決まらないので明示する）
@@ -67,7 +76,7 @@ def preset_library_values(cache_path: Path | None = None) -> dict[str, dict]:
     for name, lid in PRESET_LIBRARY_IDS.items():
         r = resolve_entry(by_id[lid], ctx)
         if r["status"] != "complete":
-            raise ValueError(f"{name}（{lid}）のライブラリの値がそろっていません: {r['missing']}")
+            raise ValueError(i18n.t("cand.mat.library_incomplete", name=name, lid=lid, missing=r["missing"]))
         out[name] = {"density": r["density"]["value"], "density_source": r["density"]["source"],
                      "atoms": {a["symbol"]: {"e_d": a["ed"]["value"], "ed_source": a["ed"]["source"]}
                                for a in r["atoms"]}}
@@ -138,11 +147,11 @@ def material_from_formula(name: str, formula: str, density: float | None, atomda
             param_records, param_sources = load_params()
         rec, _ = recommend_param("density", formula=formula, records=param_records, sources=param_sources or {})
         if rec is None:
-            raise ValueError("この組成の密度は登録されていません。手で入力してください（出典なし）")
+            raise ValueError(i18n.t("cand.mat.no_density"))
         density, density_source = rec.value, cite_param(rec, param_sources or {})
     unknown = [s for s in comp if s not in atomdata]
     if unknown:
-        raise ValueError(f"SRIM の原子データに無い元素です: {', '.join(unknown)}")
+        raise ValueError(i18n.t("material.err.unknown_element", symbols=", ".join(unknown)))
     atoms = []
     for sym, n in comp.items():
         el = atomdata[sym]

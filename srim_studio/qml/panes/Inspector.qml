@@ -27,7 +27,7 @@ Item {
         visible: root.refTabs
         x: Theme.space3; y: Theme.space3              // 角から縦横とも同じすき間（入れ子の角丸のため）
         width: parent.width - 2 * Theme.space3
-        model: ["ライブラリ", "値の候補"]
+        model: [i18n.t1("shell.inspector.library"), i18n.t1("shell.inspector.candidates")]
         radius: Theme.nested(Theme.radiusL, Theme.space3)   // カードの角に沿う：20−12＝8 → 半分の 10 で止める
         currentIndex: root.refTab
         onActivated: (i) => root.refTab = i
@@ -42,7 +42,7 @@ Item {
     MixedText {
         visible: root.settings
         x: Theme.space4; y: Theme.space4
-        text: "設定"
+        text: i18n.t1("shell.settings")
         role: "title"
     }
 }

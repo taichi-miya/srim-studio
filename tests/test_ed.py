@@ -66,9 +66,9 @@ def test_classify(f, kind, family):
 
 
 def test_classify_priority_and_labels():
-    assert classify(parse_formula("W")).label_ja == "単体"
-    assert classify(parse_formula("Fe9Cr1")).label_ja == "合金"
-    assert classify(parse_formula("SiO2")).label_ja == "化合物（酸化物）"
+    assert classify(parse_formula("W")).label == "単体"
+    assert classify(parse_formula("Fe9Cr1")).label == "合金"
+    assert classify(parse_formula("SiO2")).label == "化合物（酸化物）"
     assert classify(parse_formula("TiOF")).family == "fluoride"   # F > O
 
 
@@ -81,14 +81,14 @@ def test_normalize():
 def test_recommend_al2o3():
     r = {x.element: x for x in recommend(parse_formula("Al2O3"), *load_db())}
     assert r["O"].tier == "material" and r["O"].record.value_eV == 50 and r["Al"].tier == "material"
-    assert "Al2O3" in r["O"].reason_ja and "Zinkle & Kinoshita 1997" in r["O"].reason_ja
+    assert "Al2O3" in r["O"].reason and "Zinkle & Kinoshita 1997" in r["O"].reason
 
 
 def test_recommend_sio2():
     r = {x.element: x for x in recommend(parse_formula("SiO2"), *load_db())}
     assert r["O"].tier == "family" and r["Si"].tier == "element" and r["Si"].record.value_eV == 37
-    assert r["O"].reason_ja == "この物質の値が無いため、ほかの酸化物での値"
-    assert "Konobeyev 2017" in r["Si"].reason_ja
+    assert r["O"].reason == "この物質の値が無いため、ほかの酸化物での値"
+    assert "Konobeyev 2017" in r["Si"].reason
 
 
 def test_recommend_alloy_and_element():
@@ -110,7 +110,7 @@ def test_element_only_policy():
 def test_none_tier():
     r = recommend({"Xe": 1}, *load_db())
     assert r[0].tier == "none" and r[0].record is None
-    assert r[0].reason_ja == "登録された値がありません。手で入力してください"
+    assert r[0].reason == "登録された値がありません。手で入力してください"
 
 
 def test_tiebreak_prefers_evaluated_then_citations_then_year():

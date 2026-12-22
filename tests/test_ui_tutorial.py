@@ -8,6 +8,7 @@ offscreen・偽の Runner。各章を本物の画面のクリックと打鍵で�
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -85,23 +86,52 @@ def in_hole(app, it) -> bool:
     return any(h["x"] <= c.x() <= h["x"] + h["w"] and h["y"] <= c.y() <= h["y"] + h["h"] for h in holes(app))
 
 
+def on_visible_part(it, p) -> bool:
+    """点 p（窓の座標）が、部品の見えている所（スクロールの欄などで切られていない所）にあるか。"""
+    a = it
+    while a is not None:
+        if a is it or a.clip():
+            q = a.mapFromScene(QPointF(p))
+            if not (0 <= q.x() < a.width() and 0 <= q.y() < a.height()):
+                return False
+        a = a.parentItem()
+    return True
+
+
 def click_target(app, name_or_get, timeout_ms=6000, pos=None, mods=Qt.NoModifier):
-    """部品の真ん中（pos があればその割合の点）が切り抜きの中に入るまで待ってから押す。"""
+    """部品の真ん中（pos があればその割合の点）が切り抜きの中に入り、見えるまで待ってから押す。
+    切り抜きは見えている所より 4 px 広いので、切り抜きの中というだけでは、押しても部品に届かないことがある。"""
+    pos = pos or (0.5, 0.5)
     get = name_or_get if callable(name_or_get) else (lambda: find(app, name_or_get))
     t = 0
     while True:
         refresh(app)
         it = get()
-        if in_hole(app, it):
+        p = it.mapToScene(QPointF(it.width() * pos[0], it.height() * pos[1])).toPoint()
+        if in_hole(app, it) and on_visible_part(it, p):
             break
         if t > timeout_ms:
-            raise AssertionError(f"{it.objectName()} が切り抜きの中に来ない（{center_of(app, it)} / {holes(app)}）")
+            raise AssertionError(f"{it.objectName()} が切り抜きの中に来ない・見えない（{p} / {holes(app)}）")
         process(100)
         t += 130
-    pos = pos or (0.5, 0.5)
-    p = it.mapToScene(QPointF(it.width() * pos[0], it.height() * pos[1])).toPoint()
     QTest.mouseClick(app.win, Qt.LeftButton, mods, p)
     process()
+
+
+def wait_still(app, get, timeout_ms=6000, gap_ms=150):
+    """部品の画面上の位置が 2 回（gap_ms 間隔で）続けて動かなくなるまで待つ（レイアウトのアニメーション待ち）。"""
+    last, t = None, 0
+    while True:
+        it = get()
+        p = it.mapToScene(QPointF(0, 0))
+        cur = (round(p.x(), 1), round(p.y(), 1), round(it.height(), 1))
+        if cur == last:
+            return
+        if t > timeout_ms:
+            raise AssertionError(f"{it.objectName()} の位置が落ち着かない（{last} → {cur}）")
+        last = cur
+        process(gap_ms)
+        t += gap_ms + 30
 
 
 def press_next(app, b):
@@ -454,7 +484,8 @@ def walk_ch4_on_screen(app, b):
     main = b.tour.resolve_anchor("history.main").split("|")
     target = next(n for n in main if any(x.isVisible() for x in find_all(app, n)))
     click_target(app, target)
-    settled(app)   # 結果が替わって右の欄の中身が動く。重ね表示が「引用文献」を見える所までスクロールし終えてから押す
+    settled(app)
+    wait_still(app, lambda: find(app, "result.referencesSection").childItems()[1])   # 結果が替わって右の欄の中身が動き終えてから押す
     click_target(app, lambda: find(app, "result.referencesSection").childItems()[1])
     press_next(app, b)
     wait_step(b, "4-q")
@@ -795,3 +826,65 @@ def test_references_opened_before_switching_result_counts(tapp, qml_env):
     assert checks(b) == [False, False]
     b.select("result", ids["main"], "single")
     wait_done(b)
+
+
+def test_click_target_waits_until_the_click_point_is_visible(tapp, qml_env):
+    """4-12：見出しの真ん中が欄の下端のすぐ外（切り抜きの余白 4 px の中）にあるとき、click_target は押さずに、見えてから押す。"""
+    app, b = tapp, tapp.backend
+    begin_chapter(b, "4")
+    b.tour._go(next(i for i, s in enumerate(b.tour._steps) if s["id"] == "4-12"))
+    wait_step(b, "4-12")
+    settled(app)
+    b.select("result", b.tour.result_ids()["B.combined"], "single")
+    settled(app)
+    sec = find(app, "result.referencesSection")
+    head = lambda: sec.childItems()[1]        # noqa: E731
+    wait_still(app, head)
+    fl = head()
+    while fl and fl.property("contentY") is None:
+        fl = fl.parentItem()
+    y = head().mapToItem(fl.property("contentItem"), QPointF(0, 0)).y()
+    overlay(app).setProperty("_scrolled", {})
+    overlay(app).setProperty("_wheelAt", time.time() * 1000)   # 1.5 秒は重ね表示がスクロールしない（押した直後と同じ）
+    fl.setProperty("contentY", y + head().height() / 2 - 2 - fl.height())      # 真ん中が下端の 2 px 外
+    process(30)
+    assert in_hole(app, head()) and not on_visible_part(head(), center_of(app, head()))
+    click_target(app, head)
+    assert sec.property("expanded") is True
+
+
+def test_press_on_half_visible_anchor_does_not_scroll_the_pane(tapp, qml_env):
+    """4-12：「引用文献」の見出しが半分だけ見えている所を押しても、重ね表示が欄をスクロールして押した先をずらさない（クリックが届く）。"""
+    app, b = tapp, tapp.backend
+    begin_chapter(b, "4")
+    b.tour._go(next(i for i, s in enumerate(b.tour._steps) if s["id"] == "4-12"))
+    wait_step(b, "4-12")
+    settled(app)
+    b.select("result", b.tour.result_ids()["B.combined"], "single")
+    settled(app)
+    sec = find(app, "result.referencesSection")
+    head = lambda: sec.childItems()[1]
+    wait_still(app, head)
+    fl = head()
+    while fl and fl.property("contentY") is None:
+        fl = fl.parentItem()
+    assert fl is not None
+    h = head().height()
+    # 見出しの上半分だけが見える位置まで、欄の下端を見出しの途中に合わせる
+    y = head().mapToItem(fl.property("contentItem"), QPointF(0, 0)).y()
+    overlay(app).setProperty("_scrolled", {})
+    overlay(app).setProperty("_wheelAt", time.time() * 1000)   # 位置合わせの間は 250 ms の時計に動かされないよう押さえておく
+    fl.setProperty("contentY", y + h / 2 - fl.height())
+    process(30)
+    overlay(app).setProperty("_wheelAt", 0)   # 押す直前に外す（この先はイベントを回さない）
+    top = head().mapToScene(QPointF(0, 0)).y()
+    bottom_edge = fl.mapToScene(QPointF(0, fl.height())).y()
+    assert top < bottom_edge < top + h, (top, bottom_edge, h)    # 半分だけ見えている
+    before = fl.property("contentY")
+    p = QPointF(head().mapToScene(QPointF(head().width() / 2, 0)).x(), top + (bottom_edge - top) / 2).toPoint()
+    QTest.mousePress(app.win, Qt.LeftButton, Qt.NoModifier, p)
+    process(30)
+    assert fl.property("contentY") == before, (before, fl.property("contentY"))   # 押している間は動かない
+    QTest.mouseRelease(app.win, Qt.LeftButton, Qt.NoModifier, p)
+    process(100)
+    assert sec.property("expanded") is True

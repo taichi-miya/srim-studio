@@ -41,7 +41,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: 112
         small: true
-        model: ["準備", "分析"]
+        model: [i18n.t1("shell.mode.setup"), i18n.t1("shell.mode.analysis")]
         currentIndex: root.mode
         onActivated: (i) => root.modeChosen(i)
     }
@@ -172,7 +172,7 @@ Rectangle {
                 x: 8; anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Icon { name: "search"; anchors.verticalCenter: parent.verticalCenter }
-                UiText { text: "コマンド"; role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
+                UiText { text: i18n.t1("shell.commands"); role: "caption"; muted: true; anchors.verticalCenter: parent.verticalCenter }
                 Keycap { key: "Ctrl"; anchors.verticalCenter: parent.verticalCenter }
                 Keycap { key: "K"; anchors.verticalCenter: parent.verticalCenter }
             }

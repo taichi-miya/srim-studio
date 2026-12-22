@@ -5,6 +5,9 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from srim_studio import i18n
+from .messages import coded
+
 
 SETUP_FILES = ["MSVBvm50.exe", "ComDlg32.ocx", "ComCtl32.ocx", "MSFlxGrd.ocx", "TabCtl32.ocx", "RichTx32.ocx"]
 
@@ -12,13 +15,12 @@ SETUP_FILES = ["MSVBvm50.exe", "ComDlg32.ocx", "ComCtl32.ocx", "MSFlxGrd.ocx", "
 def check_srim_dir(path: Path) -> list[str]:
     msgs = []
     if not (path / "TRIM.exe").is_file():
-        msgs.append(f"TRIM.exe が見つかりません: {path}")
+        msgs.append(coded("run.platform.trim_missing", path=str(path)))
     if not (path / "Data" / "ATOMDATA").is_file():
-        msgs.append(f"Data/ATOMDATA が見つかりません: {path}")
+        msgs.append(coded("run.platform.atomdata_missing", path=str(path)))
     missing = [f for f in SETUP_FILES if not (path / "SRIM-Setup" / f).is_file()]
     if missing:
-        msgs.append("SRIM-2013 の配布物一式（SRIM-Setup フォルダ）が見つかりません。"
-                    f"不足: {', '.join(missing)}（TRIM を単体で動かすために必要です）")
+        msgs.append(coded("run.platform.setup_missing", missing=", ".join(missing)))
     return msgs
 
 
@@ -76,15 +78,14 @@ def default_work_dir(*, encode=_mbcs_encode, short_path=_short_path) -> Path:
     """ユーザー専用の作業フォルダ。ANSI で表せなければ 8.3 短縮名、それでも駄目なら例外。"""
     base = os.environ.get("LOCALAPPDATA")
     if not base:
-        raise WorkDirError("作業フォルダを決められません。設定で作業フォルダを選んでください。")
+        raise WorkDirError(i18n.t("run.platform.no_work_dir"))
     p = Path(base) / "SRIMStudio" / "work"   # core/appdata.APP_DIR_NAME
     if is_ansi_path(p, encode=encode):
         return p
     p.mkdir(parents=True, exist_ok=True)
     short = short_path(p)
     if not is_ansi_path(short, encode=encode):
-        raise WorkDirError("既定の作業フォルダのパスに、この PC の文字コードで表せない文字が含まれています。"
-                           "設定で、日本語（や特殊文字）を含まない作業フォルダを選んでください。")
+        raise WorkDirError(i18n.t("run.platform.default_not_ansi"))
     return short
 
 

@@ -6,6 +6,8 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
+from srim_studio import i18n
+
 SYMBOLS = frozenset(
     "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn "
     "Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba "
@@ -27,7 +29,7 @@ class Element:
 
 
 class FormulaError(ValueError):
-    """化学式を解釈できないときの例外（メッセージは日本語）。"""
+    """化学式を解釈できないときの例外（メッセージは今の言語）。"""
 
 
 def load_atomdata(path: Path) -> dict[str, Element]:
@@ -54,13 +56,13 @@ def parse_formula(formula: str) -> dict[str, float]:
     """化学式を {元素記号: 原子数} に変換する。括弧・小数に対応。"""
     s = unicodedata.normalize("NFKC", formula).strip()
     if not s:
-        raise FormulaError("化学式が空です。")
+        raise FormulaError(i18n.t("cand.formula.empty"))
     tokens: list[tuple[str, str]] = []
     pos = 0
     while pos < len(s):
         m = _TOKEN.match(s, pos)
         if not m:
-            raise FormulaError(f"化学式に解釈できない文字があります: '{s[pos]}'（元素記号は大文字始まり、例: Al2O3）")
+            raise FormulaError(i18n.t("cand.formula.bad_char", ch=s[pos]))
         if m.group(1):
             tokens.append(("el", m.group(1)))
         elif m.group(2):
@@ -85,7 +87,7 @@ def parse_formula(formula: str) -> dict[str, float]:
             kind, val = tokens[i]
             if kind == "el":
                 if val not in SYMBOLS:
-                    raise FormulaError(f"未知の元素記号です: '{val}'")
+                    raise FormulaError(i18n.t("cand.formula.unknown_element", val=val))
                 i += 1
                 out[val] = out.get(val, 0.0) + number()
             elif val == "(":
@@ -96,13 +98,13 @@ def parse_formula(formula: str) -> dict[str, float]:
                     out[k] = out.get(k, 0.0) + v * mult
             elif val == ")":
                 if depth == 0:
-                    raise FormulaError("閉じ括弧に対応する開き括弧がありません。")
+                    raise FormulaError(i18n.t("cand.formula.unmatched_close"))
                 i += 1
                 return out
             else:
-                raise FormulaError("数字の位置が不正です（元素記号の後ろに付けてください）。")
+                raise FormulaError(i18n.t("cand.formula.bad_number"))
         if depth > 0:
-            raise FormulaError("開き括弧が閉じられていません。")
+            raise FormulaError(i18n.t("cand.formula.unclosed"))
         return out
 
     return group(0)

@@ -40,6 +40,7 @@ Item {
     property string surfaceHint: ""
     readonly property var filters: ["", "experiment", "calculation", "evaluated"]
     readonly property var sorts: ["citations", "year", "value"]
+    readonly property var filterNames: [i18n.t1("material.insp.filter.all"), i18n.t1("material.insp.filter.experiment"), i18n.t1("material.insp.filter.calculation"), i18n.t1("material.insp.filter.evaluated")]
 
     function fmt(x) { return String(Number(Number(x).toPrecision(8))) }
     function reload() {
@@ -86,7 +87,7 @@ Item {
         height: 76
         MixedText {
             x: Theme.space4; y: Theme.space4
-            text: root.atomMode ? root.symbol : (root.layerMode && root.info.layers.length > 1 ? "層 " + (root.layerIdx + 1) + "　" + (root.ly.formula || "（空）") : root.single ? root.info.name : (root.multi ? root.info.ids.length + " 件の材料" : ""))
+            text: root.atomMode ? root.symbol : (root.layerMode && root.info.layers.length > 1 ? i18n.t("material.insp.layer_head", {layer: root.layerIdx + 1, formula: root.ly.formula || i18n.t1("material.insp.empty")}) : root.single ? root.info.name : (root.multi ? i18n.tn("material.insp.n_materials", root.info.ids.length, {}) : ""))
             role: "title"
             formulas: root.atomMode || root.nameIsFormula || (root.layerMode && root.info.layers.length > 1)
             maxWidth: head.width - 2 * Theme.space4
@@ -137,12 +138,12 @@ Item {
             // 複数選択：名前だけまとめて直せる
             Section {
                 visible: root.multi
-                title: "基本"
+                title: i18n.t1("material.insp.basics")
                 TextField {
                     objectName: "inspector.name"
                     width: parent.width - parent.leftPadding - parent.rightPadding
                     value: root.multi && !root.info.name.mixed ? root.info.name.value : ""
-                    placeholder: root.multi && root.info.name.mixed ? "混在" : ""
+                    placeholder: root.multi && root.info.name.mixed ? i18n.t1("material.insp.mixed") : ""
                     onEdited: (t) => { if (t.trim() !== "") backend.edit("material", root.info.ids, "name", t.trim()) }
                 }
             }
@@ -150,9 +151,9 @@ Item {
             // 材料・層
             Section {
                 visible: root.single && !root.atomMode
-                title: "基本"
+                title: i18n.t1("material.insp.basics")
                 PropRow {
-                    label: "名前"
+                    label: i18n.t1("material.insp.name")
                     TextField {
                         objectName: "inspector.name"
                         y: parent.parent.fieldY
@@ -162,31 +163,31 @@ Item {
                     }
                 }
                 PropRow {
-                    label: "メモ"
+                    label: i18n.t1("material.insp.note")
                     TextField {
                         objectName: "inspector.note"
                         y: parent.parent.fieldY
                         width: parent.width
                         value: root.single ? root.info.note : ""
-                        placeholder: "（なし）"
+                        placeholder: i18n.t1("material.insp.none")
                         onEdited: (t) => backend.edit("material", [root.mid], "note", t)
                     }
                 }
                 PropRow {
                     visible: root.layerMode
-                    label: "化学式"
+                    label: i18n.t1("material.insp.formula")
                     TextField {
                         objectName: "inspector.formula"
                         y: parent.parent.fieldY
                         width: parent.width
                         value: root.ly ? root.ly.formula : ""
-                        placeholder: "例 Al2O3"
+                        placeholder: i18n.t1("material.example_formula")
                         onEdited: (t) => backend.setLayerFormula(root.mid, root.layerIdx, t)
                     }
                 }
                 PropRow {
                     visible: root.layerMode
-                    label: "厚さ"
+                    label: i18n.t1("material.insp.thickness")
                     NumberField {
                         objectName: "inspector.width"
                         y: parent.parent.fieldY
@@ -199,7 +200,7 @@ Item {
                 }
                 PropRow {
                     visible: root.layerMode
-                    label: "密度"
+                    label: i18n.t1("material.insp.density")
                     minHeight: root.densityHint !== "" ? 56 : 36
                     NumberField {
                         objectName: "inspector.density"
@@ -214,12 +215,12 @@ Item {
                 }
                 PropRow {
                     visible: root.layerMode
-                    label: "密度の出典"
+                    label: i18n.t1("material.insp.density_source")
                     MixedText {
                         objectName: "inspector.densitySource"
                         y: parent.parent.textY
                         width: parent.width
-                        text: root.ly && root.ly.densitySource !== "" ? root.ly.densitySource : "出典なし"
+                        text: root.ly && root.ly.densitySource !== "" ? root.ly.densitySource : i18n.t1("material.no_source")
                         muted: !(root.ly && root.ly.densitySource !== "")
                         maxWidth: width
                     }
@@ -227,8 +228,8 @@ Item {
             }
             Section {
                 visible: root.single && !root.atomMode && !root.layerMode
-                title: "層"
-                note: root.single ? root.info.layers.length + " 層" : ""
+                title: i18n.t1("material.insp.layers")
+                note: root.single ? i18n.tn("material.insp.n_layers", root.info.layers.length, {}) : ""
                 Repeater {
                     model: root.single && !root.atomMode ? root.info.layers : []
                     Item {
@@ -236,7 +237,7 @@ Item {
                         required property var modelData
                         required property int index
                         width: root.cw; height: 36
-                        MixedText { anchors.verticalCenter: parent.verticalCenter; text: "層 " + (lrow.index + 1) + "  " + (lrow.modelData.formula !== "" ? lrow.modelData.formula : lrow.modelData.name); color: Theme.accent }
+                        MixedText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t("material.insp.layer_row", {layer: lrow.index + 1, name: lrow.modelData.formula !== "" ? lrow.modelData.formula : lrow.modelData.name}); color: Theme.accent }
                         Quantity { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; value: root.fmt(lrow.modelData.widthUm); unit: "µm"; muted: true }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.setFocusPath(["material", root.mid, lrow.index]) }
                     }
@@ -246,16 +247,16 @@ Item {
                 id: densSection
                 objectName: "densitySection"
                 visible: root.layerMode
-                title: "密度の文献"
-                note: "候補 " + root.densRows.length + " 件"
+                title: i18n.t1("material.insp.density_lit")
+                note: i18n.tn("material.insp.n_candidates", root.densRows.length, {})
                 // 同じ組成で SRIM を使った論文（R37）：全元素の E_d と密度を一度に入れる組。いちばん上に出す
                 Column {
                     objectName: "usageGroup.density"
                     visible: root.usageRows.length > 0
                     width: root.cw
                     spacing: 2
-                    UiText { text: "同じ組成で SRIM を使った論文"; role: "caption"; medium: true }
-                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: "論文に書かれた E_d と密度を一度に入れます。書かれていない元素はふだんのおすすめのまま（Ctrl+Z で戻せます）。E_d の無い論文は参考に並べるだけです" }
+                    UiText { text: i18n.t1("material.insp.usage_title"); role: "caption"; medium: true }
+                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: i18n.t1("material.insp.usage_note") }
                     Repeater {
                         model: root.usageRows
                         CandidateRow {
@@ -272,7 +273,7 @@ Item {
                 UiText {
                     visible: root.densRows.length === 0
                     width: root.cw; wrapMode: Text.Wrap; role: "caption"; muted: true
-                    text: "この化学式の密度は登録されていません。手で入力してください（出典なし）"
+                    text: i18n.t1("material.insp.no_density_lit")
                 }
                 Repeater {
                     model: root.densRows
@@ -290,7 +291,7 @@ Item {
             // 元素
             Section {
                 visible: root.atomMode
-                title: "基本"
+                title: i18n.t1("material.insp.basics")
                 PropRow {
                     label: "E_d"
                     minHeight: root.edHint !== "" ? 56 : 36
@@ -306,17 +307,17 @@ Item {
                     }
                 }
                 PropRow {
-                    label: "出典"
+                    label: i18n.t1("material.insp.source")
                     UiText {
                         objectName: "inspector.edSource"
                         y: parent.parent.textY
                         width: parent.width
-                        text: root.atom && root.atom.source !== "" ? root.atom.source : "出典なし"
+                        text: root.atom && root.atom.source !== "" ? root.atom.source : i18n.t1("material.no_source")
                         wrapMode: Text.Wrap
                     }
                 }
                 PropRow {
-                    label: "段階"
+                    label: i18n.t1("material.insp.tier")
                     minHeight: 56
                     Column {
                         y: parent.parent.textY - 3
@@ -325,7 +326,7 @@ Item {
                     }
                 }
                 PropRow {
-                    label: "原子比"
+                    label: i18n.t1("material.insp.ratio")
                     minHeight: root.stoichHint !== "" ? 56 : 36
                     NumberField {
                         objectName: "inspector.stoich"
@@ -342,15 +343,15 @@ Item {
                 id: edSection
                 objectName: "edSection"
                 visible: root.atomMode && !root.bindingMode
-                title: "E_d の文献"
-                note: "候補 " + root.edRows.length + " 件（" + ["すべて", "実験", "計算", "評価値"][root.filters.indexOf(root.edFilter)] + "）"
+                title: i18n.t1("material.insp.ed_lit")
+                note: i18n.tn("material.insp.ed_note", root.edRows.length, {filter: root.filterNames[root.filters.indexOf(root.edFilter)]})
                 trailing: Component {
                     Row {
                         spacing: Theme.space2
                         AppButton {
                             objectName: "citationsRefresh"
                             compact: true; kind: "quiet"
-                            text: root.refreshing ? "取得中…" : "引用数を更新"
+                            text: root.refreshing ? i18n.t1("material.insp.refreshing") : i18n.t1("material.insp.refresh")
                             enabled: !root.refreshing
                             onClicked: { root.refreshing = true; backend.refreshCitations() }
                         }
@@ -362,8 +363,8 @@ Item {
                     visible: root.usageRows.length > 0
                     width: root.cw
                     spacing: 2
-                    UiText { text: "同じ組成で SRIM を使った論文"; role: "caption"; medium: true }
-                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: "論文に書かれた E_d と密度を一度に入れます。書かれていない元素はふだんのおすすめのまま（Ctrl+Z で戻せます）。E_d の無い論文は参考に並べるだけです" }
+                    UiText { text: i18n.t1("material.insp.usage_title"); role: "caption"; medium: true }
+                    UiText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true; text: i18n.t1("material.insp.usage_note") }
                     Repeater {
                         model: root.usageRows
                         CandidateRow {
@@ -380,9 +381,10 @@ Item {
                     objectName: "ed.caution"
                     visible: root.edCaution !== ""
                     width: root.cw; wrapMode: Text.Wrap; role: "caption"
-                    text: "注意：" + root.edCaution
+                    text: i18n.t("material.insp.caution", {text: root.edCaution})
                 }
                 UiText {
+                    objectName: "ed.reason"
                     visible: root.atom !== null && root.atom.reason !== ""
                     width: root.cw; wrapMode: Text.Wrap; role: "caption"; muted: true
                     text: root.atom ? root.atom.reason : ""
@@ -392,19 +394,19 @@ Item {
                     objectName: "ed.filter"
                     width: root.cw
                     small: true
-                    model: ["すべて", "実験", "計算", "評価値"]
+                    model: root.filterNames
                     currentIndex: Math.max(0, root.filters.indexOf(root.edFilter))
                     onActivated: (i) => root.edFilter = root.filters[i]
                 }
                 Item { width: 1; height: Theme.space2 }
                 Row {
                     spacing: Theme.space2
-                    UiText { anchors.verticalCenter: parent.verticalCenter; text: "並べ替え"; role: "caption"; muted: true }
+                    UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("material.insp.sort"); role: "caption"; muted: true }
                     Segmented {
                         objectName: "ed.sort"
                         width: 200
                         small: true
-                        model: ["引用数", "年", "値"]
+                        model: [i18n.t1("material.insp.sort.citations"), i18n.t1("material.insp.sort.year"), i18n.t1("material.insp.sort.value")]
                         currentIndex: Math.max(0, root.sorts.indexOf(root.edSort))
                         onActivated: (i) => root.edSort = root.sorts[i]
                     }
@@ -425,8 +427,8 @@ Item {
                 id: bindingSection
                 objectName: "bindingSection"
                 visible: root.bindingMode
-                title: root.field + " の文献"
-                note: "候補 " + (root.field === "lattice" ? root.latRows.length : root.surfRows.length) + " 件"
+                title: i18n.t("material.insp.binding_lit", {field: root.field})
+                note: i18n.tn("material.insp.n_candidates", root.field === "lattice" ? root.latRows.length : root.surfRows.length, {})
                 Column {
                     id: bcol
                     readonly property string key: root.field === "surface" ? "surface" : "lattice"
@@ -458,8 +460,8 @@ Item {
                     UiText {
                         visible: bcol.rows.length === 0
                         width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true
-                        text: bcol.isDefault ? "この元素の文献の値は登録されていません。SRIM の既定値のまま使えます（変えるときは欄に入力）"
-                                             : "この元素の文献の値は登録されていません。手で入力してください（出典なし）"
+                        text: bcol.isDefault ? i18n.t1("material.insp.no_lit_default")
+                                             : i18n.t1("material.insp.no_lit_manual")
                     }
                     Repeater {
                         model: root.bindingMode ? bcol.rows : []
@@ -476,8 +478,8 @@ Item {
             Section {
                 objectName: "detailSection"
                 visible: root.atomMode && !root.bindingMode
-                title: "詳細"
-                note: "lattice・surface"
+                title: i18n.t1("material.insp.detail")
+                note: i18n.t1("material.insp.detail_note")
                 expanded: false
                 Repeater {
                     model: [{ "key": "lattice", "param": "e_lattice", "label": "lattice" }, { "key": "surface", "param": "e_surface", "label": "surface" }]
@@ -515,8 +517,8 @@ Item {
                         UiText {
                             visible: bind.rows.length === 0
                             width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true
-                            text: bind.isDefault ? "この元素の文献の値は登録されていません。SRIM の既定値のまま使えます（変えるときは欄に入力）"
-                                                 : "この元素の文献の値は登録されていません。手で入力してください（出典なし）"
+                            text: bind.isDefault ? i18n.t1("material.insp.no_lit_default")
+                                                 : i18n.t1("material.insp.no_lit_manual")
                         }
                         Repeater {
                             model: root.bindingMode ? [] : bind.rows

@@ -1,8 +1,8 @@
 SRIM Studio
 Third-party notices
 
-This project's own source code will be released under the MIT License
-(LICENSE to be added at publication; see docs/publication_checklist.md).
+This project's own source code is released under the MIT License
+(see LICENSE).
 The components below are NOT covered by that license. They keep their own
 licenses and terms.
 
@@ -14,6 +14,12 @@ Files:   srim_studio/qml/fonts/IBMPlexMono/IBMPlexMono-Regular.ttf
          srim_studio/qml/fonts/IBMPlexSansJP/IBMPlexSansJP-Regular.ttf
          srim_studio/qml/fonts/IBMPlexSansJP/IBMPlexSansJP-Medium.ttf
          srim_studio/qml/fonts/IBMPlexSansJP/IBMPlexSansJP-SemiBold.ttf
+         srim_studio/qml/fonts/IBMPlexSansKR/IBMPlexSansKR-Regular.ttf
+         srim_studio/qml/fonts/IBMPlexSansKR/IBMPlexSansKR-Medium.ttf
+         srim_studio/qml/fonts/IBMPlexSansKR/IBMPlexSansKR-SemiBold.ttf
+         srim_studio/qml/fonts/IBMPlexSansSC/IBMPlexSansSC-Regular.ttf
+         srim_studio/qml/fonts/IBMPlexSansSC/IBMPlexSansSC-Medium.ttf
+         srim_studio/qml/fonts/IBMPlexSansSC/IBMPlexSansSC-SemiBold.ttf
 Notice:  Copyright (c) 2017 IBM Corp. with Reserved Font Name "Plex"
 License: SIL Open Font License, Version 1.1. The full license text is kept
          next to the fonts in each folder's OFL.txt and must be distributed
@@ -64,6 +70,7 @@ Related files that ARE in this repository:
   ability to relink/replace Qt libraries, source offer for Qt) must be met.
 - NumPy: BSD-3-Clause.
 - Matplotlib: Matplotlib License (PSF-based, BSD-compatible).
+- openpyxl: MIT (used for the Excel export).
 - Development only: pytest (MIT), pytest-qt (MIT).
 
 ----------------------------------------------------------------------------
@@ -74,4 +81,6 @@ numerical values (displacement energies, densities, binding energies, ...)
 transcribed from published literature, each record with its source (source
 id / DOI) in the data files and in srim_studio/core/ed/data/sources.json.
 The original papers and PDFs are not included. Please cite the original sources when you use these values.
-Citation counts are fetched from OpenAlex (CC0) only when the user asks.
+Citation counts taken from OpenAlex (CC0) are bundled in
+srim_studio/core/ed/data/citations.json. The app contacts OpenAlex only when
+the user asks it to update the counts, and sends only DOIs.

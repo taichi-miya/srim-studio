@@ -190,7 +190,7 @@ def test_ed_sentence_same_element_different_values_per_layer():
     inp = _ed_inp(("SiO2", [("O", 8, 15.9994, 1.0, 50.0, "Zinkle")]),
                   ("酸化アルミ", [("O", 8, 15.9994, 1.0, 28.0, "Zinkle")]))
     assert outputs.ed_text(inp) == (
-        "Displacement energies of 50 eV (O in SiO2) and 28 eV (O in layer2) were taken from Zinkle.")
+        "Displacement energies of 50 eV (O in SiO2) and 28 eV (O in 酸化アルミ) were taken from Zinkle.")
 
 
 def test_ed_sentence_all_manual():

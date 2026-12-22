@@ -1,0 +1,14 @@
+{
+  "export.format.excel_png": "Excel ＋ 画像（PNG）",
+  "export.format.excel": "Excel",
+  "export.format.csv": "CSV（生データ）",
+  "export.format.png": "PNG",
+  "export.format.jpeg": "JPEG",
+  "export.format.tif": "TIF",
+  "export.filter.excel": "Excel ブック (*.xlsx)",
+  "export.filter.csv": "CSV (*.csv)",
+  "export.filter.png": "PNG 画像 (*.png)",
+  "export.filter.jpeg": "JPEG 画像 (*.jpg *.jpeg)",
+  "export.filter.tif": "TIFF 画像 (*.tif *.tiff)",
+  "export.err.unknown": "知らない形式です：{fmt}"
+}

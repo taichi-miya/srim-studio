@@ -3,7 +3,6 @@
   "name": "SiO2",
   "formula": "SiO2",
   "density": 2.65,
-  "note": "",
   "atoms": [
    {
     "symbol": "Si",
@@ -33,7 +32,6 @@
   "name": "Al2O3",
   "formula": "Al2O3",
   "density": 3.987,
-  "note": "",
   "atoms": [
    {
     "symbol": "Al",
@@ -63,7 +61,6 @@
   "name": "YAG",
   "formula": "Y3Al5O12",
   "density": 4.56,
-  "note": "",
   "atoms": [
    {
     "symbol": "Y",
@@ -103,7 +100,6 @@
   "name": "mullite",
   "formula": "Al6Si2O13",
   "density": 3.2,
-  "note": "",
   "atoms": [
    {
     "symbol": "Al",
@@ -143,7 +139,6 @@
   "name": "8YSZ",
   "formula": "O65.82Zr29.11Y5.06",
   "density": 5.97,
-  "note": "",
   "atoms": [
    {
     "symbol": "O",
@@ -305,8 +300,7 @@
     "surface_source": null
    }
   ],
-  "note": "density: 芝 清之 1997 4.2.1 節 密度 (p. 29) / 格子結合エネルギー 3.0 eV（Fe、Cr、W、C、V、Mn、N、Ni、Ta）は出典のない既定値。N の表面結合エネルギー 2.0 eV は出典のない既定値（ATOMDATA は 0.00）。",
-  "density_source": "芝 清之 1997 4.2.1 節 密度 (p. 29)",
+  "density_source": "芝 清之 1997 Sec. 4.2.1, density (p. 29)",
   "library_id": "f82h"
  },
  {
@@ -327,7 +321,6 @@
     "surface_source": null
    }
   ],
-  "note": "density: Particle Data Group 2024 tungsten (W) / 格子結合エネルギー 3.0 eV（W）は出典のない既定値。",
   "density_source": "Dubrovinsky & Saxena 1997 Table 1 p.548",
   "library_id": "w"
  },
@@ -361,7 +354,6 @@
     "surface_source": null
    }
   ],
-  "note": "density: Snead 2017 Density, porosity, and fiber volume fraction / 格子結合エネルギー 3.0 eV（C）は出典のない既定値。",
   "density_source": "Miyagishi 2025 Sec2, Fig2 (SiC layer)",
   "library_id": "sic-3c"
  },
@@ -443,7 +435,6 @@
     "surface_source": null
    }
   ],
-  "note": "composition: Special Metals SMC-008 Table 1 limiting range, mid-range (Cr 20, Al 4.75, Ti 0.4, Y2O3 0.5 wt%), at% calculated / density 7.25 (Special Metals SMC-008). Al-rich: ideal mixing underestimates density by about 3%.",
   "density_source": "Special Metals Corporation 2004 p.1 Physical Properties",
   "library_id": "ma956"
  },
@@ -525,8 +516,7 @@
     "surface_source": null
    }
   ],
-  "note": "composition: Walker et al. 2009 Table 1 nominal (Cr 19.0, Al 5.5, Ti 0.5, Y2O3 0.5 wt%; doi:10.1002/adem.200800407) / density 7.18 (Plansee specification quoted in the same paper). Bhadeshia 1997 lists Cr 20.0 instead.",
-  "density_source": "Plansee 原典未確認",
+  "density_source": "Plansee original not checked",
   "library_id": "pm2000"
  },
  {
@@ -631,8 +621,7 @@
     "surface_source": null
    }
   ],
-  "note": "composition: Bhadeshia 1997 nominal (C 0.01, Cr 14.0, Mo 0.3, Ti 1.0, N 0.012, Y2O3 0.27 wt%; doi:10.1016/S0921-5093(96)10507-4) / density 7.62 (Regle 1994 thesis, quoted in Bhadeshia 1997).",
-  "density_source": "Regle 1994 原典未確認",
+  "density_source": "Regle 1994 original not checked",
   "library_id": "ma957"
  },
  {
@@ -737,10 +726,8 @@
     "surface_source": null
    }
   ],
-  "note": "組成のおすすめ度 D：V は仮定（調達仕様の V は 0.15–0.25 wt% で目標値なし。中央の 0.20 wt% を仮に入れた）。実際のヒート分析（EUROFER97-2 ヒート 993402、V 0.20 wt%、Tan et al. 2016 Table 1）とは別のもの。 composition: Gaganidze et al. 2018 Table 1 procurement specification (doi:10.1016/j.fusengdes.2018.06.027), C 0.11, Cr 9.0, W 1.1, Mn 0.40, V 0.20 (assumed mid-range; target not given), Ta 0.12, N 0.030, Fe bal; at% calculated in the earlier study (literature study TM00_CS01, section 2.1) / density 7.75 (design-data value, original Tavassoli DISDC 2004 not read; 1.5% below F82H).",
-  "density_source": "Tavassoli 2004 原典未確認",
+  "density_source": "Tavassoli 2004 original not checked",
   "composition_grade": "D",
-  "composition_grade_reason_ja": "V は仮定（仕様 0.15–0.25 wt% の中央 0.20 wt%、目標値なし）",
   "library_id": "eurofer97"
  },
  {
@@ -773,7 +760,6 @@
     "surface_source": null
    }
   ],
-  "note": "composition: Re 3 wt% (A.L.M.T. W-3%Re, Nogami et al. 2026 Table 1, doi:10.1585/pfr.21.1405047) / density 19.4 (Nanmac data sheet Rev. 10-19-09).",
   "density_source": "Nanmac Corporation 2009 p.2 Density",
   "library_id": "w-3re"
  }

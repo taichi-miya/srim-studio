@@ -1,0 +1,17 @@
+{
+ "tut-dpa": {
+  "title": "What is dpa?",
+  "body": "It is a measure of damage: how many times, on average, each atom has been displaced. Convert the number of vacancies from SRIM (vac/(Å·ion)) to a number per cm, multiply by the fluence Φ and divide by the atomic number density n.",
+  "citation": "SRIM Studio tutorial, chapter 4 (calculation flow: dpa = vacancies × 10^8 × Φ ÷ n)"
+ },
+ "tut-ed": {
+  "title": "E_d and the amount of damage",
+  "body": "E_d is the minimum energy needed to displace an atom from its original site. In the NRT formula the number of displaced atoms is 0.8·T_dam/(2E_d), so doubling E_d halves it.",
+  "citation": "Norgett MJ, Robinson MT, Torrens IM. Nucl. Eng. Des. 33 (1975) 50–54 (chapter 1 of this tutorial)"
+ },
+ "tut-kp": {
+  "title": "K-P quick and Full cascade",
+  "body": "K-P quick estimates what happens beyond each recoil atom with a formula; Full cascade follows the collision cascade one collision at a time. The stopping depths are the same, and Full cascade gives more vacancies.",
+  "citation": "Ziegler JF et al. SRIM manual, chapter 8 (bundled with SRIM-2013); Lin Y-R et al., accepted manuscript, OSTI 2204586"
+ }
+}

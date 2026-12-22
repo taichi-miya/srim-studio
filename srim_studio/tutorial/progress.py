@@ -15,6 +15,8 @@ import os
 from datetime import date, datetime
 from pathlib import Path
 
+from srim_studio import i18n
+
 STORE_VERSION = 2
 CHAPTERS = ("1", "2", "3", "4")
 ANSWERS = ("accepted", "later", "declined")
@@ -26,6 +28,15 @@ def _now() -> str:
 
 def _today() -> str:
     return date.today().isoformat()
+
+
+LEGACY_KINDS = {"旧版（バッジ 1 つ）": "v1"}    # i18n: keep 保存済みの決まり文句を読む
+
+
+def history_kind_label(kind: str) -> str:
+    """certification.history の kind の表示の文（保存の文は変えない）。知らない値はそのまま。"""
+    code = LEGACY_KINDS.get(kind) if isinstance(kind, str) else None
+    return i18n.t("tutorial.history_kind." + code) if code else kind
 
 
 def empty_chapter() -> dict:
@@ -71,11 +82,10 @@ class TutorialStore:
             try:
                 os.replace(self.path, bak)
                 self.notice_tone = "danger"
-                self.notice = (f"チュートリアルの記録（{self.path.name}）を読めなかったため {bak.name} に退避し、"
-                               "空から始めます。バッジが消えたように見えるときは、その退避したファイルを確かめてください。")
+                self.notice = i18n.t("tutorial.progress.unreadable_backed_up", name=self.path.name, bak=bak.name)
             except OSError:
                 self.notice_tone = "danger"
-                self.notice = "チュートリアルの記録を読めなかったため、空から始めます（退避に失敗しました）。"
+                self.notice = i18n.t("tutorial.progress.unreadable_no_backup")
             return empty(self.content_version)
         if data.get("content_version") != self.content_version:
             moved = [c for c, ch in data["chapters"].items() if ch["state"] == "in_progress"]
@@ -84,8 +94,8 @@ class TutorialStore:
             data["content_version"] = self.content_version
             if moved and not self.notice:
                 self.notice_tone = "info"
-                self.notice = ("チュートリアルの内容が変わったので、途中だった章（" + "・".join(f"第 {c} 章" for c in moved)
-                               + "）は最初からになります。もらったバッジはそのままです。")
+                names = i18n.t("tutorial.progress.sep").join(i18n.t("tutorial.progress.chapter_n", id=c) for c in moved)
+                self.notice = i18n.t("tutorial.progress.content_changed", chapters=names)
         return data
 
     def _from_v1(self, raw: dict) -> dict:
@@ -102,12 +112,12 @@ class TutorialStore:
         old = b.get("issued_at") if isinstance(b, dict) and isinstance(b.get("issued_at"), str) else None
         if old:
             d["certification"]["history"].append({"issued_at": old, "content_version": raw.get("content_version") or "2026.12-1",
-                                                  "kind": "旧版（バッジ 1 つ）"})
+                                                  "kind": "旧版（バッジ 1 つ）"})  # i18n: keep 保存済みの決まり文句
         touched = old or any(isinstance(ch, dict) and ch.get("state") in ("in_progress", "done")
                              for ch in (raw.get("chapters") or {}).values())
         if touched:
             self.notice_tone = "info"
-            self.notice = "チュートリアルが新しくなりました（章ごとのバッジ 4 つ）。前の認定は記録に残してあります。"
+            self.notice = i18n.t("tutorial.progress.updated")
         return d
 
     def _normalize(self, raw: dict) -> dict:

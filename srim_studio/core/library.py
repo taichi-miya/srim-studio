@@ -4,33 +4,67 @@ library.json は組成と「密度を選ぶ手がかり（相・物質名）」�
 読み込むたびに文献データ（ed/data・params/data・srim_usage）から、ふだんのおすすめの道筋で引く
 （E_d は recommend()：組成の合う SRIM 使用例が先、密度は相の指定 → 使用例の密度 → recommend_param の順）。
 データを直せばライブラリの値も変わる。出典のある値が無いものは「要入力」として残す（値を作らない）。
+分類名・材料名・タグ・説明は辞書（i18n の libdata、キーは id）。library.json は id と言語に依らない値だけ。
 """
 from __future__ import annotations
 
 import json
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
+
+from srim_studio import i18n
 
 from .ed.model import EdRecord, Source
 from .ed.recommend import TRACE_MAX_AT_PCT, recommend
 from .ed.srim_usage import SrimUsage, first_eligible, match_usage, usage_ed_records
 from .elements import Element, FormulaError, parse_formula
 from .grades import RECOMMENDABLE
-from .params.model import ParamRecord, phase_key
+from .messages import msg, render
+from .params.model import ParamRecord, conditions_label, phase_key, phase_label
 from .params.recommend import candidates as param_candidates, cite_param, recommend_param
 
 LIBRARY_PATH = Path(__file__).parent / "data" / "library.json"
 NEEDS_INPUT = "needs_input"      # 状態のコード（表示の文は NEEDS_INPUT_LABEL）
-NEEDS_INPUT_LABEL = "要入力"
+NEEDS_INPUT_LABEL = "要入力"      # i18n: keep docs/material_library.md（日本語の表）の決まり文句。画面と写した材料のメモは辞書
 NO_RECORD_ED = "SRIM default 25 eV (no record)"  # 写した材料で E_d が要入力の元素の出典欄（material_from_formula と同じ）
 COMPOSITION_KINDS = ("formula", "density_host", "usage", "nominal", "missing")
+
+
+def _catalog_text(key: str, lang: str | None = None) -> str | None:
+    """辞書にあればその言語（既定は今の言語）の文、無ければ None（テストで組んだ項目はデータの欄を使う）。"""
+    return i18n.t_in(lang or i18n.current(), key) if key in i18n.catalog("ja") else None
+
+
+def display(entry_id: str, field: str, lang: str | None = None) -> str:
+    """材料ライブラリの 1 件の表示の文（name・title・subtitle・phase・notes・text・composition_note）。無ければ ""。"""
+    return _catalog_text(f"libdata.{entry_id}.{field}", lang) or ""
+
+
+@lru_cache(maxsize=1)
+def _english_names() -> dict[str, str]:
+    ids = [k.split(".")[1] for k in i18n.catalog("ja") if k.startswith("libdata.") and k.endswith(".name")]
+    return {display(i, "name", lang): display(i, "name", "en") for i in ids for lang in i18n.LANGUAGES}
+
+
+def english_name(name: str) -> str:
+    """ライブラリの材料の名前（どの言語でも）と完全に同じなら英語の名前、1 字でも違えばそのまま。methods.txt 用。"""
+    return _english_names().get(name, name)
+
+
+def tag_label(tag_id: str, lang: str | None = None) -> str:
+    return _catalog_text(f"libdata.tag.{tag_id}", lang) or tag_id
 
 
 @dataclass(frozen=True)
 class Category:
     id: str
     label_ja: str
+
+    @property
+    def label(self) -> str:
+        return _catalog_text(f"libdata.category.{self.id}") or self.label_ja
 
 
 @dataclass(frozen=True)
@@ -40,7 +74,7 @@ class LibraryEntry:
     category: str
     composition: dict
     phase_ja: str = ""
-    tags: tuple = ()
+    tags: tuple = ()     # タグの id（表示は tag_label）
     aliases: tuple = ()
     density: dict = field(default_factory=dict)  # {"phase": 相の鍵, "host": 物質名, "input": True}
     notes: str = ""
@@ -49,12 +83,17 @@ class LibraryEntry:
 
 
 def load_library(path: Path | None = None) -> tuple[list[Category], list[LibraryEntry]]:
+    """名前などの欄には日本語の辞書の文を入れる（表示は resolve_entry が今の言語で引き直す）。"""
     d = json.loads(Path(path or LIBRARY_PATH).read_text(encoding="utf-8"))
-    cats = [Category(c["id"], c["label_ja"]) for c in d["categories"]]
-    entries = [LibraryEntry(e["id"], e["name"], e["category"], e["composition"], e.get("phase_ja", ""),
-                            tuple(e.get("tags", ())), tuple(e.get("aliases", ())), e.get("density", {}),
-                            e.get("notes", ""), e.get("title", e["name"]), e.get("subtitle", ""))
-               for e in d["entries"]]
+    cats = [Category(c["id"], _catalog_text(f"libdata.category.{c['id']}", "ja") or c["id"]) for c in d["categories"]]
+    entries = []
+    for e in d["entries"]:
+        i = e["id"]
+        name = display(i, "name", "ja") or i
+        entries.append(LibraryEntry(i, name, e["category"], e["composition"], display(i, "phase", "ja"),
+                                    tuple(e.get("tags", ())), tuple(e.get("aliases", ())), e.get("density", {}),
+                                    display(i, "notes", "ja"), display(i, "title", "ja") or name,
+                                    display(i, "subtitle", "ja")))
     return cats, entries
 
 
@@ -109,23 +148,23 @@ def _usage_cite(u: SrimUsage, sources: dict[str, Source]) -> str:
     if s is None:
         return f"{u.source_id} {u.locator}".strip()
     first = s.authors.split(";")[0].split(",")[0].strip()
-    return f"{first} {s.year} {u.locator}（SRIM 使用例: {u.target_name}）".strip()
+    return i18n.t("cand.lib.usage_cite", who=first, year=s.year, locator=u.locator, target=u.target_name).strip()
 
 
 def _composition(e: LibraryEntry, ctx: LibraryContext) -> dict:
     """{"status", "comp"（{元素: 比}）, "formula", "source", "basis", "note"}。"""
     c = e.composition
     kind = c.get("kind")
-    out = {"status": "ok", "comp": {}, "formula": "", "source": "", "basis": "formula", "note": c.get("note", ""),
-           "kind": kind}
+    out = {"status": "ok", "comp": {}, "formula": "", "source": "", "basis": "formula",
+           "note": display(e.id, "composition_note") or c.get("note", ""), "kind": kind}
     if kind == "formula":
         out["comp"] = parse_formula(c["formula"])
         out["formula"] = c["formula"]
-        out["source"] = "化学式"
+        out["source"] = i18n.t("cand.lib.source_formula")
     elif kind == "density_host":
         r = next((x for x in ctx.param_records if x.id == c["record"]), None)
         if r is None or not r.host_formula:
-            return {**out, "status": NEEDS_INPUT, "note": f"組成の元の記録 {c['record']} が見つかりません"}
+            return {**out, "status": NEEDS_INPUT, "note": i18n.t("cand.lib.no_record", record=c["record"])}
         out["comp"] = parse_formula(r.host_formula)
         out["formula"] = r.host_formula
         out["basis"] = "at"
@@ -135,22 +174,22 @@ def _composition(e: LibraryEntry, ctx: LibraryContext) -> dict:
         u = next((x for x in ctx.usages if x.id == c["usage"]), None)
         comp = {k: v for k, v in (u.composition_at_pct if u else {}).items() if v > 0}
         if not comp:
-            return {**out, "status": NEEDS_INPUT, "note": f"組成の元の SRIM 使用例 {c['usage']} に組成がありません"}
+            return {**out, "status": NEEDS_INPUT, "note": i18n.t("cand.lib.usage_no_comp", usage=c["usage"])}
         out["comp"] = comp
         out["formula"] = formula_text({k: round(v, 4) for k, v in comp.items()})
         out["basis"] = "at"
-        out["source"] = _usage_cite(u, ctx.sources) + (f"（{u.composition_basis} から at%）"
+        out["source"] = _usage_cite(u, ctx.sources) + (i18n.t("cand.lib.converted", basis=u.composition_basis)
                                                      if u.composition_basis not in ("", "formula", "at") else "")
         out["usage_id"] = u.id
     elif kind == "nominal":
         at = c.get("at_pct") or {}
         if not at:
-            return {**out, "status": NEEDS_INPUT, "note": "公称組成の at% がまだ入っていません（scripts/build_material_library.py）"}
+            return {**out, "status": NEEDS_INPUT, "note": i18n.t("cand.lib.nominal_missing")}
         out["comp"] = {k: float(v) for k, v in at.items()}
         out["formula"] = formula_text({k: round(float(v), 4) for k, v in at.items()})
         out["basis"] = c.get("basis", "at")
-        label = "分析値" if c.get("origin") == "analysed" else "公称組成"  # origin: nominal（規格・公称）/ analysed（論文の分析値）
-        out["source"] = f"{label} {c.get('text', '')}".strip()
+        label = i18n.t("cand.lib.source_analysed" if c.get("origin") == "analysed" else "cand.lib.source_nominal")  # origin: nominal（規格・公称）/ analysed（論文の分析値）
+        out["source"] = f"{label} {display(e.id, 'text') or c.get('text', '')}".strip()
         out["origin"] = c.get("origin", "nominal")
         out["given"] = dict(c.get("values") or {})
     else:
@@ -166,14 +205,14 @@ def _density(e: LibraryEntry, comp: dict, ctx: LibraryContext, usage: SrimUsage 
     none = {"status": NEEDS_INPUT, "value": None, "record_id": "", "source": "", "grade": "", "phase": "",
             "temperature_K": None, "conditions": "", "reason": ""}
     if sel.get("input"):
-        return {**none, "reason": "試料ごとに違うので、使う試料の値を入れてください"}
+        return {**none, "reason": i18n.t("cand.lib.density_per_sample")}
     host = sel.get("host") or comp["formula"]
     want = (sel.get("phase") or "").lower()
     usage_row = None
     if usage is not None and usage.density:
         usage_row = {**none, "status": "ok", "value": float(usage.density), "source": usage_label, "grade": "",
-                     "usage_id": usage.id, "phase": "", "conditions": "SRIM 使用例の入力値",
-                     "reason": f"同じ組成で SRIM 計算した論文の密度（{usage_label}）"}
+                     "usage_id": usage.id, "phase": "", "conditions": i18n.t("cand.lib.usage_conditions"),
+                     "reason": i18n.t("cand.lib.usage_density", label=usage_label)}
     default, why0 = recommend_param("density", formula=host, records=ctx.param_records, sources=ctx.param_sources)
     if want or sel.get("host"):
         cands = param_candidates("density", formula=host, records=ctx.param_records, sources=ctx.param_sources)
@@ -181,14 +220,16 @@ def _density(e: LibraryEntry, comp: dict, ctx: LibraryContext, usage: SrimUsage 
             cands = [r for r in cands if phase_key(r).lower() == want]
         ok = [r for r in cands if r.grade in RECOMMENDABLE]
         if not ok:
-            why = (f"この相（{sel.get('phase')}）の候補 {len(cands)} 件はどれもおすすめ度 D・F です" if cands
-                   else f"この相（{sel.get('phase') or host}）の密度は登録されていません")
+            why = (i18n.tn("cand.lib.phase_all_df", len(cands), phase=sel.get("phase")) if cands
+                   else i18n.t("cand.lib.phase_none", phase=sel.get("phase") or host))
             return {**none, "reason": why}
         r = ok[0]
         if usage_row is not None and default is not None and default.id == r.id:
             return usage_row     # 相の指定がふだんのおすすめと同じ相なら、論文の値の組（密度も）を先にする（R37）
-        more = f"。ほかに {len(cands) - 1} 件の候補があります" if len(cands) > 1 else ""
-        return _density_row(r, ctx, f"指定の相の値のうち、おすすめ度 {r.grade} のもの（{cite_param(r, ctx.all_sources)}）{more}")
+        cite = cite_param(r, ctx.all_sources)
+        why = (i18n.tn("cand.lib.phase_chosen_more", len(cands) - 1, grade=r.grade, cite=cite) if len(cands) > 1
+               else i18n.t("cand.lib.phase_chosen", grade=r.grade, cite=cite))
+        return _density_row(r, ctx, why)
     if usage_row is not None:
         return usage_row
     if default is None:
@@ -198,19 +239,18 @@ def _density(e: LibraryEntry, comp: dict, ctx: LibraryContext, usage: SrimUsage 
 
 def _density_row(r: ParamRecord, ctx: LibraryContext, reason: str) -> dict:
     return {"status": "ok", "value": r.value, "record_id": r.id, "source": cite_param(r, ctx.all_sources),
-            "grade": r.grade, "phase": r.phase_ja or r.phase_en or "", "temperature_K": r.temperature_K,
-            "conditions": r.conditions, "reason": reason}
+            "grade": r.grade, "phase": phase_label(r) or r.phase_en or "", "temperature_K": r.temperature_K,
+            "conditions": conditions_label(r), "reason": reason}
 
 
 def _binding(sym: str, param: str, ctx: LibraryContext, usage: SrimUsage | None, usage_label: str) -> dict:
     key = "lattice_eV" if param == "e_lattice" else "surface_eV"
     if usage is not None and sym in getattr(usage, key):
         return {"status": "ok", "value": float(getattr(usage, key)[sym]), "record_id": "", "source": usage_label,
-                "grade": "", "reason": "同じ組成で SRIM 計算した論文の値"}
+                "grade": "", "reason": i18n.t("cand.lib.usage_value")}
     r, why = recommend_param(param, element=sym, records=ctx.param_records, sources=ctx.param_sources)
     if r is None:
-        what = ("SRIM の既定値（3 eV）" if param == "e_lattice"
-                else "SRIM の既定値（原子データ ATOMDATA の昇華熱）。SRIM の場所を設定すると入ります")
+        what = i18n.t("cand.lib.lattice_default" if param == "e_lattice" else "cand.lib.surface_default")
         return {"status": "default", "value": None, "record_id": "", "source": "", "grade": "", "reason": what}
     return {"status": "ok", "value": r.value, "record_id": r.id, "source": cite_param(r, ctx.all_sources),
             "grade": r.grade, "reason": why}
@@ -224,13 +264,13 @@ def resolve_entry(e: LibraryEntry, ctx: LibraryContext, categories: dict[str, st
     except (FormulaError, ValueError) as ex:
         comp = {"status": NEEDS_INPUT, "comp": {}, "formula": "", "source": "", "basis": "", "note": str(ex),
                 "kind": e.composition.get("kind")}
-    missing: list[str] = []
+    missing: list[dict] = []     # 要入力の項目のコード（表示と写した材料のメモは今の言語にして出す）
     atoms: list[dict] = []
     usage, usage_label = None, ""
     if comp["status"] != "ok":
-        missing.append("組成")
+        missing.append(msg("cand.lib.missing_composition"))
         density = {"status": NEEDS_INPUT, "value": None, "record_id": "", "source": "", "grade": "", "phase": "",
-                   "temperature_K": None, "conditions": "", "reason": "組成が決まっていません"}
+                   "temperature_K": None, "conditions": "", "reason": i18n.t("cand.lib.no_composition")}
     else:
         c = comp["comp"]
         total = sum(c.values())
@@ -245,28 +285,38 @@ def resolve_entry(e: LibraryEntry, ctx: LibraryContext, categories: dict[str, st
             rec = recs[sym]
             r = rec.record
             ed = ({"status": "ok", "value": r.value_eV, "record_id": r.id, "usage_id": rec.usage_id,
-                   "source": _source_label(r, ctx.sources), "grade": r.grade, "tier": rec.tier, "reason": rec.reason_ja,
+                   "source": _source_label(r, ctx.sources), "grade": r.grade, "tier": rec.tier, "reason": rec.reason,
                    "borrowed_from": r.borrowed_from}
                   if r is not None else
                   {"status": NEEDS_INPUT, "value": None, "record_id": "", "usage_id": "", "source": "", "grade": "",
-                   "tier": "none", "reason": rec.reason_ja})
+                   "tier": "none", "reason": rec.reason})
             if r is None:
-                missing.append(f"E_d（{sym}）")
+                missing.append(msg("cand.lib.missing_ed", symbol=sym))
             atoms.append({"symbol": sym, "stoich": float(n), "at_pct": 100.0 * n / total if total else 0.0, "ed": ed,
                           "lattice": _binding(sym, "e_lattice", ctx, usage, usage_label),
                           "surface": _binding(sym, "e_surface", ctx, usage, usage_label)})
     if density["status"] != "ok":
-        missing.append("密度")
+        missing.append(msg("cand.lib.missing_density"))
     cats = categories or {}
-    return {"id": e.id, "name": e.name, "title": e.title or e.name, "subtitle": e.subtitle, "category": e.category, "categoryLabel": cats.get(e.category, e.category),
-            "phase": e.phase_ja, "tags": list(e.tags), "aliases": list(e.aliases), "notes": e.notes,
+
+    def text(field: str, fallback: str, lang: str | None = None) -> str:
+        return display(e.id, field, lang) or fallback
+    name = text("name", e.name)
+    search_texts = []        # 検索は画面の言語に関係なく日本語・英語の両方（別名は別に見る）
+    for lang in i18n.LANGUAGES:
+        search_texts += [text("name", e.name, lang), text("phase", e.phase_ja, lang), *(tag_label(x, lang) for x in e.tags)]
+    return {"id": e.id, "name": name, "title": text("title", e.title or name), "subtitle": text("subtitle", e.subtitle),
+            "category": e.category, "categoryLabel": cats.get(e.category, e.category),
+            "phase": text("phase", e.phase_ja), "tags": [tag_label(x) for x in e.tags], "tagIds": list(e.tags),
+            "searchTexts": list(dict.fromkeys(x for x in search_texts if x)),
+            "aliases": list(e.aliases), "notes": text("notes", e.notes),
             "composition": {k: v for k, v in comp.items() if k != "comp"}, "atoms": atoms, "density": density,
-            "usage_id": usage.id if usage else "", "missing": missing,
+            "usage_id": usage.id if usage else "", "missing": [render(m) for m in missing], "missing_codes": missing,
             "status": "complete" if not missing else "needs_input"}
 
 
 def resolve_all(entries: list[LibraryEntry], ctx: LibraryContext, categories: list[Category] | None = None) -> list[dict]:
-    cats = {c.id: c.label_ja for c in categories or []}
+    cats = {c.id: c.label for c in categories or []}
     return [resolve_entry(e, ctx, cats) for e in entries]
 
 
@@ -276,7 +326,8 @@ def _norm(s: str) -> str:
 
 def search(resolved: list[dict], query: str = "", category: str = "", element: str = "", tag: str = "",
            status: str = "") -> list[dict]:
-    """分類・元素・札・状態（complete / needs_input）で絞り、query は名前・化学式・札・別名の部分一致（全角半角・大小を無視）。"""
+    """分類・元素・札・状態（complete / needs_input）で絞り、query は名前・化学式・札・別名の部分一致（全角半角・大小を無視）。
+    名前・相・札は日本語と英語の両方に当たる。tag は札の id か、今の言語の表示。"""
     q = _norm(query)
     el = unicodedata.normalize("NFKC", element).strip()
     out = []
@@ -285,12 +336,12 @@ def search(resolved: list[dict], query: str = "", category: str = "", element: s
             continue
         if el and el not in {a["symbol"] for a in r["atoms"]}:
             continue
-        if tag and tag not in r["tags"]:
+        if tag and tag not in r["tags"] and tag not in r["tagIds"]:
             continue
         if status and r["status"] != status:
             continue
         if q:
-            hay = [r["name"], r["composition"].get("formula", ""), r["phase"], *r["tags"], *r["aliases"]]
+            hay = [r["composition"].get("formula", ""), *r["searchTexts"], *r["aliases"]]
             if not any(q in _norm(h) for h in hay):
                 continue
         out.append(r)
@@ -303,10 +354,10 @@ def to_material(resolved: dict, atomdata: dict[str, Element]):
     from .materials import DEFAULT_ED, DEFAULT_LATTICE, DEFAULT_SURFACE, Material
     from .trimin import TargetAtom
     if not resolved["atoms"]:
-        raise ValueError(f"{resolved['name']} は組成が要入力です。組成を入れてから使ってください")
+        raise ValueError(i18n.t("cand.lib.composition_required", name=resolved["name"]))
     unknown = [a["symbol"] for a in resolved["atoms"] if a["symbol"] not in atomdata]
     if unknown:
-        raise ValueError(f"SRIM の原子データに無い元素です: {', '.join(unknown)}")
+        raise ValueError(i18n.t("material.err.unknown_element", symbols=", ".join(unknown)))
     atoms = []
     for a in resolved["atoms"]:
         el = atomdata[a["symbol"]]
@@ -318,7 +369,9 @@ def to_material(resolved: dict, atomdata: dict[str, Element]):
                                 ed["source"] or NO_RECORD_ED, lat["source"] or None, sur["source"] or None))
     d = resolved["density"]
     note = resolved["notes"]
-    if resolved["missing"]:
-        note = (note + " " if note else "") + f"{NEEDS_INPUT_LABEL}: " + "・".join(resolved["missing"])
+    if resolved["missing"]:      # 名前とメモは足した時の言語で作る（以後は利用者のデータ。設計書 §6.6）
+        items = [render(m) for m in resolved.get("missing_codes", [])] or resolved["missing"]
+        note = (note + " " if note else "") + i18n.t("cand.lib.note_missing",
+                                                     items=i18n.t("cand.lib.note_sep").join(items))
     return Material(resolved["name"], resolved["composition"]["formula"], d["value"] if d["status"] == "ok" else 1.0,
                     atoms, note, d["source"] if d["status"] == "ok" else "", library_id=resolved["id"])

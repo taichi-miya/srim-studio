@@ -6,6 +6,8 @@ import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .. import i18n
+from .messages import coded
 from ..i18n import LANGUAGES
 from .appdata import APP_DIR_NAME, app_dir
 from .platform import WorkDirError, default_work_dir, is_ansi_path, physical_cores
@@ -71,7 +73,7 @@ class Config:
     # 引用リストのソフトウェアの行（R37）。URL は公開時に確かめる（TODO: confirm at publication）
     software_credit: str = "SRIM Studio, https://github.com/taichi-miya/srim-studio"
     export_format: str = "excel_png"   # 分析の「書き出す」で最後に選んだ形式（core/export_set.FORMATS の id）
-    language: str = ""   # 表示言語（"ja" | "en"）。空は未選択（設定ファイルが無い初回か、未選択のまま保存したもの）
+    language: str = ""   # 表示言語（"ja" | "en" | "ko" | "zh"）。空は未選択（設定ファイルが無い初回か、未選択のまま保存したもの）
 
 
 def load_config() -> Config:
@@ -117,6 +119,12 @@ def load_config() -> Config:
     return Config(**kw)
 
 
+def unchosen_language() -> str:
+    """言語をまだ選んでいない（language が空の）人の言語。アプリの初回の窓の初期選択と CLI が同じ物を使う。
+    設定ファイルがある人は、選択を隠していた版を日本語で使ってきたので日本語。無ければ Windows の表示言語。隠した言語は返さない。"""
+    return i18n.usable("ja" if config_path().exists() else i18n.detect_system_language())
+
+
 def save_config(c: Config) -> None:
     p = config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -143,13 +151,11 @@ def validate_work_dir(path) -> list[str]:
     p = Path(path)
     out = []
     if not is_ansi_path(p):
-        out.append("作業フォルダのパスに、この PC の文字コード（ANSI）で表せない文字が含まれています。"
-                   "日本語や特殊文字を含まないフォルダを選んでください。")
+        out.append(coded("run.config.not_ansi"))
     norm = os.path.normcase(os.path.abspath(p))
     roots = [os.path.normcase(os.path.abspath(r)) for r in
              (os.environ.get(k) for k in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")) if r]
     under = any(norm == r or norm.startswith(r + os.sep) for r in roots)
     if under or any(part.lower().startswith("onedrive") for part in p.parts):
-        out.append("作業フォルダが OneDrive の中にあります。同期されると TRIM が止まることがあるので、"
-                   "OneDrive の外のフォルダを選んでください。")
+        out.append(coded("run.config.onedrive"))
     return out

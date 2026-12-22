@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from srim_studio import i18n  # noqa: E402
 from srim_studio.core.ed.recommend import TRACE_MAX_AT_PCT  # noqa: E402
 from srim_studio.core.elements import load_atomdata  # noqa: E402
 from srim_studio.core.library import (LIBRARY_PATH, NEEDS_INPUT_LABEL, LibraryContext, load_library,  # noqa: E402
@@ -88,7 +89,7 @@ def doc_text(cats, resolved: list[dict], policy: str) -> str:
          "規格の範囲を覚えで書くことはしない（範囲の中央は出典つきの文献調査から。範囲は notes に残す）。",
          "- 水（H2O）・気体は入れていない（文献データに E_d・密度が無い）。",
          f"- 合金の微量元素（{TRACE_MAX_AT_PCT:g} at% 以下）で E_d の記録が無いもの（鋼の N・ODS 鋼の Y2O3 分の O など）は、"
-         "母相（いちばん多い元素）のおすすめの値を流用する（「微量元素は母相の値を流用（本人決定 2026-12-11）」）。"
+         "母相（いちばん多い元素）のおすすめの値を流用する（「微量元素は母相の値を流用」）。"
          "数値は写さず、選ぶたびに母相の記録から作る。おすすめ度は C まで、出典は母相の記録のもの。主成分・化合物には使わない。", "",
          "## 数", "",
          f"- 全 {n} 件：埋まっている {len(done)} 件・要入力のあるもの {len(todo)} 件",
@@ -135,8 +136,8 @@ def doc_text(cats, resolved: list[dict], policy: str) -> str:
     trace = [(r["name"], a["symbol"], a["at_pct"], a["ed"]["borrowed_from"]) for r in resolved for a in r["atoms"]
              if a["ed"]["tier"] == "trace_host"]
     if trace:
-        L += ["", "## 微量元素に母相の E_d を流用しているもの（本人決定 2026-12-11）", "",
-              "微量元素は母相の値を流用（本人決定 2026-12-11）。値は表を作るときに母相の記録から引いたもの"
+        L += ["", "## 微量元素に母相の E_d を流用しているもの", "",
+              "微量元素は母相の値を流用。値は表を作るときに母相の記録から引いたもの"
               "（おすすめ度は C まで）。その元素の文献値が入れば、そちらが先に選ばれる。", "",
               "| 名前 | 元素 | at% | 流用元（母相の記録） |", "|---|---|---|---|"]
         L += [f"| {name} | {sym} | {at:.3g} | {rid} |" for name, sym, at, rid in trace]
@@ -145,6 +146,7 @@ def doc_text(cats, resolved: list[dict], policy: str) -> str:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
+    i18n.set_language("ja")      # docs/material_library.md は日本語の表。表示の文は ja/libdata.json から（library.json には書かない）
     ap = argparse.ArgumentParser()
     ap.add_argument("--atomdata", default=str(default_atomdata()))
     ap.add_argument("--check", action="store_true")

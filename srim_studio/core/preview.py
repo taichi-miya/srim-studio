@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from srim_studio import i18n
+
 from .trimin import TrimInput
 
 PREVIEW_IONS = 30
@@ -44,7 +46,6 @@ class Preview:
     target_um: float            # 全層の厚さの合計
     layer_edges_um: list[float]  # 層どうしの境界（標的の底は含まない）
     max_stop_um: float | None
-    verdict_ja: str
     ok: bool
     counted: bool = True        # TDATA で突き抜けと後方散乱を分けて数えられた（無いと transmitted に後方散乱も入る）
 
@@ -99,7 +100,7 @@ def _read(path: Path) -> str:
     try:
         return path.read_bytes().decode("latin-1")
     except OSError as e:
-        raise PreviewError(f"{path.name} を読めません: {e}") from e
+        raise PreviewError(i18n.t("progress.preview.unreadable", name=path.name, error=e)) from e
 
 
 def _counts(out_dir: Path) -> tuple[int, int] | None:
@@ -114,20 +115,41 @@ def _counts(out_dir: Path) -> tuple[int, int] | None:
     return (int(b.group(1)), int(x.group(1))) if b and x else None
 
 
-def _verdict(n_ions: int, stopped: int, trans: int, back: int, max_stop: float | None, target: float,
-             counted: bool = True) -> tuple[str, bool]:
-    where = f"最も深い {max_stop:.2f} µm／標的 {target:.2f} µm" if max_stop is not None else f"標的 {target:.2f} µm"
+def _judge(n_ions: int, stopped: int, trans: int, back: int, max_stop: float | None, target: float,
+           counted: bool = True) -> tuple[str, bool]:
+    """(判定の文のキー, ok)。文は verdict() が今の言語で作る。"""
     if not stopped and not trans and not back:
-        return f"止まったイオンも、突き抜けたイオンも確認できませんでした。出力を確かめてください（標的 {target:.2f} µm）", False
+        return "nothing", False
     if trans and not counted:   # TDATA が無いと後方散乱と区別できない
-        return f"{trans} 個が標的の中で止まりませんでした（突き抜けたか後方散乱）。標的を厚くしてください（{where}）", False
+        return "not_stopped", False
     if trans:
-        return f"{trans} 個が標的を突き抜けました。標的を厚くしてください（{where}）", False
+        return "transmitted", False
     if max_stop is not None and max_stop > OK_FRACTION * target:
-        return f"最も深い止まり位置が標的の底に近いです（{where}）。標的を厚くすると安全です", False
+        return "near_bottom", False
     if back:
-        return f"{n_ions} 個のうち {stopped} 個が標的の中で止まり、{back} 個が後方散乱しました（{where}）", True
-    return f"{n_ions} 個すべてが標的の中で止まりました（{where}）", True
+        return "backscattered", True
+    return "all_stopped", True
+
+
+def verdict(pv: Preview) -> str:
+    """試し撃ちの判定の文（今の言語。Preview の数から作る）。"""
+    stopped = len(pv.stop_depth_um)
+    code, _ = _judge(pv.n_ions, stopped, pv.transmitted, pv.backscattered, pv.max_stop_um, pv.target_um, pv.counted)
+    target = f"{pv.target_um:.2f}"
+    if pv.max_stop_um is not None:
+        where = i18n.t("progress.verdict.where_deepest", max_stop=f"{pv.max_stop_um:.2f}", target=target)
+    else:
+        where = i18n.t("progress.verdict.where_target", target=target)
+    key = "progress.verdict." + code
+    if code == "nothing":
+        return i18n.t(key, where=i18n.t("progress.verdict.where_target", target=target))
+    if code == "near_bottom":
+        return i18n.t(key, where=where)
+    if code in ("not_stopped", "transmitted"):
+        return i18n.tn(key, pv.transmitted, where=where)
+    if code == "backscattered":
+        return i18n.tn(key, pv.n_ions, stopped=stopped, back=pv.backscattered, where=where)
+    return i18n.tn(key, pv.n_ions, where=where)
 
 
 def build_preview(out_dir: Path, inp: TrimInput) -> Preview:
@@ -136,7 +158,7 @@ def build_preview(out_dir: Path, inp: TrimInput) -> Preview:
     out_dir = Path(out_dir)
     r3d, col = _read(out_dir / "RANGE_3D.txt"), _read(out_dir / "COLLISON.txt")
     if "Final Ion Positions" not in r3d:
-        raise PreviewError("RANGE_3D.txt の形式が想定と違います")
+        raise PreviewError(i18n.t("progress.preview.bad_format"))
     stops = _range_rows(r3d)
     stop_by_ion = {i: (d, y) for i, d, y, _ in stops}
     counts = _counts(out_dir)
@@ -156,5 +178,5 @@ def build_preview(out_dir: Path, inp: TrimInput) -> Preview:
         paths.append(IonPath(p.ion, d, lat, fate))
     depths = [s[1] * A_TO_UM for s in stops]
     max_stop = max(depths) if depths else None
-    text, ok = _verdict(inp.n_ions, len(stops), trans, back, max_stop, target, counts is not None)
-    return Preview(inp.n_ions, paths, depths, trans, back, target, edges, max_stop, text, ok, counts is not None)
+    _, ok = _judge(inp.n_ions, len(stops), trans, back, max_stop, target, counts is not None)
+    return Preview(inp.n_ions, paths, depths, trans, back, target, edges, max_stop, ok, counts is not None)

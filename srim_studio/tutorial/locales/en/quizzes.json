@@ -1,0 +1,162 @@
+{
+ "Q1-1": {
+  "title": "Values set on the material screen",
+  "prompt": "Select all the values you set (or check) on the material screen.",
+  "parts": {
+   "x": {
+    "options": ["(a) Composition (elements and their ratio)", "(b) Density", "(c) Layer thickness", "(d) E_d for each element", "(e) Lattice and surface binding energies (left at the defaults this time)", "(f) Ion energy", "(g) Number of ions", "(h) Fluence Φ"],
+    "wrong": {"5": "(f) The ion energy is set for the beam, in chapter 2.", "6": "(g) The number of ions is set for the calculation, in chapter 3.", "7": "(h) SRIM does not need the fluence Φ for its calculation. You enter it in the analysis, in chapter 4."}
+   }
+  },
+  "hints": ["Choose only the properties of the side being hit (the target).", "The values of the ion you fire, how many ions you fire and the quantity you multiply by later are set on the screens of other chapters."],
+  "explain": "The material screen sets the composition, density and thickness of the side being hit, and E_d and the binding energies for each element. The ion energy is set with the beam, the number of ions with the calculation and the fluence Φ in the analysis."
+ },
+ "Q1-2": {
+  "title": "Density and stopping depth",
+  "prompt": "If you change the density of SiC from 3.21 to 2.88 g/cm³ (the amorphous value), what happens to the depth at which the same 3 MeV Si ions stop?",
+  "parts": {"x": {"options": ["It gets deeper", "It gets shallower", "It does not change"], "wrong": {"1": "With the atoms packed more sparsely, the ions hit atoms less often. The stopping depth is roughly inversely proportional to the density.", "2": "In SRIM, the stopping depth is roughly inversely proportional to the density."}}},
+  "hints": ["With a lower density, how does the number of atoms an ion hits over the same distance change?", "Assume the number of collisions before an ion stops stays about the same."],
+  "explain": "With the atoms packed more sparsely, the ions hit atoms less often and travel deeper. In a check with SRIM, the mean stopping depth went from 1.47 µm to 1.64 µm, deeper by the same factor as the density ratio (3.21/2.88 = 1.11). With a wrong density, both the thickness you need and the depth of the damage are off."
+ },
+ "Q2-1": {
+  "title": "What the charge state is used for",
+  "prompt": "What is the charge state you entered for the beam (2+ for Si) used for?",
+  "parts": {
+   "x": {
+    "options": ["Converting the current into the number of ions per second (to calculate the irradiation time)", "Letting SRIM calculate the depth at which the ions stop", "Setting the ion mass"],
+    "wrong": {"1": "SRIM calculates from the ion species and energy; it does not use the charge state.", "2": "The mass is set by the ion species (isotope) and has nothing to do with the charge state."}
+   }
+  },
+  "hints": ["The charge state is the charge that one ion carries.", "The current is the amount of charge that flows per second."],
+  "explain": "Each ion carries a charge of 2e, so at the same current there are half as many ions as with 1+. The charge state does not go into the SRIM calculation."
+ },
+ "Q2-2": {
+  "title": "Time with the wheel in the beam",
+  "prompt": "An irradiation takes 30 min without the wheel. With the Kasada lab 18-hole wheel (3 of its 18 slots are Ta) in the beam, how many minutes does it take to reach the same fluence?",
+  "parts": {"x": {"unit": "min", "mistakes": [{"text": "The beam reaches the sample only 5/6 of the time, so to deliver the same amount you divide the time by 5/6 (it gets longer)."}]}},
+  "hints": ["While the beam is on a Ta slot, nothing reaches the sample.", "The beam-on fraction (the fraction of time the beam hits the sample) is 15/18."],
+  "solution": "The beam-on fraction is 15/18. 30 ÷ (15/18) = 30 × 18/15 = 30 × 1.2 = 36 min.",
+  "explain": "While the beam is on a shield, nothing enters the sample, so delivering the same amount takes 18/15 = 1.2 times as long."
+ },
+ "Q3-1": {
+  "title": "Choosing the calculation mode",
+  "prompt": "Which calculation mode do you choose in each case?",
+  "parts": {
+   "a": {
+    "label": "(a) You want to compare your dpa side by side with neutron irradiation data",
+    "options": ["K-P quick", "Full cascade"],
+    "wrong": {"1": "Full cascade follows every recoil atom and counts more vacancies ({fc_kp_ratio:.2f} times as many in the example). To compare with neutron dpa, use K-P."}
+   },
+   "b": {
+    "label": "(b) You want to see separately how many Si and how many C atoms in SiC were displaced, and at which depth",
+    "options": ["K-P quick", "Full cascade"],
+    "wrong": {"0": "The K-P output has only two vacancy columns: “by ions” and “by recoils”. Columns for each element come with Full cascade."}
+   }
+  },
+  "hints": ["Think about which method the data you compare with uses to give dpa.", "To count each element separately, every recoil atom has to be followed one by one."],
+  "explain": "(a) For comparing ions with neutrons, the K-P method is recommended (Stoller et al. 2013). (b) Vacancy columns for each element come with Full cascade. In the example, the total number of vacancies with Full cascade was {fc_kp_ratio:.2f} times that with K-P."
+ },
+ "Q3-2": {
+  "title": "When red × marks appear",
+  "prompt": "In the preview run, red × marks appeared to the right of the bottom of the target. What do you do next?",
+  "parts": {
+   "x": {
+    "options": ["Make the target thicker and do the preview run again", "Increase the number of ions and run the main calculation", "Run the main calculation as it is"],
+    "wrong": {"1": "Increasing the number of ions does not change the fraction of ions transmitted. Fix the thickness.", "2": "The damage that the transmitted ions would cause deeper down is not counted, and the profile on the deep side stays cut off."}
+   }
+  },
+  "hints": ["A red × is an ion that went past the bottom of the target.", "In chapter 3, what thickness did you change 1.5 µm to?"],
+  "explain": "Red × marks are ions transmitted through the target. Make the target thicker, do the preview run again, and start the main calculation once there are no red × marks."
+ },
+ "Q3-3": {
+  "title": "Number of ions and scatter",
+  "prompt": "You want to halve the scatter of the vacancy count in one depth bin. By what factor do you multiply the number of ions?",
+  "parts": {"x": {"unit": "times", "mistakes": [{"text": "The scatter falls as 1/√N, not 1/N."}]}},
+  "hints": ["The scatter (standard error) is proportional to 1/√N.", "To make √N twice as large, by what factor must N grow?"],
+  "solution": "The scatter is proportional to 1/√N. To make it 1/2, make √N twice as large, that is, N 4 times as large.",
+  "explain": "Going from 3,000 to 30,000 ions (10 times) makes the scatter about 0.32 times as large. The time it takes grows roughly in proportion to the number of ions."
+ },
+ "Q4-1": {
+  "title": "Atomic number density n (blank in the flow)",
+  "prompt": "Atomic number density n of SiC (ρ = {density:.2f} g/cm³, Si {mass_si:.3f}, C {mass_c:.3f})?",
+  "parts": {
+   "x": {
+    "unit": "atoms/cm³",
+    "mistakes": [{"text": "Dividing by the formula mass {formula_mass:.2f} gives the number of SiC formula units, which is half the number of atoms."}, {"text": "Multiply the Avogadro constant by the density and divide by the mean mass (g/cm³ ÷ g/mol × /mol)."}]
+   }
+  },
+  "hints": ["dpa is “per atom”. Count atoms, not SiC formula units.", "M is the mean of Si and C: ({mass_si:.3f} + {mass_c:.3f}) ÷ 2 = {mean_mass:.2f} g/mol."],
+  "solution": "n = ρ·N_A/M = {density:.2f} × 6.022 × 10^23 ÷ {mean_mass:.2f} = {n_atoms:sci3} atoms/cm³.",
+  "explain": "M is the mean mass per atom, so n counts atoms even in a multi-element target."
+ },
+ "Q4-2": {
+  "title": "Mean dpa over the whole damaged layer (blank in the flow)",
+  "prompt": "Whole damaged layer (0–{damage_end_um:.2f} µm): mean number of vacancies {layer_vac:.4f} vac/(Å·ion), Φ = {phi:sci2} ions/cm², n = {n_atoms:sci3}. Mean dpa?",
+  "parts": {
+   "x": {
+    "unit": "dpa",
+    "mistakes": [
+     {"text": "You forgot to multiply by 10^8 to convert “per Å” to “per cm”."},
+     {"text": "You divided by 10^8. 1 cm is 10^8 Å, so the number per cm is 10^8 times larger."},
+     {"text": "For n, you used the value divided by the formula mass ({n_formula_unit:sci3})."}
+    ]
+   }
+  },
+  "hints": ["dpa = vacancies [vac/(Å·ion)] × 10^8 [Å/cm] × Φ [ions/cm²] ÷ n [atoms/cm³].", "{layer_vac:.4f} × 10^8 = {layer_vac_cm:sci4} vac/(cm·ion)."],
+  "solution": "{layer_vac:.4f} × 10^8 = {layer_vac_cm:sci4} vac/(cm·ion). × {phi:sci2} = {layer_vac_cm3:sci4} vac/cm³. ÷ {n_atoms:sci3} = {layer_dpa:.2f} dpa.",
+  "explain": "dpa = vacancies × 10^8 × Φ ÷ n: the lines between the boxes show this."
+ },
+ "Q4-3": {
+  "title": "Particle flux",
+  "prompt": "Current {current_uA:.1f} µA, Si^2+ (charge state {charge:g}), irradiated area {area_cm2:.1f} cm². What is the particle flux φ?",
+  "parts": {"x": {"unit": "ions/(cm²·s)", "mistakes": [{"text": "You left out the charge state. Each Si^2+ ion carries 2e, so there are half as many ions."}, {"text": "You did not convert µA to A (10^-6)."}]}},
+  "hints": ["Current is a flow of charge. Each ion carries a charge of q·e.", "µA = 10^-6 A. e = 1.602 × 10^-19 C."],
+  "solution": "φ = I ÷ (q·e·A) = {current_uA:.1f} × 10^-6 ÷ ({charge:g} × 1.602 × 10^-19 × {area_cm2:.1f}) = {flux:sci3} ions/(cm²·s).",
+  "explain": "It is the same formula as “Particle flux” in the irradiation plan."
+ },
+ "Q4-4": {
+  "title": "Irradiation time",
+  "prompt": "You want 1 dpa as the mean over the whole damaged layer (mean dpa/Φ = {layer_dpa_pf:sci4}). How many minutes does it take with the beam from the previous question?",
+  "parts": {
+   "x": {
+    "unit": "min",
+    "mistakes": [
+     {"text": "Matching at the peak ({peak_dpa_pf:sci3}) gives {time_peak_min:.0f} min, but then the mean over the damaged layer is {layer_dpa_at_peak_fit:.2f} dpa. Decide over which region you want 1 dpa before you calculate."},
+     {"text": "You divided by the flux without the charge state ({flux_no_charge:sci3})."}
+    ]
+   }
+  },
+  "hints": ["First, the Φ you need = 1 ÷ (mean dpa/Φ).", "t = Φ ÷ φ. Divide the seconds by 60 to get minutes."],
+  "solution": "Φ = 1 ÷ {layer_dpa_pf:sci4} = {phi_need:sci3} ions/cm². t = Φ ÷ φ = {phi_need:sci3} ÷ {flux:sci3} = {time_s:comma} s, about {time_min:.0f} min.",
+  "explain": "The app divides the target dpa by the mean dpa/Φ of the selected region to get Φ."
+ },
+ "Q4-5": {
+  "title": "Indentation depth limit",
+  "prompt": "The damaged layer ends at t = {damage_end_um:.2f} µm, and the plastic zone is taken as {plastic_k:g} times the indentation depth. What is the indentation depth limit h?",
+  "parts": {
+   "x": {
+    "unit": "µm",
+    "mistakes": [
+     {"text": "That is the conservative t/10. The limit is t/5."},
+     {"text": "That is the dashed line in the figure, the stricter t/{strict_k:g} (converted from R = 3a of Geng et al.). This question asks for the limit with the plastic zone taken as {plastic_k:g} times."},
+     {"text": "The plastic zone is {plastic_k:g} times h, so h is t divided by {plastic_k:g}."}
+    ]
+   }
+  },
+  "hints": ["Keep the depth of the plastic zone, {plastic_k:g} × h, from going beyond t.", "h ≦ t/{plastic_k:g}."],
+  "solution": "h ≦ t/{plastic_k:g} = {damage_end_um:.2f} ÷ {plastic_k:g} = {h_max_um:.2f} µm (solid line in the figure). The stricter limit is t/{strict_k:g} = {strict_um:.2f} µm (dashed line), and the conservative limit is t/10 = {safe_um:.2f} µm.",
+  "explain": "If the plastic zone goes past the bottom of the damaged layer, the soft unirradiated material below affects the hardness (Kareer et al. 2018). Taking the plastic zone as R = 3a, as Geng et al. (2024) do, gives the stricter limit t/{strict_k:g}."
+ },
+ "Q4-6": {
+  "title": "What to write in the methods section",
+  "prompt": "You will use this result in a paper. Select everything you must write in the methods section.",
+  "parts": {
+   "x": {
+    "options": ["(a) The SRIM version and the SRIM paper", "(b) The calculation mode (K-P quick)", "(c) E_d (Si 35, C 21 eV) and its source", "(d) The density of 3.21 g/cm³ and its source", "(e) The model of the PC used for the calculation", "(f) The date and time of the calculation"],
+    "wrong": {"4": "The PC does not change the result (the same input and random seed give the same output).", "5": "The date and time do not change the result (the same input and random seed give the same output)."}
+   }
+  },
+  "hints": ["Think about what someone else needs to redo the same calculation.", "You do not need to write anything that does not change the result."],
+  "explain": "If you write the SRIM version and paper, the calculation mode, and E_d and the density with their sources, someone else can redo the same calculation. For each result, the app writes methods.txt and a list of references."
+ }
+}

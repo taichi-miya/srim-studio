@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from srim_studio import i18n
 from srim_studio.core import analysis
 from srim_studio.core.analysis import (
     AutoRegions, Region, atomic_density, auto_regions, default_regions, dpa, dpa_per_fluence,
@@ -209,7 +210,7 @@ def test_rules_file_fields():
         "plateau_min_width", "peak_fraction", "plastic_mean_method", "pillar_uniform_ratio_max",
         "beam_power_warn_W_cm2"}
     assert all(r.source for r in rules.values() if not r.provisional)
-    assert all(r.label_ja for r in rules.values())
+    assert all(r.label for r in rules.values())
     assert rules["indent_plastic_factor"].value == 5 and rules["pillar_aspect"].value == 2.0
     assert rules["damage_edge_fraction"].value == 0.01
 
@@ -266,7 +267,7 @@ def test_pie_methods_text_cites_both_limits():
     assert "t = 1.70 µm" in first and "falls to 1 % of its peak" in first
     assert "h ≤ t/5 = 0.34 µm" in first and "Kiener et al. 2012; Kareer et al. 2018" in first
     assert "h ≤ t/8.4 = 0.20 µm" in first and "R = 3a used by Geng et al. (2024)" in first and "tan 19.7°" in first
-    assert RULES["indent_plastic_factor"].source in rest and RULES["indent_strict_factor"].source in rest
+    assert "J. Mater. Res. 27, 2724 / Kareer et al. 2018, J. Nucl. Mater. 498, 274" in rest and "conversion made in SRIM Studio" in rest
     # 帯の端を手で動かしたとき（L）と、厳しい側のきまりを研究室の値に変えたとき
     rules = with_overrides(RULES, {"indent_strict_factor": {"value": 10, "source": "研究室の決まり"},
                                    "damage_edge_mode": {"value": "peak", "source": "x"}})

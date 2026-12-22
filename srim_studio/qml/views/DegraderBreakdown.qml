@@ -58,10 +58,10 @@ Column {
         Row {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space3
-            UiText { anchors.verticalCenter: parent.verticalCenter; text: "ディグレーダーの種類ごと"; role: "title" }
+            UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("degrader.bd.title"); role: "title" }
             MixedText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.ok ? root.bd.name + "　ビームが当たる時間 " + root.bd.dutyText : ""
+                text: root.ok ? i18n.t("degrader.bd.name_duty", { name: root.bd.name, duty: root.bd.dutyText }) : ""
                 role: "caption"; muted: true
             }
         }
@@ -70,13 +70,13 @@ Column {
         spacing: Theme.space3
         Segmented {
             objectName: "analysis.degrader.basis"
-            width: 320
+            width: (parseInt(i18n.t1("degrader.layout.basis_w")) || 320)   // 英語は右の結果のボタンが長いので狭める（数字だけの辞書の値）
             small: true
-            model: ["寄与（重み付き・足すと合成）", "そのスロットだけ"]
+            model: [i18n.t1("degrader.bd.basis.weighted"), i18n.t1("degrader.bd.basis.own")]
             currentIndex: root.own ? 1 : 0
             onActivated: (i) => { root.own = i === 1; if (backend.tour) backend.tour.report("breakdown_basis", i) }
         }
-        UiText { anchors.verticalCenter: parent.verticalCenter; text: "種類ごとの結果を開く"; role: "caption"; muted: true }
+        UiText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("degrader.bd.open_results"); role: "caption"; muted: true }
         Repeater {
             model: root.ok ? root.bd.types : []
             AppButton {
@@ -94,12 +94,11 @@ Column {
         width: parent.width
         wrapMode: Text.Wrap
         role: "caption"; muted: true
-        text: (root.own ? "そのスロットだけ：同じ Φ がそのスロットだけを通ったときの値（重みを掛けない）。"
-                        : "寄与：重み × 種類ごとの値。種類の線を足すと合成（強調色）になります。")
-              + (root.ok && !root.bd.hasPhi ? "　照射量 Φ が未入力のため、Φ = 1 ions/cm² あたりの値です。" : "")
+        text: (root.own ? i18n.t1("degrader.bd.note_own") : i18n.t1("degrader.bd.note_weighted"))
+              + (root.ok && !root.bd.hasPhi ? i18n.t1("degrader.bd.no_phi") : "")
     }
     Repeater {
-        model: [{ "what": "dpa", "label": "dpa" }, { "what": "at", "label": "注入濃度 [at.%]" }]
+        model: [{ "what": "dpa", "label": "dpa" }, { "what": "at", "label": i18n.t1("degrader.bd.implanted") }]
         Item {
             id: box
             required property var modelData
@@ -133,10 +132,10 @@ Column {
         objectName: "analysis.degrader.table"
         width: parent.width
         rowHeight: 34
-        columns: [{ "title": "種類", "width": 0 }, { "title": "重み", "width": 60, "align": "right" },
-                  { "title": "透過", "width": 72, "align": "right" }, { "title": "損失（積層）", "width": 100, "align": "right" },
-                  { "title": "抜けたあとの平均 [MeV]", "width": 160, "align": "right" }, { "title": "ばらつき [MeV]", "width": 104, "align": "right" },
-                  { "title": "試料で止まった", "width": 112, "align": "right" }]
+        columns: [{ "title": i18n.t1("degrader.bd.col.type"), "width": 0 }, { "title": i18n.t1("degrader.bd.col.weight"), "width": 60, "align": "right" },
+                  { "title": i18n.t1("degrader.bd.col.transmitted"), "width": 72, "align": "right" }, { "title": i18n.t1("degrader.bd.col.loss"), "width": 100, "align": "right" },
+                  { "title": i18n.t1("degrader.bd.col.mean"), "width": 160, "align": "right" }, { "title": i18n.t1("degrader.bd.col.spread"), "width": 104, "align": "right" },
+                  { "title": i18n.t1("degrader.bd.col.in_sample"), "width": 112, "align": "right" }]
         rows: root.ok ? root.bd.types.map(function (t) {
             return [t.label, t.weightText, t.transmitted, t.loss, t.meanEnergy, t.energySd, t.inSample];
         }) : []
@@ -145,13 +144,13 @@ Column {
         width: parent.width
         wrapMode: Text.Wrap
         role: "caption"; muted: true
-        text: "透過・平均・ばらつきは箔だけの小さなジョブ（TRANSMIT）から。損失（箔で止まった＋跳ね返った）と試料で止まったは、箔＋試料のジョブの勘定で入射 1 個あたり。Φ はホイールの開いた所を通って積層に入ったイオン。"
+        text: i18n.t1("degrader.bd.footnote")
     }
     Repeater {
         model: root.ok ? root.bd.shields : []
         InlineNotice {
             required property var modelData
-            text: modelData.label + "：" + modelData.text
+            text: i18n.t("degrader.bd.shield_line", { label: modelData.label, text: modelData.text })
             tone: modelData.stops === false ? "danger" : "info"
         }
     }

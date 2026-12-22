@@ -116,7 +116,7 @@ Item {
             MixedText {
                 id: headText
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.single ? root.info.energyText + " " + root.info.ion : (root.ok ? root.info.ids.length + " 件のビーム" : "ビームを選ぶ")
+                text: root.single ? root.info.energyText + " " + root.info.ion : (root.ok ? i18n.tn("beam.count", root.info.ids.length, {}) : i18n.t1("beam.pick"))
                 role: "heading"
                 formulas: false
             }
@@ -127,7 +127,7 @@ Item {
                 x: headText.width + Theme.space5
                 width: Math.max(220, Math.min(420, head.width - x - degRow.width - Theme.space5))
                 anchors.verticalCenter: parent.verticalCenter
-                placeholder: "Si 3 MeV 2+ のように名前を打つと値が入ります"
+                placeholder: i18n.t1("beam.quick.placeholder")
                 onAccepted: root.applyQuick()
             }
             Row {
@@ -152,7 +152,7 @@ Item {
                 }
                 MixedText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "ディグレーダー"
+                    text: i18n.t1("beam.degrader")
                     role: "bodyStrong"
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: degToggle.toggled(!degToggle.checked) }
                 }
@@ -160,7 +160,7 @@ Item {
                     objectName: "beam.degraderJump"
                     visible: root.degOn
                     anchors.verticalCenter: parent.verticalCenter
-                    compact: true; kind: "quiet"; icon: "chevronDown"; text: "下で編集"
+                    compact: true; kind: "quiet"; icon: "chevronDown"; text: i18n.t1("beam.degrader_jump")
                     onClicked: root.jumpToDegrader()
                 }
             }
@@ -217,7 +217,7 @@ Item {
                 spacing: Theme.space5
                 Column {
                     spacing: 4
-                    MixedText { text: "イオン"; role: "caption"; muted: true }
+                    MixedText { text: i18n.t1("beam.field.ion"); role: "caption"; muted: true }
                     Row {
                         spacing: Theme.space1
                         TextField {
@@ -225,7 +225,7 @@ Item {
                             objectName: "beam.ion"
                             width: 80
                             value: root.ok && !root.isMixed(root.info.ion) ? root.val(root.info.ion) : ""
-                            placeholder: root.ok && root.isMixed(root.info.ion) ? "混在" : ""
+                            placeholder: root.ok && root.isMixed(root.info.ion) ? i18n.t1("beam.mixed") : ""
                             hint: root.ionHint; hintDanger: true
                             onEngaged: root.engage("ion")
                             onEdited: (t) => root.ionHint = backend.edit("beam", root.info.ids, "ion", t)
@@ -234,14 +234,14 @@ Item {
                             id: ptButton
                             objectName: "beam.periodicButton"
                             height: Theme.fieldHeight
-                            compact: true; kind: "secondary"; text: "周期表"
+                            compact: true; kind: "secondary"; text: i18n.t1("beam.periodic")
                             onClicked: ptPop.show()
                         }
                     }
                 }
                 Column {
                     spacing: 4
-                    MixedText { text: "エネルギー"; role: "caption"; muted: true }
+                    MixedText { text: i18n.t1("beam.field.energy"); role: "caption"; muted: true }
                     Row {
                         spacing: Theme.space1
                         NumberField {
@@ -254,7 +254,7 @@ Item {
                             onEngaged: root.engage("energy")
                             onEdited: (t) => {
                                 var v = Number(t.replace(",", "."));
-                                root.energyHint = t.trim() === "" || isNaN(v) ? "エネルギーは数で入力してください。"
+                                root.energyHint = t.trim() === "" || isNaN(v) ? i18n.t1("beam.err.energy_nan")
                                                 : backend.edit("beam", root.info.ids, "energy_keV", String(root.toKeV(v)));
                             }
                         }
@@ -269,7 +269,7 @@ Item {
                 }
                 Column {
                     spacing: 4
-                    MixedText { text: "入射角"; role: "caption"; muted: true }
+                    MixedText { text: i18n.t1("beam.field.angle"); role: "caption"; muted: true }
                     NumberField {
                         objectName: "beam.angle"
                         width: 90
@@ -284,7 +284,7 @@ Item {
                 }
                 Column {
                     spacing: 4
-                    MixedText { text: "価数（任意）"; role: "caption"; muted: true }
+                    MixedText { text: i18n.t1("beam.field.charge"); role: "caption"; muted: true }
                     NumberField {
                         objectName: "beam.charge"
                         width: 84
@@ -302,7 +302,7 @@ Item {
             Column {
                 visible: root.ok
                 spacing: 4
-                MixedText { text: "質量"; role: "caption"; muted: true }
+                MixedText { text: i18n.t1("beam.field.mass"); role: "caption"; muted: true }
                 Row {
                     spacing: Theme.space3
                     NumberField {
@@ -322,8 +322,8 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         role: "caption"
                         muted: true
-                        text: !root.single ? "" : root.info.mass == null ? "既定（最多同位体）"
-                              : (root.info.massSource !== "" ? "出典：" + root.info.massSource : "出典なし")
+                        text: !root.single ? "" : root.info.mass == null ? i18n.t1("beam.mass.default")
+                              : (root.info.massSource !== "" ? i18n.t("beam.mass.source", {source: root.info.massSource}) : i18n.t1("beam.no_source"))
                         maxWidth: 220
                     }
                 }
@@ -335,8 +335,7 @@ Item {
                 wrapMode: Text.Wrap
                 role: "caption"
                 muted: true
-                text: "質量の欄を押すと右に文献の候補が出ます（既定は SRIM の原子データの最多同位体）。"
-                      + "価数は TRIM に渡さず、照射の計画の価数 q の既定になります。"
+                text: i18n.t1("beam.note.mass")
             }
 
             // ---- イオン数（次へ：計算 で作る計算に入る）----
@@ -344,13 +343,13 @@ Item {
             Row {
                 objectName: "beam.ionsRow"
                 spacing: Theme.space3
-                MixedText { anchors.verticalCenter: parent.verticalCenter; text: "イオン数"; role: "bodyStrong" }
+                MixedText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("beam.ions.title"); role: "bodyStrong" }
                 NumberField {
                     objectName: "beam.ions"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 130
                     value: String(backend.flowIons)
-                    unit: "個"
+                    unit: i18n.tn("beam.ions.unit", Number(backend.flowIons) === 1 ? 1 : 2, {})
                     step: 1000
                     hint: root.ionsHint; hintDanger: true
                     onEdited: (t) => root.ionsHint = backend.setFlowIons(t)
@@ -361,7 +360,7 @@ Item {
                     wrapMode: Text.Wrap
                     role: "caption"
                     muted: true
-                    text: "計算 1 件で撃つ数。10 倍でばらつき約 1/3・時間約 10 倍。計算の段でも 1 件ずつ変えられます"
+                    text: i18n.t1("beam.ions.note")
                 }
             }
 
@@ -372,8 +371,8 @@ Item {
                 spacing: Theme.space1
                 Row {
                     spacing: Theme.space2
-                    MixedText { text: "使うビーム"; role: "bodyStrong" }
-                    MixedText { text: "押して選ぶ・外す（複数選べます）"; role: "caption"; muted: true; anchors.baseline: parent.children[0].baseline }
+                    MixedText { text: i18n.t1("beam.use.title"); role: "bodyStrong" }
+                    MixedText { text: i18n.t1("beam.use.note"); role: "caption"; muted: true; anchors.baseline: parent.children[0].baseline }
                 }
                 Flow {
                     width: parent.width
@@ -405,7 +404,7 @@ Item {
                     AppButton {
                         objectName: "beam.new"
                         height: 36
-                        kind: "quiet"; icon: "plus"; text: "新しいビーム"
+                        kind: "quiet"; icon: "plus"; text: i18n.t1("beam.new")
                         onClicked: backend.create("beam")
                     }
                 }
@@ -421,17 +420,26 @@ Item {
                 spacing: Theme.space3
                 Row {
                     spacing: Theme.space3
-                    MixedText { text: "ディグレーダー"; role: "bodyStrong" }
+                    MixedText { text: i18n.t1("beam.degrader"); role: "bodyStrong" }
                     MixedText {
+                        objectName: "beam.degraderSummary"
+                        visible: root.degId !== ""
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.degId !== "" ? root.degSummary.text || "" : "ホイールの穴と箔でエネルギーを散らす。種類ごとの計算と合成を同時に出します"
+                        text: root.degSummary.text || ""
+                        role: "caption"; muted: true
+                        maxWidth: content.width - 140
+                    }
+                    MixedText {
+                        visible: root.degId === ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: i18n.t1("beam.deg.note_empty")
                         role: "caption"; muted: true
                         maxWidth: content.width - 140
                     }
                 }
                 Column {
                     spacing: 4
-                    MixedText { text: "使うディグレーダー（押して付け替える。ほかのビームと使い回せます）"; role: "caption"; muted: true }
+                    MixedText { text: i18n.t1("beam.deg.pick"); role: "caption"; muted: true }
                     Flow {
                         width: content.width
                         spacing: Theme.space2
@@ -459,7 +467,7 @@ Item {
                                     MixedText { anchors.verticalCenter: parent.verticalCenter; text: dchip.modelData.name; formulas: false; medium: dchip.on }
                                     MixedText {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: dchip.modelData.errors.length > 0 ? "未完成" : (dchip.modelData.mode === "slots" ? dchip.modelData.nSlots + " スロット" : "割合")
+                                        text: dchip.modelData.errors.length > 0 ? i18n.t1("beam.deg.incomplete") : (dchip.modelData.mode === "slots" ? i18n.tn("beam.deg.slots", dchip.modelData.nSlots, {}) : i18n.t1("beam.deg.fractions"))
                                         role: "caption"
                                         color: dchip.modelData.errors.length > 0 ? Theme.danger : Theme.textMuted
                                     }
@@ -472,27 +480,27 @@ Item {
                                 required property var modelData
                                 objectName: "beam.degraderPreset." + modelData.id
                                 height: 36
-                                kind: "quiet"; icon: "plus"; text: modelData.name + "から作る"
+                                kind: "quiet"; icon: "plus"; text: i18n.t("beam.deg.from_preset", {name: modelData.name})
                                 onClicked: root.attachNew(backend.degraders.createFromPreset(modelData.id))
                             }
                         }
                         AppButton {
                             objectName: "beam.degraderNewSlots"
                             height: 36
-                            kind: "quiet"; icon: "plus"; text: "スロットで作る"
+                            kind: "quiet"; icon: "plus"; text: i18n.t1("beam.deg.new_slots")
                             onClicked: root.attachNew(backend.degraders.createEmpty("slots"))
                         }
                         AppButton {
                             objectName: "beam.degraderNewFractions"
                             height: 36
-                            kind: "quiet"; icon: "plus"; text: "割合で作る"
+                            kind: "quiet"; icon: "plus"; text: i18n.t1("beam.deg.new_fractions")
                             onClicked: root.attachNew(backend.degraders.createEmpty("fractions"))
                         }
                     }
                 }
                 MixedText {
                     visible: root.degId === ""
-                    text: "上から選ぶか、新しく作ってください（まだ付いていません）"
+                    text: i18n.t1("beam.deg.unattached")
                     role: "caption"; color: Theme.danger
                 }
                 DegraderEditor {
@@ -522,13 +530,13 @@ Item {
             Item {
                 width: pt.width
                 height: 24
-                MixedText { anchors.verticalCenter: parent.verticalCenter; text: "イオンを選ぶ"; role: "bodyStrong" }
+                MixedText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("beam.pt.title"); role: "bodyStrong" }
                 MixedText {
                     objectName: "beam.ionPopup.hot"
                     readonly property var e: pt.elementOf(pt.hot)
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: e ? e.symbol + "　" + e.name + "　Z " + e.z + (e.symbol === ptPop.cur ? "（いまのイオン）" : "") : ""
+                    text: e ? i18n.t(e.symbol === ptPop.cur ? "beam.pt.hot_current" : "beam.pt.hot", {symbol: e.symbol, name: e.name, z: e.z}) : ""
                     formulas: false
                     muted: true
                 }
@@ -541,7 +549,7 @@ Item {
                 onToggled: (s) => root.chooseIon(s)
             }
             UiText {
-                text: "押すと決まります。← → ↑ ↓ で動かして Enter、Esc で閉じる"
+                text: i18n.t1("beam.pt.help")
                 role: "caption"
                 muted: true
             }
@@ -554,20 +562,20 @@ Item {
         id: bar
         anchors.bottom: parent.bottom
         width: parent.width
-        note: root.fl.materials.length === 0 ? "撃つ材料がまだありません。1 材料で選んでください"
-              : root.fl.pairs > 0 ? root.fl.beams.map(function (b) { return b.title }).join("・") + " → " + root.fl.materials.map(function (m) { return m.name }).join("・")
-              : "撃つビームを選んでください"
-        noteDetail: root.fl.pairs > 0 ? "イオン " + root.thousands(backend.flowIons) + " 個で計算を " + root.fl.pairs + " 件作ります。並列数は次の段で決めます" : ""
+        note: root.fl.materials.length === 0 ? i18n.t1("beam.bar.no_material")
+              : root.fl.pairs > 0 ? root.fl.beams.map(function (b) { return b.title }).join(i18n.t1("beam.sep")) + " → " + root.fl.materials.map(function (m) { return m.name }).join(i18n.t1("beam.sep"))
+              : i18n.t1("beam.bar.no_beam")
+        noteDetail: root.fl.pairs > 0 ? i18n.tn("beam.bar.detail", root.fl.pairs, {ions: root.thousands(backend.flowIons)}) : ""
         AppButton {
             objectName: "beam.duplicate"
             visible: root.ok
-            kind: "secondary"; icon: "copy"; text: "複製"
+            kind: "secondary"; icon: "copy"; text: i18n.t1("beam.duplicate")
             onClicked: backend.duplicate("beam", root.ok ? root.info.ids : [])
         }
         AppButton {
             objectName: "beam.makeCalc"
             kind: "primary"
-            text: "次へ：計算" + (root.fl.pairs > 1 ? "（" + root.fl.pairs + " 件）" : ""); keys: ["Ctrl", "Enter"]
+            text: root.fl.pairs > 1 ? i18n.t("beam.next_n", {n: root.fl.pairs}) : i18n.t1("beam.next"); keys: ["Ctrl", "Enter"]
             enabled: root.fl.pairs > 0
             onClicked: backend.createFlowCalcs()
         }

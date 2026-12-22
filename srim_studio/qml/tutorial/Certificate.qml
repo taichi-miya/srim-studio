@@ -10,6 +10,7 @@ Rectangle {
     readonly property var p: backend.tour.progress
     readonly property var lp: Theme.lightPalette()
     readonly property var chs: p.chapters || []
+    function sansSpan(t) { return "<span style=\"font-family:'" + Theme.fontSans + "'\">" + t + "</span>" }
     readonly property int s: 2          // 画面の文字の大きさ（Theme）の 2 倍で描く（1600 px の紙）
     width: 1600
     height: 1132
@@ -27,12 +28,12 @@ Rectangle {
         width: parent.width - 240
         spacing: 26
         Text {
-            text: "SRIM Studio 認定"
+            text: i18n.t1("tour.cert.title")
             font.family: Theme.fontSans; font.pixelSize: Theme.heading * root.s; font.weight: Theme.weightStrong
             color: root.lp.accent
         }
         Text {
-            text: "SiC に Si を打つ 1 本の計算を、材料の設定・ビームの設定・計算・結果の分析まで、本物の画面で自分で通しました。"
+            text: i18n.t1("tour.cert.body")
             width: parent.width; wrapMode: Text.Wrap
             font.family: Theme.fontSans; font.pixelSize: Theme.caption * root.s
             lineHeight: Theme.lineHeading; lineHeightMode: Text.FixedHeight
@@ -40,7 +41,7 @@ Rectangle {
         }
         Column {
             spacing: 8
-            Text { text: "名前"; font.family: Theme.fontSans; font.pixelSize: Theme.title; color: root.lp.textMuted }
+            Text { text: i18n.t1("tour.cert.name"); font.family: Theme.fontSans; font.pixelSize: Theme.title; color: root.lp.textMuted }
             Text {
                 objectName: "certificate.name"
                 visible: (root.p.name || "") !== ""
@@ -80,20 +81,31 @@ Rectangle {
                         fallbackText: root.lp.text
                     }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.badgeName; font.family: Theme.fontSans; font.pixelSize: Theme.caption * root.s; color: root.lp.text }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "第 " + modelData.id + " 章　" + modelData.title; font.family: Theme.fontSans; font.pixelSize: Theme.title; color: root.lp.textMuted }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: i18n.t("tour.chapter_title", {id: modelData.id, title: modelData.title}); font.family: Theme.fontSans; font.pixelSize: Theme.title; color: root.lp.textMuted }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.earnedAt || "—"; font.family: Theme.fontNum; font.pixelSize: Theme.title; color: root.lp.textMuted }
                 }
             }
         }
         Row {
             spacing: 24
-            Text { text: "認定の日 " + (root.p.certifiedAt || "—"); font.family: Theme.fontNum; font.pixelSize: Theme.caption * root.s; color: root.lp.text }
-            Text { anchors.baseline: parent.children[0].baseline; text: "SRIM Studio " + (root.p.appVersion || "") + "　内容 " + (root.p.contentVersion || ""); font.family: Theme.fontNum; font.pixelSize: Theme.title; color: root.lp.textMuted }
+            // 数字は数字用の書体、語は本文の書体（日本語・英語の語を数字用の書体で描かない）
+            Text {
+                id: certDate
+                textFormat: Text.RichText
+                text: root.sansSpan(i18n.t1("tour.cert.date")) + " " + (root.p.certifiedAt || "—")
+                font.family: Theme.fontNum; font.pixelSize: Theme.caption * root.s; color: root.lp.text
+            }
+            Text {
+                anchors.baseline: certDate.baseline
+                textFormat: Text.RichText
+                text: "SRIM Studio " + (root.p.appVersion || "") + root.sansSpan("&nbsp;&nbsp;&nbsp;&nbsp;" + i18n.t1("tour.cert.content")) + " " + (root.p.contentVersion || "")
+                font.family: Theme.fontNum; font.pixelSize: Theme.title; color: root.lp.textMuted
+            }
         }
     }
     Text {
         x: 120; y: root.height - 112
-        text: "この PC の SRIM Studio が発行した記録です。所属機関の資格・単位ではありません。"
+        text: i18n.t1("tour.cert.disclaimer")
         font.family: Theme.fontSans; font.pixelSize: Theme.title
         color: root.lp.textMuted
     }

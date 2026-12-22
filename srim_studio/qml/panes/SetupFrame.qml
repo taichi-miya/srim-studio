@@ -67,16 +67,16 @@ Item {
         return 0;
     }
     readonly property string caption: {
-        if (stage === 0) return step === 0 ? "材料を選ぶ" : "先に材料を選ぶ";
+        if (stage === 0) return step === 0 ? i18n.t1("shell.setup.choose_material") : i18n.t1("shell.setup.choose_material_first");
         var m = fl.materials.length > 0 ? fl.materials[0] : null;
-        var mname = m ? m.name + (fl.materials.length > 1 ? " ほか" : "") : "";
-        if (step === 0 || stage === 1) return mname + "　" + layers.length + " 層　" + fmt(thick(layers)) + " µm";
-        if (stage === 2) return (fl.beams.length > 0 ? fl.beams[0].title : "") + (wheel.length > 0 ? " → ホイール" : "") + " → " + mname;
+        var mname = m ? (fl.materials.length > 1 ? i18n.t("shell.setup.and_others", {"name": m.name}) : m.name) : "";
+        if (step === 0 || stage === 1) return i18n.tn("shell.setup.material_layers", layers.length, {"name": mname, "thick": fmt(thick(layers))});
+        if (stage === 2) return i18n.t(wheel.length > 0 ? "shell.setup.beam_wheel_to_material" : "shell.setup.beam_to_material", {"beam": fl.beams.length > 0 ? fl.beams[0].title : "", "material": mname});
         if (step === 3 && seqInfo && seqInfo.batchCount > 0)
-            return batchIndex > 0 ? seqInfo.batchCount + " バッチのうち " + batchIndex + " 番目" : "未配置のバッチ";
-        if (root.degCalc) return "ディグレーダー：種類ごとのジョブ"
-        if (plan.undecided === true) return "本数は見積もりで決めます";
-        return plan.view && plan.view.chunks > 1 ? plan.view.lanes + " 本 × " + plan.view.rounds + " 回 ＝ " + plan.view.chunks + " チャンク" : "分けずに 1 本";
+            return batchIndex > 0 ? i18n.t("shell.setup.batch_position", {"count": seqInfo.batchCount, "index": batchIndex}) : i18n.t1("shell.setup.unplaced_batch");
+        if (root.degCalc) return i18n.t1("shell.setup.degrader_jobs")
+        if (plan.undecided === true) return i18n.t1("shell.setup.lanes_by_estimate");
+        return plan.view && plan.view.chunks > 1 ? i18n.t("shell.setup.chunks", {"lanes": plan.view.lanes, "rounds": plan.view.rounds, "chunks": plan.view.chunks}) : i18n.t1("shell.setup.not_split");
     }
 
     FlowSteps {
@@ -84,13 +84,13 @@ Item {
         x: Theme.space3
         width: parent.width - 2 * Theme.space3
         height: root.stepsH
-        labels: ["材料", "ビーム", "計算", "シーケンス"]
+        labels: [i18n.t1("shell.kind.material"), i18n.t1("shell.kind.beam"), i18n.t1("shell.kind.calc"), i18n.t1("shell.kind.sequence")]
         current: root.step
         done: [root.hasMat, root.hasBeam, root.calcId !== "" && root.step > 2, false]
-        details: [root.hasMat ? (root.fl.materials.length === 1 ? root.fl.materials[0].name : root.fl.materials.length + " 件") : "",
-                  root.hasBeam ? (root.fl.beams.length === 1 ? root.fl.beams[0].title : root.fl.beams.length + " 件") : "",
+        details: [root.hasMat ? (root.fl.materials.length === 1 ? root.fl.materials[0].name : i18n.tn("shell.count_items", root.fl.materials.length, {})) : "",
+                  root.hasBeam ? (root.fl.beams.length === 1 ? root.fl.beams[0].title : i18n.tn("shell.count_items", root.fl.beams.length, {})) : "",
                   root.calcInfo !== null && root.calcInfo.rows.length > 0 ? root.calcInfo.rows[0].mode : "",
-                  root.seqInfo && root.seqInfo.batchCount !== undefined ? root.seqInfo.batchCount + " バッチ" : ""]
+                  root.seqInfo && root.seqInfo.batchCount !== undefined ? i18n.tn("shell.count_batches", root.seqInfo.batchCount, {}) : ""]
         detailFormulas: [root.fl.materials.length === 1 ? root.fl.materials[0].isFormula : false, false, false, false]
         onStepClicked: (i) => { if (i === 1) backend.goToBeams(); else backend.step = i }
     }
@@ -115,7 +115,7 @@ Item {
         color: "transparent"
         border.width: 1
         border.color: Theme.line
-        UiText { x: 12; y: 8; text: "いまのバッチ"; role: "caption"; muted: true }
+        UiText { x: 12; y: 8; text: i18n.t1("shell.setup.current_batch"); role: "caption"; muted: true }
         Scene {
             objectName: "schematicScene"
             x: 12; y: 30

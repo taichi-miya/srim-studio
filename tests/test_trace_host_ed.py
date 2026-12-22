@@ -10,7 +10,7 @@ import pytest
 
 from srim_studio.core.candinfo import ed_info, ed_tags
 from srim_studio.core.ed import load_db, recommend
-from srim_studio.core.ed.recommend import TRACE_MAX_AT_PCT, TRACE_NOTE, TRACE_TAG
+from srim_studio.core.ed.recommend import TRACE_MAX_AT_PCT, trace_note, trace_tag
 from srim_studio.core.ed.srim_usage import load_srim_usage
 from srim_studio.core.elements import parse_formula
 from srim_studio.core.materials import _source_label
@@ -37,7 +37,7 @@ def test_trace_n_in_steel_uses_host_record(db):
     d = n.record
     assert d.value_eV == fe.record.value_eV and d.source_id == fe.record.source_id and d.locator == fe.record.locator
     assert d.borrowed_from == fe.record.id and d.borrowed_host == "Fe" and d.element == "N"
-    assert d.grade == "C" and TRACE_NOTE in d.grade_reason_ja and TRACE_NOTE in n.reason_ja
+    assert d.grade == "C" and trace_note() in d.grade_reason and trace_note() in n.reason
     assert d.id not in {r.id for r in db[0]}   # データには無い（規則で作る）
 
 
@@ -87,10 +87,10 @@ def test_tags_and_info_card(db):
     recs, srcs = db
     d = _rec(F82H, db, "N").record
     tags = ed_tags(d, srcs.get(d.source_id))
-    assert any(t["text"] == TRACE_TAG for t in tags)
+    assert any(t["text"] == trace_tag() for t in tags)
     info = ed_info(d, srcs.get(d.source_id))
     rows = {r["label"]: r["text"] for r in info["rows"]}
-    assert TRACE_NOTE in rows["きまり"] and d.borrowed_from in rows["流用元"]
+    assert trace_note() in rows["きまり"] and d.borrowed_from in rows["流用元"]
     assert info["grade"] == "C" and info["doi"] == srcs[d.source_id].doi
 
 
@@ -137,7 +137,7 @@ def test_backend_lists_and_applies_borrowed_value(backend):
     c = backend.edCandidates(mid, 0, "O", "", "citations")
     top = c[0]
     assert top["id"].startswith("trace.O.from.") and top["recommended"] and top["grade"] == "C"
-    assert top["label"] == "母相 Al の値を流用" and any(t["text"] == TRACE_TAG for t in top["tags"])
+    assert top["label"] == "母相 Al の値を流用" and any(t["text"] == trace_tag() for t in top["tags"])
     o = next(a for a in backend.ws.materials[mid].layers[0].material.atoms if a.symbol == "O")
     al = next(a for a in backend.ws.materials[mid].layers[0].material.atoms if a.symbol == "Al")
     assert o.e_d == al.e_d and o.ed_source.endswith("（母相 Al の値を流用）") and top["applied"]

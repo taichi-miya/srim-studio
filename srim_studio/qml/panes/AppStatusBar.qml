@@ -41,7 +41,7 @@ Item {
         id: bar
         anchors.fill: parent
         srimOk: backend.srimOk
-        srimText: backend.srimOk ? "SRIM-2013 を検出" : backend.srimText
+        srimText: backend.srimOk ? i18n.t1("shell.status.srim_detected") : backend.srimText
 
         lead: [
             BusyMark { objectName: "statusBusy"; active: root.busy || root.estimating; visible: active; anchors.verticalCenter: parent ? parent.verticalCenter : undefined },
@@ -63,9 +63,9 @@ Item {
             spacing: 6
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             readonly property var stations: [
-                { "key": "estimate", "label": root.estimating ? "見積もり中" : "見積もり", "on": root.estimating, "count": root.estimating ? root.run.estimatingCount : 0 },
-                { "key": "wait", "label": "待ち", "on": root.waiting > 0, "count": root.waiting },
-                { "key": "run", "label": root.busy ? "実行中" : "実行", "on": root.busy, "count": root.degBusy ? 1 : root.run.runningCount }
+                { "key": "estimate", "label": root.estimating ? i18n.t1("shell.status.estimating") : i18n.t1("shell.status.estimate"), "on": root.estimating, "count": root.estimating ? root.run.estimatingCount : 0 },
+                { "key": "wait", "label": i18n.t1("shell.status.queued"), "on": root.waiting > 0, "count": root.waiting },
+                { "key": "run", "label": root.busy ? i18n.t1("shell.status.running") : i18n.t1("shell.status.run"), "on": root.busy, "count": root.degBusy ? 1 : root.run.runningCount }
             ]
             Repeater {
                 model: pipe.stations
@@ -105,31 +105,31 @@ Item {
         }
         StatusItem {
             objectName: "statusConcurrency"
-            label: "並列数"
+            label: i18n.t1("shell.status.parallel")
             MixedText {
                 text: root.run.concurrency > 0 ? root.run.concurrency + " / " + backend.workers
-                                               : "上限 " + backend.workers
+                                               : i18n.t("shell.status.parallel_max", {"n": backend.workers})
                 role: "caption"; medium: true
             }
         }
         StatusItem {   // 自己確認で描画の停止を自動で切ったときだけ（設定はオンのまま）
             objectName: "statusNoDraw"
             visible: backend.noDraw.state === "failed"
-            label: "描画の停止"
-            MixedText { text: "自動で切りました"; role: "caption"; medium: true; formulas: false; color: Theme.danger }
+            label: i18n.t1("shell.status.nodraw")
+            MixedText { text: i18n.t1("shell.status.nodraw_off"); role: "caption"; medium: true; formulas: false; color: Theme.danger }
         }
         StatusItem {
             id: runItem
             objectName: "statusRunning"
             visible: root.busy
-            label: root.run.checking ? "確認中" : ""          // 「実行中」は左の模式図が言う
+            label: root.run.checking ? i18n.t1("shell.status.checking") : ""          // 「実行中」は左の模式図が言う
             readonly property real progress: root.degBusy ? root.deg.progress : root.run.progress
             readonly property var seqRun: { var h = backend.seq.history; for (var i = 0; i < h.length; i++) if (h[i].state === "running") return h[i]; return null }
             MixedText {
                 visible: !root.run.checking
                 text: runItem.seqRun !== null ? runItem.seqRun.title + " " + runItem.seqRun.progressText
-                      : root.degBusy ? "ディグレーダー " + root.deg.jobs.length + " 本"
-                      : root.run.runningCount + " 件"
+                      : root.degBusy ? i18n.tn("shell.status.degrader_jobs", root.deg.jobs.length, {})
+                      : i18n.tn("shell.count_items", root.run.runningCount, {})
                 role: "caption"; medium: true
                 maxWidth: 220
             }
@@ -142,19 +142,19 @@ Item {
         }
         StatusItem {
             objectName: "statusEstimate"
-            label: "見積もり"
+            label: i18n.t1("shell.status.estimate")
             visible: root.showEstimate && !root.busy
-            MixedText { text: backend.selection.length + " 件"; role: "caption" }
+            MixedText { text: i18n.tn("shell.count_items", backend.selection.length, {}); role: "caption" }
             MixedText { text: root.estimate ? root.estimate.totalText : ""; role: "caption"; medium: true }
         }
         StatusItem {
             objectName: "statusRemaining"
-            label: "残り"
+            label: i18n.t1("shell.status.remaining")
             visible: root.busy
             Item {          // 秒が変わっても幅が揺れないよう、いちばん長い形（「59 分 59 秒」）の幅を取っておく
                 width: Math.max(remainText.implicitWidth, remainMeasure.implicitWidth)
                 height: remainText.height
-                MixedText { id: remainMeasure; visible: false; text: "59 分 59 秒"; role: "caption"; medium: true }
+                MixedText { id: remainMeasure; visible: false; text: i18n.t1("shell.status.remaining_widest"); role: "caption"; medium: true }
                 MixedText {
                     id: remainText
                     objectName: "statusRemainingText"
@@ -166,7 +166,7 @@ Item {
         }
         StatusItem {
             objectName: "statusFinish"
-            label: "終了予定"
+            label: i18n.t1("shell.status.finish")
             value: !root.busy ? "—" : root.degBusy ? (root.remainingSec >= 0 ? root.clock(root.remainingSec) : "—") : root.run.finishAllText
             accent: root.busy
         }
@@ -176,7 +176,7 @@ Item {
             kind: "danger"
             compact: true
             height: 24
-            text: root.armed ? "中止する（TRIM を止めます）" : "中止"
+            text: root.armed ? i18n.t1("shell.status.cancel_confirm") : i18n.t1("shell.status.cancel")
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             onClicked: {
                 if (root.armed) { root.armed = false; disarm.stop(); if (root.degBusy) backend.degraders.cancel(); else backend.run.cancel() }

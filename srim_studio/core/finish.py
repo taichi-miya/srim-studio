@@ -12,6 +12,7 @@ import re
 from ctypes import wintypes
 from pathlib import Path
 
+from srim_studio import i18n
 from .srimtxt import is_table_row
 
 # 判定の順（どれか 1 つでも外れたら止めずに、今までどおり終わるのを待つ）：
@@ -82,7 +83,7 @@ def open_files(process_handle: int) -> list[str]:
     count = ctypes.c_size_t.from_buffer(buf, 0).value
     head = 2 * ctypes.sizeof(ctypes.c_size_t)
     if head + count * ctypes.sizeof(_HandleEntry) > size:
-        raise OSError("ハンドルの一覧が壊れています")
+        raise OSError(i18n.t("run.finish.handle_list"))
     entries = (_HandleEntry * count).from_buffer(buf, head)
     me = k32.GetCurrentProcess()
     out = []
@@ -140,7 +141,7 @@ def read_exclusive(path, read: bool = True) -> bytes:
     k32 = _file_api()
     h = k32.CreateFileW(str(path), _GENERIC_READ, 0, None, _OPEN_EXISTING, 0x80, None)
     if h is None or h == _INVALID:
-        raise OSError(ctypes.get_last_error(), "共有なしで開けません", str(path))
+        raise OSError(ctypes.get_last_error(), i18n.t("run.finish.open_exclusive"), str(path))
     try:
         if not read:
             return b""
@@ -160,28 +161,28 @@ def read_exclusive(path, read: bool = True) -> bytes:
 def output_problem(name: str, data: bytes, n_ions: int, calc: int) -> str | None:
     """出力 1 つの中身が終わりまであるか。あれば None、なければ理由。name は拡張子なしの大文字（RANGE など）。"""
     if not data.endswith(b"\r\n"):
-        return f"{name}.txt が CRLF で終わっていません"
+        return i18n.t("run.finish.no_crlf", name=name)
     text = data.decode("latin-1")
     m = _TOTAL_RE.search(text)
     if name == "TDATA":
         if m is None or not m.group(1).isdigit() or int(m.group(1)) != n_ions:
-            return "TDATA.txt の Total Ions calculated がチャンクのイオン数と合いません"
+            return i18n.t("run.finish.tdata_total")
         if "LATERAL.txt" not in text.rstrip().rsplit("\n", 1)[-1]:
-            return "TDATA.txt の最後の行がありません"
+            return i18n.t("run.finish.tdata_last")
         return None
     if name == "NOVAC" and calc == 1:
-        return None if "NO Replacement Collisions" in text else "NOVAC.txt の中身が想定と違います"
+        return None if "NO Replacement Collisions" in text else i18n.t("run.finish.novac_content")
     if m is None:
-        return f"{name}.txt に Total Ions calculated がありません"
+        return i18n.t("run.finish.total_missing", name=name)
     try:
         total = float(m.group(1))
     except ValueError:
-        return f"{name}.txt の Total Ions calculated を読めません"
+        return i18n.t("run.finish.total_unreadable", name=name)
     if total != n_ions:    # 突き抜けたイオンがあると端数になる。そのときは止めずに待つ
-        return f"{name}.txt の Total Ions calculated（{m.group(1)}）がチャンクのイオン数と違います"
+        return i18n.t("run.finish.total_mismatch", name=name, total=m.group(1))
     rows = sum(1 for ln in text.split("\r\n") if is_table_row(ln))
     if rows != TABLE_ROWS:
-        return f"{name}.txt の表が {rows} 行です"
+        return i18n.t("run.finish.table_rows", name=name, rows=rows)
     return None
 
 
@@ -203,30 +204,30 @@ def verify_done(process_handle: int, worker_dir: Path, n_ions: int, calc: int, d
     try:
         opened = open_files(process_handle)
     except OSError as e:
-        return f"TRIM が開いているファイルを読めません（{e}）", []
+        return i18n.t("run.finish.open_files", error=e), []
     root = _real(w)
     temps = []
     for p in opened:
         rp = _real(p)
         if rp == root or rp.startswith(root + os.sep):
             if not os.path.isdir(p):
-                return f"TRIM がまだ {Path(p).name} を開いています", []
+                return i18n.t("run.finish.still_open", name=Path(p).name), []
         elif _TEMP_RE.match(Path(p).name):
             temps.append(p)
     for p in sorted((w / "SRIM Outputs").glob("*.txt")) + expected_files(w, disk):
         if not p.is_file():
-            return f"{p.name} がありません", []
+            return i18n.t("run.finish.file_missing", name=p.name), []
     for p in expected_files(w, disk):
         main = p.parent == w
         try:
             data = read_exclusive(p, read=main)
         except OSError as e:
-            return f"{p.name} を共有なしで開けません（{e}）", []
+            return i18n.t("run.finish.open_exclusive_file", name=p.name, error=e), []
         if main and (why := output_problem(p.stem.upper(), data, n_ions, calc)):
             return why, []
     for p in sorted((w / "SRIM Outputs").glob("*.txt")):   # 期待していないディスク出力も閉じていること
         try:
             read_exclusive(p, read=False)
         except OSError as e:
-            return f"{p.name} を共有なしで開けません（{e}）", []
+            return i18n.t("run.finish.open_exclusive_file", name=p.name, error=e), []
     return None, temps

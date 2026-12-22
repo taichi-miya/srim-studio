@@ -18,16 +18,18 @@ from pathlib import Path
 import numpy as np
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
+from srim_studio import i18n
 from srim_studio.core import srmodule
 from srim_studio.core.activity import EtaSmoother, fmt_remaining
 from srim_studio.core.analysis import dpa_per_fluence, nice_ticks
 from srim_studio.core.batch import to_job, validate
 from srim_studio.core.config import resolve_srim_dir
-from srim_studio.core.degrader import (DEGRADER_FILE, KIND_JA, KINDS, MODES, SHIELD_SIGMAS, Degrader, DegraderEntry, DegraderError, builtin_presets,
+from srim_studio.core.degrader import (DEGRADER_FILE, KINDS, MODES, SHIELD_SIGMAS, Degrader, DegraderEntry, DegraderError, builtin_presets,
                                        check_shields, degrader_from_preset, finish, foil_estimates, frac_text, mix,
                                        plan_jobs, run_plan, safe_dir_name, to_fractions, to_slots)
 from srim_studio.core.degrader import validate as validate_degrader
 from srim_studio.core.experiment import parse_quantity
+from srim_studio.core.messages import coded, coded_error, coded_join, error_value, render, saved_value
 from srim_studio.core.materials import Material, material_from_formula
 from srim_studio.core.workspace import _now_iso, delete_degrader, new_id, scan_result_dir, to_jobspec
 
@@ -68,27 +70,27 @@ class DegraderController(QObject):
     def _get(self, did: str) -> Degrader:
         d = self._ws().degraders.get(str(did))
         if d is None:
-            raise DegraderError("ディグレーダーが見つかりません")
+            raise DegraderError("degrader.err.not_found")
         return d
 
     def _summary(self, d: Degrader) -> dict:
         errs, warns = validate_degrader(d)
         used = [b.id for b in self._ws().beams.values() if b.degrader_id == d.id]
         out = {"id": d.id, "name": d.name, "mode": d.mode, "nSlots": d.n_slots, "presetId": d.preset_id,
-               "note": d.note, "errors": errs, "warnings": warns, "usedByBeams": used, "duty": None,
+               "note": d.note, "errors": [str(x) for x in errs], "warnings": [str(x) for x in warns], "usedByBeams": used, "duty": None,
                "dutyText": "", "text": ""}
         if not errs:
             m = mix(d)
             out["duty"], out["dutyText"] = float(m.duty), frac_text(m.duty)
             parts = [f"{e.name()} {frac_text(w)}" for e, w in zip(d.entries, m.weights) if w]
-            out["text"] = "、".join(parts) + f"（ビームが当たる時間 {frac_text(m.duty)}）"
+            out["text"] = i18n.t("degrader.summary", parts=i18n.t("degrader.summary.sep").join(parts), duty=frac_text(m.duty))
         return out
 
     items = Property("QVariantList", lambda s: [s._summary(d) for d in s._ws().degraders.values()], notify=changed)
     presets = Property("QVariantList", lambda s: [
         {"id": p["id"], "name": p["name"], "note": p.get("note", ""),
          "nSlots": len(p["slot_order"]) if "slot_order" in p else sum(int(g["count"]) for g in p["groups"])} for p in builtin_presets()], constant=True)
-    kinds = Property("QVariantList", lambda s: [{"kind": k, "label": KIND_JA[k]} for k in KINDS], constant=True)
+    kinds = Property("QVariantList", lambda s: [{"kind": k, "label": _kind_label(k)} for k in KINDS], constant=True)
     checks = Property("QVariant", lambda s: copy.deepcopy(s._checks), notify=checksChanged)
     run = Property("QVariant", lambda s: copy.deepcopy(s._run_state), notify=runChanged)
 
@@ -108,7 +110,7 @@ class DegraderController(QObject):
         entries = []
         for i, e in enumerate(d.entries):
             entries.append({
-                "index": i, "kind": e.kind, "kindLabel": KIND_JA.get(e.kind, e.kind), "name": e.name(),
+                "index": i, "kind": e.kind, "kindLabel": _kind_label(e.kind), "name": e.name(),
                 "label": e.label, "materialName": e.material.name if e.material else "",
                 "formula": e.material.formula if e.material else e.formula,
                 "density": e.material.density if e.material else None,
@@ -129,7 +131,7 @@ class DegraderController(QObject):
 
         def resolve(formula: str) -> Material:
             if b._atomdata is None:
-                raise ValueError("SRIM の原子データがありません")
+                raise ValueError(i18n.t("degrader.err.atomdata"))
             try:
                 return material_from_formula(formula, formula, None, b._atomdata, b._records, b._sources,
                                              b._cfg.ed_policy, usages=b._usages)
@@ -156,15 +158,15 @@ class DegraderController(QObject):
         p = next((x for x in builtin_presets() if x["id"] == preset_id), None)
         if p is None:
             return ""
-        return self._create(degrader_from_preset(p, new_id("dg"), resolve=self._resolver()), "プリセットから作る")
+        return self._create(degrader_from_preset(p, new_id("dg"), resolve=self._resolver()), i18n.t("degrader.undo.from_preset"))
 
     @Slot(str, result=str)
     def createEmpty(self, mode: str) -> str:
         mode = mode if mode in MODES else "slots"
-        d = Degrader(new_id("dg"), "新しいディグレーダー", mode, 0, [DegraderEntry("open", percent=100.0)])
+        d = Degrader(new_id("dg"), i18n.t("degrader.new_name"), mode, 0, [DegraderEntry("open", percent=100.0)])
         if mode == "slots":
             d.n_slots, d.slot_map = 1, [0]
-        return self._create(d, "ディグレーダーを作る")
+        return self._create(d, i18n.t("degrader.undo.create"))
 
     @Slot(str, result=str)
     def duplicate(self, did: str) -> str:
@@ -172,17 +174,17 @@ class DegraderController(QObject):
             d = copy.deepcopy(self._get(did))
         except DegraderError:
             return ""
-        d.id, d.name, d.used_at = new_id("dg"), f"{d.name} のコピー", ""
-        return self._create(d, "ディグレーダーを複製する")
+        d.id, d.name, d.used_at = new_id("dg"), i18n.t("degrader.copy_name", name=d.name), ""
+        return self._create(d, i18n.t("degrader.undo.duplicate"))
 
     @Slot(str, result=str)
     def remove(self, did: str) -> str:
         if did not in self._ws().degraders:
-            return "ディグレーダーが見つかりません"
+            return i18n.t("degrader.err.not_found")
         used = [b for b in self._ws().beams.values() if b.degrader_id == did]
         if used:
             return delete_degrader(self._ws(), did) or ""
-        self._b._commit("ディグレーダーを削除する", [("degrader", did)], lambda: delete_degrader(self._ws(), did))
+        self._b._commit(i18n.t("degrader.undo.delete"), [("degrader", did)], lambda: delete_degrader(self._ws(), did))
         self.changed.emit()
         return ""
 
@@ -211,33 +213,33 @@ class DegraderController(QObject):
             if key == "name":
                 v = str(value or "").strip()
                 if not v:
-                    raise DegraderError("名前が空です")
+                    raise DegraderError(i18n.t("degrader.err.name_empty"))
                 d.name = v
             elif key == "note":
                 d.note = str(value or "")
             else:
-                raise DegraderError("この項目は編集できません")
-        return self._edit(did, "ディグレーダーを編集する", m)
+                raise DegraderError(i18n.t("degrader.err.field_readonly"))
+        return self._edit(did, i18n.t("degrader.undo.edit"), m)
 
     @Slot(str, str, result=str)
     def addEntry(self, did: str, kind: str) -> str:
         """種類を足す（スロットには置かない。割合は 0 %）。返り値は ""（失敗は理由）。新しい行は末尾。"""
         if kind not in KINDS:
-            return "種別は open・foil・shield のどれかです"
+            return i18n.t("degrader.err.kind_invalid")
 
         def m(d):
             d.entries.append(DegraderEntry(kind))
-        return self._edit(did, "種類を足す", m)
+        return self._edit(did, i18n.t("degrader.undo.add_entry"), m)
 
     @Slot(str, int, result=str)
     def removeEntry(self, did: str, index: int) -> str:
         """種類を消す。その種類を置いていたスロットは未割り当てになる。"""
         def m(d):
             if not 0 <= index < len(d.entries):
-                raise DegraderError("その種類はありません")
+                raise DegraderError(i18n.t("degrader.err.entry_missing"))
             del d.entries[index]
             d.slot_map = [None if v == index else (v - 1 if v is not None and v > index else v) for v in d.slot_map]
-        return self._edit(did, "種類を消す", m)
+        return self._edit(did, i18n.t("degrader.undo.remove_entry"), m)
 
     @Slot(str, int, str, "QVariant", result=str)
     def setEntry(self, did: str, index: int, key: str, value) -> str:
@@ -245,11 +247,11 @@ class DegraderController(QObject):
         遮蔽はビームを止める物として扱うので、旧版の「十分厚い（本人確認）」（declared_stops）は無い。"""
         def m(d):
             if not 0 <= index < len(d.entries):
-                raise DegraderError("その種類はありません")
+                raise DegraderError(i18n.t("degrader.err.entry_missing"))
             e = d.entries[index]
             if key == "kind":
                 if value not in KINDS:
-                    raise DegraderError("種別は open・foil・shield のどれかです")
+                    raise DegraderError(i18n.t("degrader.err.kind_invalid"))
                 e.kind = value
                 if value == "open":
                     e.material, e.thickness_um, e.formula = None, None, ""
@@ -261,41 +263,41 @@ class DegraderController(QObject):
                 else:
                     v = _num(value)
                     if v is None or not v > 0:
-                        raise DegraderError("厚さは 0 より大きくしてください")
+                        raise DegraderError(i18n.t("degrader.err.thickness"))
                     e.thickness_um = v
             elif key == "percent":
                 v = _num(value)
                 if v is None or v < 0:
-                    raise DegraderError("割合は 0 以上の数にしてください")
+                    raise DegraderError(i18n.t("degrader.err.percent"))
                 e.percent = v
             elif key == "formula":
                 f = str(value or "").strip()
                 if not f:
-                    raise DegraderError("化学式が空です")
+                    raise DegraderError(i18n.t("degrader.err.formula_empty"))
                 try:
                     e.material, e.formula = self._resolver()(f), f
                 except ValueError as ex:
                     raise DegraderError(str(ex)) from None
             else:
-                raise DegraderError("この項目は編集できません")
-        return self._edit(did, "種類を編集する", m)
+                raise DegraderError(i18n.t("degrader.err.field_readonly"))
+        return self._edit(did, i18n.t("degrader.undo.edit_entry"), m)
 
     @Slot(str, int, str, int, result=str)
     def setEntryMaterial(self, did: str, index: int, material_id: str, layer: int) -> str:
         """材料の一覧の材料（の層）をそのまま写す。密度・E_d とその出典も一緒に写る。"""
         mo = self._ws().materials.get(material_id)
         if mo is None or not 0 <= layer < len(mo.layers):
-            return "材料が見つかりません"
+            return i18n.t("degrader.err.material_missing")
         mat = copy.deepcopy(mo.layers[layer].material)
 
         def m(d):
             if not 0 <= index < len(d.entries):
-                raise DegraderError("その種類はありません")
+                raise DegraderError(i18n.t("degrader.err.entry_missing"))
             e = d.entries[index]
             if e.kind == "open":
-                raise DegraderError("穴には材料を置けません")
+                raise DegraderError(i18n.t("degrader.err.open_no_material"))
             e.material, e.formula = mat, mat.formula
-        return self._edit(did, "箔の材料を変える", m)
+        return self._edit(did, i18n.t("degrader.undo.material"), m)
 
     def _material_of(self, ref: str) -> Material:
         """"lib:<id>"（材料ライブラリ）・"my:<名前>"（マイ材料）・"<材料 id>"（この作業の材料の 1 層目）。"""
@@ -305,9 +307,9 @@ class DegraderController(QObject):
             from srim_studio.core.library import to_material
             r = next((x for x in b._matlib._resolved() if x["id"] == ref[4:]), None)
             if r is None:
-                raise DegraderError("ライブラリにその材料がありません")
+                raise DegraderError(i18n.t("degrader.err.library_missing"))
             if b._atomdata is None:
-                raise DegraderError("SRIM の原子データがありません")
+                raise DegraderError(i18n.t("degrader.err.atomdata"))
             try:
                 return to_material(r, b._atomdata)
             except ValueError as e:
@@ -316,11 +318,11 @@ class DegraderController(QObject):
             from srim_studio.core.materials import user_presets
             m = next((x for x in user_presets() if x.name == ref[3:]), None)
             if m is None:
-                raise DegraderError("マイ材料にその名前がありません")
+                raise DegraderError(i18n.t("degrader.err.mine_missing"))
             return copy.deepcopy(m)
         mo = self._ws().materials.get(ref)
         if mo is None or not mo.layers:
-            raise DegraderError("材料が見つかりません")
+            raise DegraderError(i18n.t("degrader.err.material_missing"))
         return copy.deepcopy(mo.layers[0].material)
 
     @Slot(str, result="QVariantList")
@@ -334,15 +336,15 @@ class DegraderController(QObject):
         for mo in self._ws().materials.values():
             if mo.layers and hit(mo.name, mo.layers[0].material.formula):
                 m = mo.layers[0].material
-                out.append({"ref": mo.id, "group": "この作業", "name": mo.name, "formula": m.formula,
+                out.append({"ref": mo.id, "group": i18n.t("degrader.group.workspace"), "name": mo.name, "formula": m.formula,
                             "isFormula": mo.name == m.formula, "densityText": f"{m.density:g} g/cm³"})
         try:
             lib = self._b._matlib
             for r in lib.items("mine", "", query):
-                out.append({"ref": r["id"], "group": "マイ材料", "name": r["name"], "formula": r["formula"],
+                out.append({"ref": r["id"], "group": i18n.t("degrader.group.mine"), "name": r["name"], "formula": r["formula"],
                             "isFormula": r["isFormula"], "densityText": r["densityText"]})
             for r in lib.items("library", "", query)[:40]:
-                out.append({"ref": r["id"], "group": "ライブラリ", "name": r["title"], "formula": r["formula"],
+                out.append({"ref": r["id"], "group": i18n.t("degrader.group.library"), "name": r["title"], "formula": r["formula"],
                             "isFormula": r["isFormula"], "densityText": r.get("densityText", "")})
         except Exception:  # noqa: BLE001  ライブラリが読めなくても、この作業の材料は選べる
             pass
@@ -358,54 +360,54 @@ class DegraderController(QObject):
 
         def m(d):
             if not 0 <= index < len(d.entries):
-                raise DegraderError("その種類はありません")
+                raise DegraderError(i18n.t("degrader.err.entry_missing"))
             e = d.entries[index]
             if e.kind == "open":
-                raise DegraderError("穴には材料を置けません")
+                raise DegraderError(i18n.t("degrader.err.open_no_material"))
             e.material, e.formula = mat, mat.formula
-        return self._edit(did, "箔の材料を変える", m)
+        return self._edit(did, i18n.t("degrader.undo.material"), m)
 
     @Slot(str, int, result=str)
     def setSlotCount(self, did: str, n: int) -> str:
         """スロットの数を変える。減らすと末尾のスロットを捨て、増やした分は未割り当て。"""
         def m(d):
             if d.mode != "slots":
-                raise DegraderError("スロットで定義しているときだけ変えられます")
+                raise DegraderError(i18n.t("degrader.err.slots_only_change"))
             if not 1 <= n <= MAX_SLOTS:
-                raise DegraderError(f"スロットの数は 1〜{MAX_SLOTS} にしてください")
+                raise DegraderError(i18n.t("degrader.err.slot_count_range", max=MAX_SLOTS))
             d.slot_map = (d.slot_map + [None] * n)[:n]
             d.n_slots = n
-        return self._edit(did, "スロットの数を変える", m)
+        return self._edit(did, i18n.t("degrader.undo.slot_count"), m)
 
     @Slot(str, "QVariantList", int, result=str)
     def assignSlots(self, did: str, slots: list, entry: int) -> str:
         """スロット（1 始まりの番号の並び）に種類 entry を置く。entry = -1 で未割り当てに戻す。"""
         def m(d):
             if d.mode != "slots":
-                raise DegraderError("スロットで定義しているときだけ使えます")
+                raise DegraderError(i18n.t("degrader.err.slots_only_use"))
             if entry != -1 and not 0 <= entry < len(d.entries):
-                raise DegraderError("その種類はありません")
+                raise DegraderError(i18n.t("degrader.err.entry_missing"))
             for s in slots:
                 k = int(s) - 1
                 if not 0 <= k < d.n_slots:
-                    raise DegraderError(f"スロット {s} はありません")
+                    raise DegraderError(i18n.t("degrader.err.slot_missing", slot=s))
                 d.slot_map[k] = None if entry == -1 else entry
-        return self._edit(did, "スロットに置く", m)
+        return self._edit(did, i18n.t("degrader.undo.assign"), m)
 
     @Slot(str, "QVariantList", result=str)
     def setCounts(self, did: str, counts: list) -> str:
         """種類ごとのスロットの数で置き直す（種類の順にまとめて並べる。合計がスロットの総数になる）。"""
         def m(d):
             if d.mode != "slots":
-                raise DegraderError("スロットで定義しているときだけ使えます")
+                raise DegraderError(i18n.t("degrader.err.slots_only_use"))
             cs = [int(c) for c in counts]
             if len(cs) != len(d.entries) or any(c < 0 for c in cs):
-                raise DegraderError("種類ごとの数が合いません")
+                raise DegraderError(i18n.t("degrader.err.counts_mismatch"))
             if not 1 <= sum(cs) <= MAX_SLOTS:
-                raise DegraderError(f"スロットの合計は 1〜{MAX_SLOTS} にしてください")
+                raise DegraderError(i18n.t("degrader.err.slot_total_range", max=MAX_SLOTS))
             d.slot_map = [i for i, c in enumerate(cs) for _ in range(c)]
             d.n_slots = len(d.slot_map)
-        return self._edit(did, "種類ごとのスロット数を変える", m)
+        return self._edit(did, i18n.t("degrader.undo.counts"), m)
 
     @Slot(str, str, result=str)
     def setMode(self, did: str, mode: str) -> str:
@@ -414,10 +416,10 @@ class DegraderController(QObject):
             if mode == d.mode:
                 return
             if mode != "fractions":
-                raise DegraderError("割合からスロットへは、スロットの数を決めて convertToSlots で換算してください")
+                raise DegraderError(i18n.t("degrader.err.to_slots_first"))
             new = to_fractions(d)
             d.mode, d.entries = new.mode, new.entries
-        return self._edit(did, "割合で定義する", m)
+        return self._edit(did, i18n.t("degrader.undo.to_fractions"), m)
 
     @Slot(str, int, result="QVariant")
     def previewSlots(self, did: str, n: int) -> dict:
@@ -426,7 +428,7 @@ class DegraderController(QObject):
             _, report, warns = to_slots(self._get(did), int(n))
         except DegraderError as e:
             return {"error": str(e), "report": [], "warnings": []}
-        return {"error": "", "report": report, "warnings": warns}
+        return {"error": "", "report": report, "warnings": [str(x) for x in warns]}
 
     @Slot(str, int, result="QVariant")
     def convertToSlots(self, did: str, n: int) -> dict:
@@ -436,7 +438,7 @@ class DegraderController(QObject):
             new, report, warns = to_slots(d, int(n))
             d.mode, d.n_slots, d.slot_map, d.entries = new.mode, new.n_slots, new.slot_map, new.entries
             res.update(report=report, warnings=warns)
-        err = self._edit(did, "スロットで定義する", m)
+        err = self._edit(did, i18n.t("degrader.undo.to_slots"), m)
         return {"error": err, "report": res.get("report", []), "warnings": res.get("warnings", [])}
 
     # ---- ビームに付ける ----
@@ -445,18 +447,18 @@ class DegraderController(QObject):
         """ビームにディグレーダーを付ける（did が空なら外す）。"""
         b = self._ws().beams.get(beam_id)
         if b is None:
-            return "ビームが見つかりません"
+            return i18n.t("degrader.err.beam_missing")
         if did and did not in self._ws().degraders:
-            return "ディグレーダーが見つかりません"
+            return i18n.t("degrader.err.not_found")
         busy = [c for c in self._ws().calcs.values() if c.beam_id == beam_id and c.state == "running"]
         if busy:
-            return "このビームの計算が実行中です"
+            return i18n.t("degrader.err.beam_busy")
 
         def fn():
             b.degrader_id = did
             if did:
                 self._ws().degraders[did].used_at = _now_iso()
-        self._b._commit("ディグレーダーを付ける" if did else "ディグレーダーを外す",
+        self._b._commit(i18n.t("degrader.undo.attach") if did else i18n.t("degrader.undo.detach"),
                         [("beam", beam_id), *([("degrader", did)] if did else [])], fn)
         self.changed.emit()
         return ""
@@ -472,7 +474,7 @@ class DegraderController(QObject):
         srim = resolve_srim_dir(b._cfg)
         work = Path(b._cfg.work_dir) if b._cfg.work_dir else None
         if srim is None or work is None:
-            raise srmodule.SRModuleError("SRIM か作業フォルダが設定されていません")
+            raise srmodule.SRModuleError(i18n.t("degrader.err.no_srim_setup"))
 
         def table(mat: Material):
             return srmodule.stopping_table(srim, work, beam_z, beam_mass, mat.density, mat.atoms, e_max)
@@ -484,9 +486,9 @@ class DegraderController(QObject):
         ws = self._ws()
         bm = ws.beams.get(beam_id)
         if bm is None or bm.degrader_id not in ws.degraders:
-            return "ディグレーダーを付けたビームを選んでください"
+            return i18n.t("degrader.err.pick_beam")
         if self._b._atomdata is None or bm.ion not in self._b._atomdata:
-            return "SRIM の原子データがありません"
+            return i18n.t("degrader.err.atomdata")
         el = self._b._atomdata[bm.ion]
         from srim_studio.core.trimin import Beam
         beam = Beam(bm.ion, el.z, bm.mass or el.mai_mass, bm.energy_keV)
@@ -520,16 +522,16 @@ class DegraderController(QObject):
         ws = self._ws()
         c = ws.calcs.get(calc_id)
         if c is None:
-            raise DegraderError("計算が見つかりません")
+            raise DegraderError("degrader.err.calc_missing")
         bm = ws.beams.get(c.beam_id)
         if bm is None or bm.degrader_id not in ws.degraders:
-            raise DegraderError("この計算のビームにはディグレーダーが付いていません")
+            raise DegraderError("degrader.err.no_degrader_on_beam")
         if b._atomdata is None:
-            raise DegraderError("SRIM の原子データがありません")
+            raise DegraderError("degrader.err.atomdata")
         name = safe_dir_name(f"{ws.materials[c.material_id].name}_{bm.ion}_{bm.energy_keV:g}keV")
         spec = to_jobspec(c, ws, name)
         if (errs := validate(spec, b._atomdata)):
-            raise DegraderError("\n".join(errs))
+            raise DegraderError(saved_value(coded_join(errs)))   # コードのまま（c.error に保存される）
         return plan_jobs(ws.degraders[bm.degrader_id], to_job(spec, b._atomdata)), c, spec
 
     @Slot(str, result="QVariant")
@@ -547,8 +549,8 @@ class DegraderController(QObject):
         def slots_of(idx) -> int:
             return sum(counts[i] for i in idx) if d.mode == "slots" else 0
         sh_idx = [i for i, e in enumerate(d.entries) if e.kind == "shield"]
-        return {"error": "", "warnings": warns, "duty": float(plan.duty), "dutyText": frac_text(plan.duty),
-                "types": [{"key": t.key, "label": t.label, "kind": t.kind, "thicknessUm": t.thickness_um,
+        return {"error": "", "warnings": [str(x) for x in warns], "duty": float(plan.duty), "dutyText": frac_text(plan.duty),
+                "types": [{"key": t.key, "label": _type_label(t.label, t.kind), "kind": t.kind, "thicknessUm": t.thickness_um,
                            "weight": float(t.weight), "weightText": frac_text(t.weight),
                            "share": float(t.share), "shareText": frac_text(t.share),
                            "density": float(t.material.density) if t.material is not None else 0.0,
@@ -562,31 +564,31 @@ class DegraderController(QObject):
                              "density": float(d.entries[i].material.density) if d.entries[i].material is not None else 0.0}
                             for i in sh_idx if shares[i] > 0],
                 "totalIons": sum(j.inp.n_ions for j in plan.jobs()),
-                "adjustments": [t.adjustment_ja() for t in plan.types if t.adjustment_ja()]}
+                "adjustments": [str(t.adjustment()) for t in plan.types if t.adjustment()]}
 
     @Slot(str, result=str)
     def start(self, calc_id: str) -> str:
         b = self._b
         if self._run_state["state"] != "idle" or b._run.state != "idle":
-            return "別の計算が実行中です"
+            return coded("degrader.err.other_running")
         b._refresh_srim()
         if not b._srim_ok:
             return b._srim_text
         if not b._cfg.work_dir or not b._cfg.out_dir:
-            return "作業フォルダか結果フォルダが設定されていません"
+            return coded("degrader.err.no_folders")
         try:
             plan, calc, spec = self._plan(calc_id)
         except DegraderError as e:
-            return str(e)
+            return coded_error(e)      # シーケンスが c.error に入れるとき、今の言語の文でなくコードを保存する
         if calc.state not in ("draft", "failed", "cancelled"):
-            return "完了済み・実行中の計算は実行できません（複製して新しく作ってください）"
+            return coded("degrader.err.not_runnable")
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         bundle = Path(b._cfg.out_dir) / f"{stamp}_{plan.base_name}_degrader"
         try:
             runner = b._runner_factory(resolve_srim_dir(b._cfg), b._cfg.work_dir, bundle / "raw", b._cfg.workers,
                                        no_draw=b._cfg.no_draw)
         except Exception as e:  # noqa: BLE001
-            return f"実行を始められません（{e}）"
+            return coded("degrader.err.start_failed", error=e)
         self._runner = runner
         calc.state, calc.error, calc.result_dir = "running", None, None
         calc.snapshot = {**asdict(spec), "degrader": plan.degrader.to_dict()}   # runctl と同じく実行時の条件を残す
@@ -639,15 +641,15 @@ class DegraderController(QObject):
         """ステータスバーのいまの一言（ディグレーダーの計算）。種類ごとのジョブと透過のジョブを 1 つの列で走らせる。"""
         jobs = self._run_state.get("jobs") or []
         if not jobs:
-            return "ディグレーダーの計算を準備しています"
+            return i18n.t("degrader.act.prepare")
         if all(j["state"] == "done" for j in jobs):
-            return "種類ごとの結果を合成しています"
+            return i18n.t("degrader.act.combine")
         if any(j.get("stage") == "writing" for j in jobs):
-            return "書き出しています（種類ごと）"
+            return i18n.t("degrader.act.write")
         if any(j["state"] == "merging" for j in jobs):
-            return "チャンクを合算しています（種類ごと）"
+            return i18n.t("degrader.act.merge")
         done = sum(j["state"] == "done" for j in jobs)
-        return f"ディグレーダーの種類ごとのジョブを実行中（{done} / {len(jobs)} 本完了）"
+        return i18n.t("degrader.act.run", done=done, total=len(jobs))
 
     def _end(self, state: str, error: str = "") -> None:
         self._timer.stop()
@@ -673,20 +675,21 @@ class DegraderController(QObject):
         b.resultsRefreshed.emit()
         self._end("done")
         if not self.quiet:
-            b._notify_ok("ディグレーダーの計算が終わりました", "success", "open_result")
+            b._notify_ok(i18n.t("degrader.notice.done"), "success", "open_result")
         self.runFinished.emit({"state": "done", "calcId": calc_id, "summary": summary})
 
     def _failed(self, calc_id: str, e) -> None:
         b = self._b
         c = self._ws().calcs.get(calc_id)
-        cancelled = "cancelled" in str(e)
+        # run_plan の失敗は印（cancelled）で分ける（文は今の言語なので見ない）。ほかの例外は今までどおり文の中の状態の語
+        cancelled = e.cancelled if isinstance(e, DegraderError) and hasattr(e, "cancelled") else "cancelled" in str(e)
         if c is not None:
-            c.state, c.error = ("cancelled", None) if cancelled else ("failed", str(e))
+            c.state, c.error = ("cancelled", None) if cancelled else ("failed", error_value(e))
         b._save()
         b._refresh()
         self._end("cancelled" if cancelled else "failed", "" if cancelled else str(e))
         if not self.quiet or not cancelled:
-            b._notify("ディグレーダーの計算を中止しました" if cancelled else f"ディグレーダーの計算が失敗しました（{e}）",
+            b._notify(i18n.t("degrader.notice.cancelled") if cancelled else i18n.t("degrader.notice.failed", error=e),
                       "info" if cancelled else "danger")
         self.runFinished.emit({"state": "cancelled" if cancelled else "failed", "calcId": calc_id, "error": str(e)})
 
@@ -700,7 +703,7 @@ class DegraderController(QObject):
     def cancel_runner(self) -> None:
         r = self._runner
         if r is not None:
-            self._b._notify("中止しています…")
+            self._b._notify(i18n.t("degrader.notice.cancelling"))
             threading.Thread(target=r.cancel, daemon=True).start()
 
     def busy(self) -> bool:
@@ -741,8 +744,9 @@ class DegraderController(QObject):
         checks = summ.get("shield_checks") or []
         out.update(dutyText=summ.get("duty_text", ""), duty=float(summ.get("duty", 1.0)),
                    name=(summ.get("degrader") or {}).get("name", ""),
-                   adjustments=list(summ.get("adjustments", [])), warnings=list(summ.get("warnings", [])),
-                   shields=[{"label": c.get("label", ""), "text": shield_text(c), "stops": c.get("stops")} for c in checks])
+                   adjustments=_saved_texts(summ, "adjustments"), warnings=_saved_texts(summ, "warnings"),
+                   shields=[{"label": render(c["label_msg"]) if "label_msg" in c else c.get("label", ""), "text": shield_text(c),
+                             "stops": c.get("stops")} for c in checks])
         return out
 
     def is_degrader_calc(self, calc) -> bool:
@@ -778,6 +782,24 @@ def _key(path) -> str:
     return os.path.normcase(str(Path(path).absolute()))
 
 
+def _type_label(label: str, kind: str) -> str:
+    """種類のジョブの名前。穴は保存した名前（言語に依らない）でなく、今の言語の種類の名前。"""
+    return i18n.t("degrader.ed.kind.open") if kind == "open" else label
+
+
+def _saved_texts(summ: dict, field: str) -> list[str]:
+    """結果の degrader.json の注意：コードの欄（*_msgs。この版から）があれば今の言語で、無ければ旧い欄の文のまま。"""
+    msgs = summ.get({"adjustments": "adjustment_msgs", "warnings": "warning_msgs"}[field])
+    if isinstance(msgs, list):
+        return [render(m) for m in msgs]
+    return list(summ.get(field, []))
+
+
+def _kind_label(kind, default=None) -> str:
+    """種類の名前（穴・箔・遮蔽）。コードから辞書へ。"""
+    return i18n.t(f"degrader.kind_label.{kind}") if kind in KINDS else (kind if default is None else default)
+
+
 def _pct(v) -> str:
     return "—" if v is None else f"{100 * float(v):.1f} %"
 
@@ -786,10 +808,10 @@ def shield_text(row: dict) -> str:
     """遮蔽の確認の 1 行。書体に無い記号（≤ ≥）を使わず、数値の欄から組み立てる。"""
     # 飛程と比べていない遮蔽（材料か厚さが無い・旧版の「十分厚い（本人確認）」= declared）は、止める物として扱う
     if row.get("range_um") is None or row.get("stops") is None:
-        return "ビームを止める（遮蔽）"
+        return i18n.t("degrader.shield.declared")
     need = (row.get("range_um") or 0.0) + SHIELD_SIGMAS * (row.get("straggle_um") or 0.0)
-    head = "止まる" if row["stops"] else "止まらない恐れ"
-    return (f"{head}（射影飛程＋{SHIELD_SIGMAS:g}σ ＝ {need:.3g} µm、厚さ {row.get('thickness_um') or 0:g} µm）")
+    key = "degrader.shield.stops" if row["stops"] else "degrader.shield.may_not_stop"
+    return i18n.t(key, sigmas=f"{SHIELD_SIGMAS:g}", need=f"{need:.3g}", thickness=f"{row.get('thickness_um') or 0:g}")
 
 
 def breakdown_of(bundle_summary: dict, folders: dict, profiles: dict, phi: float | None) -> dict:
@@ -813,7 +835,7 @@ def breakdown_of(bundle_summary: dict, folders: dict, profiles: dict, phi: float
         e = st.get("mean_energy_keV")
         sd = st.get("energy_sd_keV")
         types.append({
-            "key": t["key"], "label": t["label"], "kind": t.get("kind", ""), "kindLabel": KIND_JA.get(t.get("kind", ""), ""),
+            "key": t["key"], "label": _type_label(t["label"], t.get("kind", "")), "kind": t.get("kind", ""), "kindLabel": _kind_label(t.get("kind", ""), ""),
             "weight": float(t.get("weight", 0.0)), "weightText": t.get("weight_text", ""),
             "shareText": t.get("share_text", ""),
             "transmitted": _pct(st.get("transmitted_fraction")),
@@ -830,7 +852,7 @@ def breakdown_of(bundle_summary: dict, folders: dict, profiles: dict, phi: float
     for what, fn in (("dpa", dpa_of), ("at", at_of)):
         series, top = [], 0.0
         yc = np.asarray(fn(comb), dtype=float)
-        series.append({"key": "combined", "label": "合成", "accent": True, "y": yc.tolist(), "yOwn": yc.tolist()})
+        series.append({"key": "combined", "label": i18n.t("degrader.combined"), "accent": True, "y": yc.tolist(), "yOwn": yc.tolist()})
         top = float(yc.max()) if yc.size else 0.0
         for t in types:
             p = profiles.get(t["key"])

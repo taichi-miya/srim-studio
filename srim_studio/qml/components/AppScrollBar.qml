@@ -26,7 +26,7 @@ T.ScrollBar {
     implicitHeight: vertical ? 100 : thick + 2 * edge
     hoverEnabled: true
     Accessible.role: Accessible.ScrollBar
-    Accessible.name: vertical ? "縦のスクロール" : "横のスクロール"
+    Accessible.name: vertical ? i18n.t1("shell.scroll.vertical") : i18n.t1("shell.scroll.horizontal")
 
     background: Rectangle {
         // 溝：ふだんは出さず、ホバー・ドラッグのときだけ淡く

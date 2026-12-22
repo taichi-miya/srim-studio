@@ -28,7 +28,7 @@ Item {
     property string compMode: "formula"          // formula | ratio（どちらも同じ層の組成を映すだけ。切り替えても値は変わらない）
     property string basis: "at"                  // at（原子比）| wt（wt%）| atpct（at%）| vol（vol%）。material.basis の番号は 0〜3 の順
     readonly property var bases: ["at", "wt", "atpct", "vol"]
-    readonly property string ratioLabel: compMode !== "ratio" ? "原子比" : basis === "wt" ? "wt%" : basis === "at" ? "原子比" : "at%"
+    readonly property string ratioLabel: compMode !== "ratio" ? i18n.t1("material.ratio_short") : basis === "wt" ? "wt%" : basis === "at" ? i18n.t1("material.ratio_short") : "at%"
     property bool picking: false                 // 周期表を開いている
     property var pending: []                     // 周期表で選んでいる元素
     // 元素表の欄の幅：右の列の幅に合わせる（1280 の窓でも surface まで収まる）
@@ -46,7 +46,7 @@ Item {
         }
         var cut = lo;
         for (var i = lo; i > Math.floor(lo * 0.6); i--) {
-            if (" 　・、，,;".indexOf(s.charAt(i - 1)) >= 0 || "(（".indexOf(s.charAt(i)) >= 0) { cut = i; break }
+            if (" 　・、，,;".indexOf(s.charAt(i - 1)) >= 0 || "(（".indexOf(s.charAt(i)) >= 0) { cut = i; break }   // i18n: keep 出典の文字列を切る区切りの文字（表示文ではない）
         }
         return [s.substring(0, cut).replace(/\s+$/, ""), s.substring(cut).replace(/^\s+/, "")];
     }
@@ -85,7 +85,7 @@ Item {
     }
     function commitRatio(sym, text, b) {
         var v = Number(String(text).replace(",", "."));
-        if (isNaN(v)) { compHint = "比は数で入力してください。"; return }
+        if (isNaN(v)) { compHint = i18n.t1("material.err.ratio_nan"); return }
         var syms = [], vals = [];
         for (var i = 0; i < ly.atoms.length; i++) {
             syms.push(ly.atoms[i].symbol);
@@ -100,7 +100,7 @@ Item {
         pending = p;
     }
     function confirmPicker() {
-        if (pending.length === 0) { compHint = "元素を 1 つ以上選んでください"; return }
+        if (pending.length === 0) { compHint = i18n.t1("material.err.no_elements"); return }
         var cur = {}, i;
         for (i = 0; i < ly.atoms.length; i++) cur[ly.atoms[i].symbol] = atomValue(ly.atoms[i], true);
         if (root.basis === "vol") root.basis = "atpct";      // 周期表で元素を足すのは at% で（vol% は相の欄で入れる）
@@ -130,8 +130,8 @@ Item {
         wrapMode: Text.Wrap
         muted: true
         text: root.info && root.info.ids && root.info.ids.length > 1
-              ? root.info.ids.length + " 件の材料を選んでいます。値を直すときは 1 件だけ選んでください。右の欄では名前やメモをまとめて直せます。"
-              : "材料を選ぶか、左下の「新しい材料」で作ってください。"
+              ? i18n.tn("material.none.multi", root.info.ids.length, {})
+              : i18n.t1("material.none.pick")
     }
 
     Flickable {
@@ -193,11 +193,11 @@ Item {
                 id: facts
                 y: head.height + Theme.space3
                 spacing: Theme.space6
-                Row { spacing: Theme.space2; MixedText { text: "厚さ"; muted: true }
+                Row { spacing: Theme.space2; MixedText { text: i18n.t1("material.fact.thickness"); muted: true }
                     Quantity { value: root.single ? root.fmt(root.info.totalUm) : ""; unit: "µm"; strong: true } }
-                Row { spacing: Theme.space2; MixedText { text: "層"; muted: true }
+                Row { spacing: Theme.space2; MixedText { text: i18n.t1("material.fact.layers"); muted: true }
                     Quantity { value: root.single ? String(root.info.layers.length) : ""; strong: true } }
-                Row { spacing: Theme.space2; MixedText { text: "原子数密度（層 1）"; muted: true }
+                Row { spacing: Theme.space2; MixedText { text: i18n.t1("material.fact.atom_density"); muted: true }
                     SciNumber { mantissa: root.single ? root.info.nAtoms.m : ""; exponent: root.single ? root.info.nAtoms.e : ""; unit: "atoms/cm³" } }
             }
             Rectangle { y: facts.y + facts.height + Theme.space4; width: parent.width; height: Theme.lineWidth; color: Theme.line }
@@ -209,7 +209,7 @@ Item {
                 y: facts.y + facts.height + Theme.space5
                 width: parent.width
                 spacing: Theme.space2
-                MixedText { text: "層 " + (root.layerIdx + 1) + " の元素を選ぶ（押すたびに選ぶ・外す。複数選べます）"; role: "bodyStrong" }
+                MixedText { text: i18n.t("material.picker.title", {layer: root.layerIdx + 1}); role: "bodyStrong" }
                 PeriodicTable {
                     objectName: "material.periodicTable"
                     width: Math.min(parent.width, 18 * 34 + 17 * 2)
@@ -223,21 +223,21 @@ Item {
                     AppButton {
                         objectName: "material.confirmElements"
                         compact: true; kind: "secondary"
-                        text: "決定（" + root.pending.length + " 元素）"
+                        text: i18n.tn("material.picker.confirm", root.pending.length, {})
                         enabled: root.pending.length > 0
                         onClicked: root.confirmPicker()
                     }
-                    AppButton { compact: true; kind: "quiet"; text: "やめる"; onClicked: root.picking = false }
+                    AppButton { compact: true; kind: "quiet"; text: i18n.t1("material.picker.cancel"); onClicked: root.picking = false }
                     MixedText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.pending.join("・")
+                        text: root.pending.join(i18n.t1("material.sep"))
                         role: "caption"; muted: true
                         formulas: false
                     }
                 }
                 UiText {
                     width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true
-                    text: "新しく足した元素の比は " + (root.basis === "at" ? "1" : "10 %") + " で入ります。決定のあと、下の元素表で直してください。"
+                    text: i18n.t("material.picker.note", {ratio: root.basis === "at" ? "1" : "10 %"})
                 }
                 Rectangle { width: parent.width; height: Theme.lineWidth; color: Theme.line }
             }
@@ -255,8 +255,8 @@ Item {
                     spacing: Theme.space2
                     Row {
                         spacing: Theme.space2
-                        MixedText { text: "断面"; role: "bodyStrong" }
-                        MixedText { text: "横から見た図。帯を押すと層を選びます"; role: "caption"; muted: true; anchors.baseline: parent.children[0].baseline }
+                        MixedText { text: i18n.t1("material.stack.title"); role: "bodyStrong" }
+                        MixedText { text: i18n.t1("material.stack.note"); role: "caption"; muted: true; anchors.baseline: parent.children[0].baseline }
                     }
                     LayerStack {
                         objectName: "material.stack"
@@ -265,8 +265,8 @@ Item {
                         layers: root.single ? root.info.layers.map(function (l) {
                             return { "formula": l.formula !== "" ? l.formula : "", "thickness": l.widthUm, "density": l.density, "empty": l.atoms.length === 0 } }) : []
                         selectedLayer: root.layerIdx
-                        beamLabel: root.fl.beams.length === 1 ? "イオン " + root.fl.beams[0].title
-                                 : root.fl.beams.length > 1 ? "イオン（" + root.fl.beams.length + " 種）" : "イオン"
+                        beamLabel: root.fl.beams.length === 1 ? i18n.t("material.stack.beam", {title: root.fl.beams[0].title})
+                                 : root.fl.beams.length > 1 ? i18n.tn("material.stack.beams", root.fl.beams.length, {}) : i18n.t1("material.stack.beam_default")
                         onLayerClicked: (i) => backend.setFocusField(["material", root.mid, i], "layer")
                         onEmptyLayerClicked: (i) => backend.startLayerPick(root.mid, i)
                         onMaterialDropped: (i, id) => { var r = backend.fillLayer(root.mid, i, id); if (r !== "") root.compHint = r }
@@ -275,13 +275,13 @@ Item {
                         spacing: Theme.space2
                         AppButton {
                             objectName: "material.addLayer"
-                            kind: "quiet"; compact: true; icon: "plus"; text: "層を足す"
+                            kind: "quiet"; compact: true; icon: "plus"; text: i18n.t1("material.add_layer")
                             onClicked: { backend.addLayer(root.mid); backend.setFocusField(["material", root.mid, backend.inspector.layers.length - 1], "layer") }
                         }
                         AppButton {
                             objectName: "material.pickForLayer"
                             kind: "quiet"; compact: true; icon: "layers"
-                            text: "層 " + (root.layerIdx + 1) + " に材料を入れる"
+                            text: i18n.t("material.pick_for_layer", {layer: root.layerIdx + 1})
                             onClicked: backend.startLayerPick(root.mid, root.layerIdx)
                         }
                     }
@@ -291,7 +291,7 @@ Item {
                         wrapMode: Text.Wrap
                         role: "caption"
                         color: Theme.accent
-                        text: "左の一覧から、" + (backend.layerPick.label || "") + " に入れる材料を押してください（Esc でやめる）"
+                        text: i18n.t("material.layer_pick_hint", {label: backend.layerPick.label || ""})
                     }
                 }
 
@@ -305,13 +305,13 @@ Item {
                     Item {
                         width: parent.width
                         height: 28
-                        MixedText { anchors.verticalCenter: parent.verticalCenter; text: "層 " + (root.layerIdx + 1) + " の組成"; role: "bodyStrong" }
+                        MixedText { anchors.verticalCenter: parent.verticalCenter; text: i18n.t("material.comp.title", {layer: root.layerIdx + 1}); role: "bodyStrong" }
                         Segmented {
                             objectName: "material.compMode"
                             anchors.right: parent.right
                             width: 176
                             small: true
-                            model: ["化学式", "元素と比"]
+                            model: [i18n.t1("material.comp.formula"), i18n.t1("material.comp.ratio")]
                             currentIndex: root.compMode === "ratio" ? 1 : 0
                             onActivated: (i) => root.compMode = i === 1 ? "ratio" : "formula"
                         }
@@ -322,13 +322,13 @@ Item {
                         Column {
                             visible: root.compMode === "formula"
                             spacing: 4
-                            MixedText { text: "化学式"; role: "caption"; muted: true }
+                            MixedText { text: i18n.t1("material.field.formula"); role: "caption"; muted: true }
                             TextField {
                                 id: formulaField
                                 objectName: "material.formula." + root.layerIdx
                                 width: 132
                                 value: root.ly ? root.ly.formula : ""
-                                placeholder: "例 Al2O3"
+                                placeholder: i18n.t1("material.example_formula")
                                 hint: root.ly ? root.ly.error : ""
                                 hintDanger: true
                                 onEngaged: root.engage("formula")
@@ -337,7 +337,7 @@ Item {
                         }
                         Column {
                             spacing: 4
-                            MixedText { text: "密度"; role: "caption"; muted: true }
+                            MixedText { text: i18n.t1("material.field.density"); role: "caption"; muted: true }
                             NumberField {
                                 objectName: "material.density." + root.layerIdx
                                 width: 112
@@ -350,7 +350,7 @@ Item {
                         }
                         Column {
                             spacing: 4
-                            MixedText { text: "厚さ"; role: "caption"; muted: true }
+                            MixedText { text: i18n.t1("material.field.thickness"); role: "caption"; muted: true }
                             NumberField {
                                 id: widthField
                                 objectName: "material.width." + root.layerIdx
@@ -383,7 +383,7 @@ Item {
                             objectName: "material.basis"
                             width: 300
                             small: true
-                            model: ["原子比", "wt%", "at%", "vol%"]
+                            model: [i18n.t1("material.ratio_short"), "wt%", "at%", "vol%"]
                             currentIndex: Math.max(0, root.bases.indexOf(root.basis))
                             onActivated: (i) => root.basis = root.bases[i]
                         }
@@ -391,7 +391,7 @@ Item {
                             objectName: "material.openTable"
                             visible: root.basis !== "vol"
                             compact: true; kind: "secondary"
-                            text: root.picking ? "周期表を閉じる" : "周期表から元素を選ぶ"
+                            text: root.picking ? i18n.t1("material.table.close") : i18n.t1("material.table.open")
                             onClicked: root.picking ? root.picking = false : root.openPicker()
                         }
                     }
@@ -400,9 +400,9 @@ Item {
                         visible: root.compMode === "ratio" && root.basis !== "vol"
                         width: parent.width; wrapMode: Text.Wrap
                         role: "caption"; muted: true
-                        text: root.basis === "at" ? "原子比：原子の数の比をそのまま入れます（例 Al 2・O 3）。合計はそろえません。"
-                            : root.basis === "atpct" ? "at%：原子の数の割合です（合計 100 にそろえます）。原子比 Al 2・O 3 は Al 40・O 60 at%。"
-                            : "wt%：原子量 M で原子比に直します（原子の数 ∝ w / M）。合計 100 にそろえます。"
+                        text: root.basis === "at" ? i18n.t1("material.basis.at_note")
+                            : root.basis === "atpct" ? i18n.t1("material.basis.atpct_note")
+                            : i18n.t1("material.basis.wt_note")
                     }
                     VolumeMix {
                         visible: root.compMode === "ratio" && root.basis === "vol"
@@ -414,11 +414,11 @@ Item {
                     Row {
                         spacing: Theme.space2
                         visible: root.single && root.info.layers.length > 1
-                        AppButton { objectName: "material.layerUp"; compact: true; kind: "quiet"; text: "上へ"; enabled: root.layerIdx > 0
+                        AppButton { objectName: "material.layerUp"; compact: true; kind: "quiet"; text: i18n.t1("material.layer.up"); enabled: root.layerIdx > 0
                             onClicked: backend.moveLayer(root.mid, root.layerIdx, root.layerIdx - 1) }
-                        AppButton { objectName: "material.layerDown"; compact: true; kind: "quiet"; text: "下へ"; enabled: root.single && root.layerIdx < root.info.layers.length - 1
+                        AppButton { objectName: "material.layerDown"; compact: true; kind: "quiet"; text: i18n.t1("material.layer.down"); enabled: root.single && root.layerIdx < root.info.layers.length - 1
                             onClicked: backend.moveLayer(root.mid, root.layerIdx, root.layerIdx + 1) }
-                        AppButton { objectName: "material.layerRemove"; compact: true; kind: "quiet"; text: "この層を消す"
+                        AppButton { objectName: "material.layerRemove"; compact: true; kind: "quiet"; text: i18n.t1("material.layer.remove")
                             onClicked: { var r = backend.removeLayer(root.mid, root.layerIdx); if (r !== "") root.widthHint = r } }
                     }
 
@@ -428,7 +428,7 @@ Item {
                         height: 28
                         visible: root.ly !== null && root.ly.atoms.length > 0
                         Rectangle { anchors.fill: parent; radius: Theme.radiusS; color: Theme.hover }
-                        MixedText { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "元素"; role: "caption"; muted: true }
+                        MixedText { x: 8; anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("material.table.element"); role: "caption"; muted: true }
                         MixedText { objectName: "material.ratioHeader"; x: root.colX(0); anchors.verticalCenter: parent.verticalCenter; text: root.ratioLabel; role: "caption"; muted: true }
                         MixedText { x: root.colX(1); anchors.verticalCenter: parent.verticalCenter; text: "E_d [eV]"; underscores: true; role: "caption"; muted: true }
                         MixedText { x: root.colX(2); anchors.verticalCenter: parent.verticalCenter; text: "lattice"; role: "caption"; muted: true }
@@ -446,7 +446,7 @@ Item {
                                 objectName: "atom." + root.layerIdx + "." + sym
                                 readonly property bool current: root.focusSymbol === sym
                                 // E_d の出典：1 行に収まらなければ 2 行目へ。行の高さは文字と幅だけで決まる（ホバー・フォーカスでは変わらない）
-                                readonly property string srcText: a ? (a.source !== "" ? a.source : "出典なし") + "　" + a.tierLabel : ""
+                                readonly property string srcText: a ? i18n.t("material.src_tier", {source: a.source !== "" ? a.source : i18n.t1("material.no_source"), tier: a.tierLabel}) : ""
                                 readonly property real srcW: width - root.colX(0) - 8
                                 readonly property var srcLines: root.splitSource(srcText, srcW)
                                 readonly property bool twoLines: srcLines[1] !== ""
@@ -528,17 +528,18 @@ Item {
                     UiText {
                         visible: root.lyEmpty && root.compMode === "formula"
                         width: parent.width; wrapMode: Text.Wrap; role: "caption"; muted: true
-                        text: "化学式を入れるか、「元素と比」で周期表から選ぶか、左の一覧の材料をこの層にドラッグしてください。"
+                        text: i18n.t1("material.empty_hint")
                     }
 
                     // 判定の理由
-                    MixedText { text: "判定の理由"; role: "bodyStrong"; visible: root.ly !== null && root.ly.atoms.length > 0 }
+                    MixedText { text: i18n.t1("material.why.title"); role: "bodyStrong"; visible: root.ly !== null && root.ly.atoms.length > 0 }
                     UiText {
+                        objectName: "material.reasons"
                         visible: root.ly !== null && root.ly.atoms.length > 0
                         width: parent.width
                         wrapMode: Text.Wrap
                         muted: true
-                        text: root.ly ? (root.ly.classLabel !== "" ? root.ly.classLabel + "と判定しました。\n" : "")
+                        text: root.ly ? (root.ly.classLabel !== "" ? i18n.t("material.classified", {label: root.ly.classLabel}) + "\n" : "")
                                            + root.ly.atoms.map(function (a) { return a.reason }).filter(function (r) { return r !== "" }).join("\n") : ""
                     }
                     Row {
@@ -550,12 +551,12 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             role: "caption"
                             muted: true
-                            text: parent.allRec ? (root.ly.atoms.length + " 元素ともおすすめの値を使っています") : "おすすめと違う値を使っている元素があります"
+                            text: parent.allRec ? i18n.tn("material.recommended.all", root.ly.atoms.length, {}) : i18n.t1("material.recommended.some")
                         }
                         AppButton {
                             visible: !parent.allRec
                             objectName: "material.applyRecommendations"
-                            compact: true; kind: "secondary"; text: "おすすめを適用"
+                            compact: true; kind: "secondary"; text: i18n.t1("material.recommended.apply")
                             onClicked: backend.applyRecommendations(root.mid)
                         }
                     }
@@ -563,8 +564,8 @@ Item {
                     // この材料を使う計算
                     Row {
                         spacing: Theme.space2
-                        MixedText { text: "この材料を使う計算"; role: "bodyStrong" }
-                        UiText { text: (root.single ? root.info.usedBy.length : 0) + " 件"; role: "caption"; muted: true }
+                        MixedText { text: i18n.t1("material.used_by.title"); role: "bodyStrong" }
+                        UiText { text: i18n.tn("material.used_by.count", root.single ? root.info.usedBy.length : 0, {}); role: "caption"; muted: true }
                     }
                     Column {
                         width: parent.width
@@ -578,7 +579,7 @@ Item {
                                 height: 36
                                 Rectangle { anchors.top: parent.top; width: parent.width; height: Theme.lineWidth; color: Theme.line }
                                 MixedText { anchors.verticalCenter: parent.verticalCenter; text: urow.modelData.title; color: Theme.accent; maxWidth: urow.width - 120 }
-                                MixedText { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: urow.modelData.stateLabel; role: "caption"; muted: true }
+                                MixedText { objectName: "material.usedByState"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: urow.modelData.stateLabel; role: "caption"; muted: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.select("calc", urow.modelData.id, "single") }
                             }
                         }
@@ -589,7 +590,7 @@ Item {
                         wrapMode: Text.Wrap
                         role: "caption"
                         muted: true
-                        text: "使っている計算があるあいだは、この材料は消せません（複製はできます）"
+                        text: i18n.t1("material.used_by.note")
                     }
                 }
             }
@@ -603,22 +604,22 @@ Item {
         visible: root.single
         anchors.bottom: parent.bottom
         width: parent.width
-        note: root.single ? root.info.name + "　" + root.info.layers.length + " 層・" + root.fmt(root.info.totalUm) + " µm" : ""
-        noteDetail: "次はイオンとエネルギーを選びます"
+        note: root.single ? i18n.tn("material.bar.note", root.info.layers.length, {name: root.info.name, um: root.fmt(root.info.totalUm)}) : ""
+        noteDetail: i18n.t1("material.bar.detail")
         AppButton {
             objectName: "material.saveMine"
             visible: root.single
-            kind: "quiet"; text: "マイ材料に保存"
+            kind: "quiet"; text: i18n.t1("material.bar.save_mine")
             onClicked: backend.saveToMyMaterials(root.mid)
         }
         AppButton {
             objectName: "material.duplicate"
-            kind: "secondary"; icon: "copy"; text: "複製"
+            kind: "secondary"; icon: "copy"; text: i18n.t1("material.bar.duplicate")
             onClicked: backend.duplicate("material", [root.mid])
         }
         AppButton {
             objectName: "material.pickBeam"
-            kind: "primary"; text: "次へ：ビーム"; keys: ["Ctrl", "Enter"]
+            kind: "primary"; text: i18n.t1("material.bar.next"); keys: ["Ctrl", "Enter"]
             onClicked: backend.goToBeams()
         }
     }

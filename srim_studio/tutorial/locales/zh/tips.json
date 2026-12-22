@@ -1,0 +1,17 @@
+{
+ "tut-dpa": {
+  "title": "什么是 dpa",
+  "body": "dpa 是损伤量，表示平均每个原子被撞出多少次。把 SRIM 的空位数（vac/(Å·ion)）换算为每 cm 的值，乘以注量 Φ，再除以原子数密度 n，即可得到。",
+  "citation": "SRIM Studio 教程第 4 章（计算流程：dpa = 空位数 × 10^8 × Φ ÷ n）"
+ },
+ "tut-ed": {
+  "title": "E_d 与损伤量",
+  "body": "E_d 是把原子从原来的位置撞出所需的最小能量。在 NRT 公式中，被撞出的原子数为 0.8·T_dam/(2E_d)，E_d 变为 2 倍时减半。",
+  "citation": "Norgett MJ, Robinson MT, Torrens IM. Nucl. Eng. Des. 33 (1975) 50–54（本教程第 1 章）"
+ },
+ "tut-kp": {
+  "title": "K-P quick 与 Full cascade",
+  "body": "K-P quick 用公式估算反冲原子之后的过程，Full cascade 则逐一追踪整个连锁过程。两者的停止深度相同，而 Full cascade 给出的空位数偏多。",
+  "citation": "Ziegler JF 等. SRIM 说明书第 8 章（SRIM-2013 附带）；Lin Y-R 等. 录用稿 OSTI 2204586"
+ }
+}

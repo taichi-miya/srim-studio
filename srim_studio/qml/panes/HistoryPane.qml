@@ -29,7 +29,7 @@ Rectangle {
     Item {
         width: parent.width; height: 48
         Glyph { x: 16; anchors.verticalCenter: parent.verticalCenter; name: "history"; color: Theme.text }
-        UiText { x: 40; anchors.verticalCenter: parent.verticalCenter; text: "実行の履歴"; role: "bodyStrong" }
+        UiText { x: 40; anchors.verticalCenter: parent.verticalCenter; text: i18n.t1("shell.history.title"); role: "bodyStrong" }
         AppButton {
             objectName: "collapseButton"
             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
@@ -41,7 +41,7 @@ Rectangle {
         id: search
         objectName: "historySearch"
         x: 12; y: 48; width: parent.width - 24
-        placeholder: "履歴を検索（材料・ビーム・日付）"
+        placeholder: i18n.t1("shell.history.search")
         onTextEdited: (t) => backend.seq.setHistorySearch(t)
     }
 
@@ -62,7 +62,7 @@ Rectangle {
                 visible: pane.runs.length === 0 && pane.loose.length === 0
                 width: parent.width; wrapMode: Text.Wrap
                 topPadding: 8; leftPadding: 8; rightPadding: 8
-                text: "まだ実行していません。準備でシーケンスを作り「すべて実行」すると、ここに 1 行ずつ残ります。"
+                text: i18n.t1("shell.history.empty")
                 role: "caption"; muted: true
             }
             Repeater {
@@ -102,7 +102,7 @@ Rectangle {
                                 size: 11
                                 anchors.verticalCenter: parent.verticalCenter
                             }
-                            MixedText { text: blk.modelData.count + " バッチ"; role: "caption"; muted: true }
+                            MixedText { text: i18n.tn("shell.count_batches", blk.modelData.count, {}); role: "caption"; muted: true }
                             MixedText {
                                 objectName: "runState"
                                 text: blk.modelData.stateText
@@ -128,7 +128,7 @@ Rectangle {
                             anchors.right: parent.right; anchors.rightMargin: 4; y: 3
                             height: 24
                             kind: "quiet"; compact: true
-                            text: blk.modelData.state === "queued" || blk.modelData.state === "running" ? "止める" : "複製"
+                            text: blk.modelData.state === "queued" || blk.modelData.state === "running" ? i18n.t1("shell.history.stop") : i18n.t1("shell.history.duplicate")
                             onClicked: {
                                 if (blk.modelData.state === "queued" || blk.modelData.state === "running") backend.seq.cancelRun(blk.modelData.id);
                                 else backend.seq.sequenceFromRun(blk.modelData.id);
@@ -163,7 +163,7 @@ Rectangle {
                     }
                 }
             }
-            GroupHeader { visible: pane.loose.length > 0; text: "取り込んだ結果"; width: parent.width }
+            GroupHeader { visible: pane.loose.length > 0; text: i18n.t1("shell.history.imported"); width: parent.width }
             Repeater {
                 model: pane.loose
                 Rectangle {
@@ -192,7 +192,7 @@ Rectangle {
         objectName: "newSequenceButton"
         x: 8; y: parent.height - 40
         kind: "quiet"; compact: true; icon: "plus"
-        text: "新しいシーケンス"; keys: ["Ctrl", "N"]
+        text: i18n.t1("shell.history.new_sequence"); keys: ["Ctrl", "N"]
         onClicked: backend.newSequence()
     }
 }

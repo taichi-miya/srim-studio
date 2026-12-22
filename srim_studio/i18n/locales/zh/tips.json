@@ -1,0 +1,23 @@
+{
+  "tips.sep": "、",
+  "tips.card_n": "第 {n} 张",
+  "tips.load.unreadable": "无法读取 {name}（{error}）",
+  "tips.load.no_list": "{name} 中没有 tips 列表",
+  "tips.load.version": "无法读取 {name} 的 version {version}（仅支持 {supported}）",
+  "tips.load.wrong_shape": "{where}：格式不正确",
+  "tips.load.missing": "{where}：缺少 {fields}",
+  "tips.load.duplicate_id": "{where}：id {id} 重复",
+  "tips.load.image_format": "{where}：不支持图像 {image} 的格式（可用格式：{formats}）",
+  "tips.load.image_missing": "{where}：找不到图像 {image}",
+  "tips.check.title_long": "标题超过 {max} 字（现为 {len} 字）",
+  "tips.check.body_long": "正文超过约 {max} 字（现为 {len} 字）",
+  "tips.reject.json": "无法读取 JSON（{error}，第 {line} 行）",
+  "tips.reject.no_list": "没有 tips 列表",
+  "tips.reject.wrong_shape": "格式不正确",
+  "tips.reject.no_source": "没有出处",
+  "tips.reject.no_title_or_body": "没有标题或正文",
+  "tips.reject.untitled": "（无标题）",
+  "tips.reject.no_title": "没有标题",
+  "tips.reject.no_source_line": "没有出处行（“出处: …”）",
+  "tips.reject.no_body": "没有正文"
+}

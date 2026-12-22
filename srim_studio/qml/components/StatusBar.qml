@@ -4,7 +4,7 @@ import Theme
 // 下端のステータスバー。左に SRIM の検出状態、右に「コア」「実行中」「終了予定」（どの画面でも同じ位置）。
 Rectangle {
     id: root
-    property string srimText: "SRIM-2013 を検出"
+    property string srimText: i18n.t1("shell.status.srim_detected")
     property bool srimOk: true
     default property alias items: rightRow.data
     property alias lead: leadRow.data        // SRIM の状態の右（いま何をしているかの一言など）

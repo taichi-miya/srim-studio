@@ -7,6 +7,7 @@ SRC = Path(__file__).resolve().parent.parent / "srim_studio"
 
 # (ファイル, 行に含まれる目印, 理由)。日本語を「読む」所か、表示だけの所に限る
 ALLOWED = [
+    ("core/sources.py", "MIXING_RE = ", "保存された出典の決まり文句（vol% の混合則）を読む（TRACE_RE と同じ種類）"),
     ("core/beamtext.py", "入射角|角度", "日本語入力の解釈（入射角・角度）"),
     ("core/beamtext.py", "|度)?", "日本語入力の解釈（入射角の度）"),
     ("core/beamtext.py", "_ANGLE = ", "日本語入力の解釈（n 度）"),
@@ -20,15 +21,9 @@ ALLOWED = [
     ("core/tips.py", "_CITE = ", "貼り付けた日本語の出典行の解釈"),
     ("core/ed/srim_usage.py", 'startswith("公称組成")', "同梱データ（日本語の status）を読み込み時に一度だけコードへ変える境界"),
     ("app/backend.py", '"yes", "はい")',"文字列で届いた真偽の入力に日本語の「はい」も受ける（入力の解釈）"),
-    ("app/seqctl.py", 'startswith("新しいシーケンス")', "旧データの題から連番を引き継ぐ互換（Task 9）"),
-    ("app/analysis_ctl.py", "split('（')", "規則名の短縮表示（表示のみ・4 冊目で規則の表示文を locales の短い名前へ移す）"),
     ("app/runctl.py", 'rstrip("。")', "通知文の句点を整える表示のみ"),
-    ("tutorial/content.py", "FORBIDDEN", "チュートリアルの日本語の書き方の検査（5 冊目で言語ごとにする）"),
-    ("tutorial/content.py", "(?<![種])", "同上（FORBIDDEN の続き）"),
-    ("tutorial/content.py", "らの要約", "同上（FORBIDDEN の続き）"),
-    ("tutorial/content.py", "あなた", "同上（FORBIDDEN の続き）"),
-    ("tutorial/content.py", "_DUR = ", "チュートリアルの所要時間の書き方の検査（5 冊目で言語ごとにする）"),
-    ("tutorial/content.py", "(?:秒|s|sec)$", "同上（所要時間）"),
+    ("tutorial/content.py", "(?:時間|시간|个?小时|hours?|hrs?|h)", "日本語の入力（時間・分・秒）の解釈（確認問題の答え。英語の単位も同じ式で読む）"),
+    ("tutorial/content.py", "(?:秒|초|seconds?|secs?|s)$", "日本語の入力（時間・分・秒）の解釈（秒だけの答え）"),
 ]
 
 

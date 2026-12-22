@@ -1,0 +1,9 @@
+{
+  "cautions.fc_mode": "dpa を比べたり照射量を決めたりするのが目的なら、K-P quick を勧めます（Stoller ら 2013）。Full cascade の VACANCY.txt は、空孔数が多めに出ます（Agarwal ら 2021、Lin ら 2023）。",
+  "cautions.fc_dpa": "この dpa は Full cascade の VACANCY.txt の空孔数から出しています。この空孔数は多めに出ることが知られています（Agarwal ら 2021、Lin ら 2023）。dpa を比べたり照射量を決めたりするなら、K-P quick を勧めます（Stoller ら 2013）。",
+  "cautions.ed_spread": "{element} の E_d は、文献によって {lo}〜{hi} eV と幅があり、まだ議論があります（{cites}）。論文には、使った値と出典を書いてください。",
+  "cautions.ed_spread_low": "{element} の E_d は、文献によって {lo}〜{hi} eV と幅があり、まだ議論があります（{cites}）。実験で測った結晶の向きごとのしきい値（{span} eV、{low_cites}）とも違います。論文には、使った値と出典を書いてください。",
+  "cautions.range": "{lo}〜{hi}",
+  "cautions.et_al": "{name} ら {year}",
+  "cautions.cite_sep": "、"
+}

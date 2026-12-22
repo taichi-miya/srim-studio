@@ -18,30 +18,30 @@ Column {
     Section {
         visible: root.showBasic
         objectName: "result.basicSection"
-        title: "基本"
+        title: i18n.t1("analysis.info.basic")
         PropRow {
             id: r1
-            label: "総空孔数"
+            label: i18n.t1("analysis.info.total_vac")
             Quantity { y: r1.textY; value: root.sm.total_vac_per_ion !== undefined ? root.thousands(root.sm.total_vac_per_ion) : "—"; unit: "/ion"; strong: true }
         }
         PropRow {
             id: r2
-            label: "損傷ピーク"
+            label: i18n.t1("analysis.info.damage_peak")
             Quantity { y: r2.textY; value: root.fmt(root.sm.peak_damage_um, 2); unit: "µm"; strong: true }
         }
         PropRow {
             id: r3
-            label: "射影飛程"
+            label: i18n.t1("analysis.info.range")
             Quantity { y: r3.textY; value: root.fmt(root.sm.mean_range_um, 2); unit: "µm"; strong: true }
         }
         PropRow {
             id: r4
-            label: "フォルダ"
-            UiText { y: r4.textY; width: parent.width - 64; text: root.folderName(); elide: Text.ElideMiddle }
+            label: i18n.t1("analysis.info.folder")
+            UiText { y: r4.textY; width: parent.width - (parseInt(i18n.t1("analysis.layout.folder_gap")) || 64); text: root.folderName(); elide: Text.ElideMiddle }
             AppButton {
                 objectName: "result.openFolder"
                 x: parent.width - width; y: r4.fieldY
-                compact: true; kind: "quiet"; icon: "folder"; text: "開く"
+                compact: true; kind: "quiet"; icon: "folder"; text: i18n.t1("analysis.info.open")
                 onClicked: backend.runCommand("result.openFolder")
             }
         }
@@ -49,7 +49,7 @@ Column {
 
     Section {
         objectName: "result.methodsSection"
-        title: "論文用の 1 文"
+        title: i18n.t1("analysis.info.methods")
         expanded: root.showBasic
         Rectangle {
             width: parent.width - 2 * Theme.space4
@@ -70,12 +70,12 @@ Column {
             spacing: Theme.space2
             AppButton {
                 objectName: "result.copyMethods"
-                compact: true; icon: "copy"; text: "1 文をコピー"
+                compact: true; icon: "copy"; text: i18n.t1("analysis.info.copy_methods")
                 onClicked: backend.runCommand("result.copyMethods")
             }
             AppButton {
                 objectName: "result.exportReferences"
-                compact: true; text: "引用文献を書き出す"
+                compact: true; text: i18n.t1("analysis.info.export_refs")
                 onClicked: backend.runCommand("result.exportReferences")
             }
         }
@@ -85,8 +85,8 @@ Column {
     Section {
         id: refSection
         objectName: "result.referencesSection"
-        title: "引用文献"
-        note: refList.count > 0 ? refList.count + " 件" : ""
+        title: i18n.t1("analysis.info.refs")
+        note: refList.count > 0 ? i18n.tn("analysis.info.refs_count", refList.count, {}) : ""
         expanded: false
         readonly property string rid: root.ok ? String(root.info.id || "") : ""
         property var refs: []
@@ -98,7 +98,7 @@ Column {
         UiText {
             visible: refSection.refs.length === 0
             width: parent.width - 2 * Theme.space4; wrapMode: Text.Wrap
-            text: "引用文献はまだありません。上の「引用文献を書き出す」で作れます。"
+            text: i18n.t1("analysis.info.refs_none")
             role: "caption"; muted: true
         }
         Repeater {
@@ -115,7 +115,7 @@ Column {
 
     Section {
         objectName: "result.edSection"
-        title: "使った E_d"
+        title: i18n.t1("analysis.info.ed")
         expanded: root.showBasic
         Repeater {
             model: root.ok ? root.info.ed : []
@@ -131,23 +131,23 @@ Column {
     }
     Section {
         objectName: "result.detailSection"
-        title: "詳細"
-        note: "シード・SRIM の版"
+        title: i18n.t1("analysis.info.detail")
+        note: i18n.t1("analysis.info.detail_note")
         expanded: false
         PropRow {
             id: d1
-            label: "シード"
+            label: i18n.t1("analysis.info.seed")
             minHeight: 36
             UiText { objectName: "result.seeds"; y: d1.textY; width: parent.width; wrapMode: Text.Wrap; text: root.ok ? root.info.details.seedText : "—" }
         }
         PropRow {
             id: d2
-            label: "SRIM の版"
+            label: i18n.t1("analysis.info.srim_version")
             UiText { objectName: "result.srimVersion"; y: d2.textY; text: root.ok ? root.info.details.srim : "—" }
         }
         PropRow {
             id: d3
-            label: "SRIM Studio の版"
+            label: i18n.t1("analysis.info.studio_version")
             UiText { objectName: "result.studioVersion"; y: d3.textY; text: root.ok ? root.info.details.studio : "—" }
         }
     }

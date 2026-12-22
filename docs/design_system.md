@@ -121,6 +121,8 @@
 | 役目 | 書体 | ファイル（`srim_studio/qml/fonts/`） |
 |---|---|---|
 | 本文（日本語・英字） | IBM Plex Sans JP（400・500・600） | `IBMPlexSansJP/*.ttf`（3 つ）と `OFL.txt` |
+| 本文（韓国語。画面の言語が韓国語のときだけ） | IBM Plex Sans KR（400・500・600） | `IBMPlexSansKR/*.ttf`（3 つ、約 7.5 MB、`IBM/plex` の `plex-sans-kr`、hinted、2026-12-22）と `OFL.txt`。ギリシャ文字・漢字・かなは無いので Plex Sans JP で描く（`qmlcheck.FONT_FALLBACK`） |
+| 本文（中国語・簡体字。画面の言語が中国語のときだけ） | IBM Plex Sans SC（400・500・600） | `IBMPlexSansSC/*.ttf`（3 つ、約 25 MB、`IBM/plex` の `plex-sans-sc`、hinted、2026-12-22）と `OFL.txt` |
 | 数字・単位の数字・時刻・キー | IBM Plex Mono（400・500。もともと等幅なので桁と小数点がそろう） | `IBMPlexMono/*.ttf`（2 つ）と `OFL.txt` |
 
 - 両テーマで同じ。入手元は Google Fonts の GitHub リポジトリ `google/fonts` のコミット `1179807583d55291a13604e30b6affd988d08bb4`（2026-12-07）。OFL.txt は書体ごとに同じ場所から置いた（著作権の行が違うので 1 つにまとめない）。合計 約 7.5 MB。
