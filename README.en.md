@@ -11,6 +11,8 @@
 
 A Windows app that **runs TRIM.exe from SRIM-2013 in parallel, merges the outputs, and works out dpa and implanted-ion concentration**.
 
+See what it can do on the [SRIM Studio website](https://taichi-miya.github.io/srim-studio/en/).
+
 > SRIM Studio is an **unofficial** front end for SRIM-2013. It is not affiliated with SRIM or J. F. Ziegler and has not been endorsed by them. SRIM itself is not included; the app uses your own copy of SRIM-2013.
 
 - One calculation (for example, 3 MeV Si → SiO₂ with 30,000 ions) is split into several TRIM runs with different random seeds. They run at the same time, and their results are merged into one.
